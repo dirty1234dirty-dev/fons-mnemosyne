@@ -579,6 +579,16 @@ Tests use isolated temporary workspaces and never touch your project data.
 
 ---
 
+## Further reading
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — data model, event flow, retrieval, deletion, recovery, plugin and MCP details.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — evidence-oriented roadmap and acceptance criteria.
+- [`memory_architecture.html`](memory_architecture.html) — public architecture report, including the local-only comparison and the `not_run` paid baseline.
+- [`prompts/`](prompts/) — system contract, checkpoint and compaction prompts.
+- [`benchmarks/`](benchmarks/) — reproducible reports and per-query evidence.
+
+---
+
 ## License and commercial use
 
 Copyright **OLITHM**. Licensed under **GNU AGPL-3.0-only**; see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

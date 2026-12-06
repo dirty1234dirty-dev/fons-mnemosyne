@@ -579,6 +579,16 @@ node dist/cli.js doctor
 
 ---
 
+## Дополнительные материалы
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — модель данных, поток событий, поиск, удаление, восстановление, plugin и MCP.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — roadmap и критерии приёмки, ориентированные на доказательства.
+- [`memory_architecture.html`](memory_architecture.html) — публичный отчёт об архитектуре, локальное сравнение и платный baseline `not_run`.
+- [`prompts/`](prompts/) — system contract, checkpoint и compaction prompts.
+- [`benchmarks/`](benchmarks/) — воспроизводимые отчёты и доказательства по запросам.
+
+---
+
 ## Лицензия и коммерческое использование
 
 Copyright **OLITHM**. Лицензия **GNU AGPL-3.0-only**; см. [`LICENSE`](LICENSE) и [`NOTICE`](NOTICE).

@@ -579,6 +579,16 @@ node dist/cli.js doctor
 
 ---
 
+## 更多文件
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：資料模型、事件流、檢索、刪除、恢復、外掛與 MCP。
+- [`docs/ROADMAP.md`](docs/ROADMAP.md)：以證據為導向的 roadmap 與驗收條件。
+- [`memory_architecture.html`](memory_architecture.html)：公開架構報告，含本地能力對照與 `not_run` 付費基準。
+- [`prompts/`](prompts/)：system contract、checkpoint 與 compaction prompts。
+- [`benchmarks/`](benchmarks/)：可重現報告與逐題證據。
+
+---
+
 ## 授權與商用
 
 Copyright **OLITHM**。授權為 **GNU AGPL-3.0-only**；條款見 [`LICENSE`](LICENSE) 與 [`NOTICE`](NOTICE)。
