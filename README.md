@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" alt="Fons-Mnemosyne's — event-sourced local memory" width="100%">
+  <img src="assets/hero.jpg" alt="Fons-Mnemosyne's — event-sourced local memory" width="100%">
 </p>
 
 <p align="center">
@@ -94,6 +94,10 @@ The design invariants are deliberately strict:
 - Large payloads move to content-addressed blobs past a configurable threshold.
 - `doctor` verifies the general core without rewriting history.
 
+<p align="center">
+  <img src="assets/concept-ledger.jpg" alt="Append-only ledger: glass event blocks linked by one continuous chain of light" width="100%">
+</p>
+
 ### 2. Framework-neutral recording
 
 - One recorder accepts user messages, assistant output, reasoning, tool calls, tool results, tool errors, file add/modify/delete, commands, TODOs, checkpoints, compaction, and session errors.
@@ -135,6 +139,10 @@ fons-mnemosyne restore --latest
 - Concurrent appends after the impact snapshot are still hidden by the same tombstone.
 - Restoring removes the tombstone and rebuilds every view.
 - `--hard` currently records intent only; it does not physically rewrite the ledger. This is deliberate: the hash chain and recoverability stay intact until a separate compaction design is proven.
+
+<p align="center">
+  <img src="assets/concept-forget-restore.jpg" alt="Time-range forget and restore: one segment preserved in amber glass on a continuous timeline" width="100%">
+</p>
 
 ### 7. Shadow Git code history
 

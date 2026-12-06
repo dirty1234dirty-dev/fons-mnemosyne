@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" alt="Fons-Mnemosyne's — 事件溯源本地記憶" width="100%">
+  <img src="assets/hero.jpg" alt="Fons-Mnemosyne's — 事件溯源本地記憶" width="100%">
 </p>
 
 <p align="center">
@@ -94,6 +94,10 @@ Coding agent 有一種特定失憶：它可以寫出兩千行正確的程式，�
 - 大型 payload 超過門檻會轉 content-addressed blob。
 - `doctor` 走唯讀路徑檢查通用核心，不修歷史。
 
+<p align="center">
+  <img src="assets/concept-ledger.jpg" alt="Append-only ledger：玻璃事件方塊由一道連續光鏈串起" width="100%">
+</p>
+
 ### 2. 框架中立記錄
 
 - 同一個 recorder 接受 user message、assistant output、reasoning、tool call/result/error、file add/modify/delete、command、TODO、checkpoint、compaction 與 session error。
@@ -135,6 +139,10 @@ fons-mnemosyne restore --latest
 - 影響快照之後才並行 append 的事件，仍會被同一張 tombstone 隱藏。
 - restore 移除 tombstone 並重建全部視圖。
 - `--hard` 目前只記錄意圖，不會物理改寫帳本。這是刻意的：在獨立 compaction 設計被驗證前，保留 hash chain 與可恢復性。
+
+<p align="center">
+  <img src="assets/concept-forget-restore.jpg" alt="時間範圍遺忘與還原：時間線上的一段記憶被封存在琥珀玻璃中" width="100%">
+</p>
 
 ### 7. 陰影 Git 程式碼歷史
 
