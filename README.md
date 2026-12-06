@@ -16,9 +16,9 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ru.md">Русский</a></p>
 
-# Fons-Mnemosyne's · Event-Sourced Long-Term Memory
+# Fons-Mnemosyne's · AI Agent Memory & Event-Sourced Long-Term Memory
 
-**A local-first memory platform for coding agents and ordinary applications.** The immutable, hash-chained event ledger is the only source of truth. Markdown, pages, recovery views, document indexes, profiles, and context bundles are all derived and rebuildable. No database, no cloud account, no required LLM key.
+**A local-first AI agent memory platform for coding agents and ordinary applications.** Event-sourced LLM long-term memory is built on an immutable, hash-chained ledger — the only source of truth. Markdown, pages, recovery views, document indexes, profiles, and context bundles are all derived and rebuildable. No database, no cloud account, no required LLM key.
 
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
 
@@ -43,6 +43,7 @@
 - [Repository structure](#repository-structure)
 - [Development](#development)
 - [FAQ](#faq)
+- [Search terms](#search-terms)
 - [Further reading](#further-reading)
 - [License and commercial use](#license-and-commercial-use)
 
@@ -883,6 +884,12 @@ It is a v0.2.0 local-first preview for single-user workspaces. It has no TLS, au
 
 **Can I use it in a closed-source product?**
 The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a separate licence; contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).
+
+---
+
+## Search terms
+
+Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, conversational memory for coding agents, **MCP memory server**, local-first RAG, hybrid BM25 search, event-sourced audit log, context compression, prompt-cache-friendly memory, session recovery, time-range forget/restore, shadow Git code history, and offline retrieval without a required vector database. It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
 
 ---
 

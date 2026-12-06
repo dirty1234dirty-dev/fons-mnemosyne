@@ -16,9 +16,9 @@
 
 <p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.ru.md">Русский</a></p>
 
-# Fons-Mnemosyne's · 事件溯源長期記憶
+# Fons-Mnemosyne's · AI Agent 記憶與事件溯源長期記憶
 
-**給 coding agent 與一般應用程式使用的本地優先記憶平台。** 不可變、hash-chained 的事件帳本是唯一真相；Markdown、pages、recovery view、文件索引、profile 與 context bundle 全部是衍生視圖，都能重建。不需要資料庫、不需要雲端帳號、核心不需要 LLM key。
+**給 coding agent 與一般應用程式使用的本地優先 AI agent 記憶平台。** 以不可變、hash-chained 事件帳本承載事件溯源的 LLM 長期記憶，帳本是唯一真相；Markdown、pages、recovery view、文件索引、profile 與 context bundle 全部是衍生視圖，都能重建。不需要資料庫、不需要雲端帳號、核心不需要 LLM key。
 
 > Fons — 泉源。Mnemosyne — 記憶。一口在自己的機器上運作、可驗證的記憶之泉。
 
@@ -43,6 +43,7 @@
 - [目錄結構](#目錄結構)
 - [開發](#開發)
 - [常見問題](#常見問題)
+- [搜尋關鍵字](#搜尋關鍵字)
 - [更多文件](#更多文件)
 - [授權與商用](#授權與商用)
 
@@ -883,6 +884,12 @@ Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone ma
 
 **可以放進閉源產品嗎？**
 授權是 AGPL-3.0-only。閉源或託管商用需要另外授權，請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 聯絡 OLITHM。
+
+---
+
+## 搜尋關鍵字
+
+Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、coding agent 對話記憶、**MCP memory server**、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、context 壓縮、prompt cache 友善記憶、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史，以及免向量資料庫的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
 
 ---
 
