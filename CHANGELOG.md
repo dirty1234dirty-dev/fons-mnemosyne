@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to Fons-Mnemosyne's are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Append-only, hash-chained JSONL ledger with canonical JSON hashing, sequence continuity checks, torn-tail detection, and fail-closed verification.
+- Deterministic turn and page partitioning with key-point extraction, plus a six-section core memory budget and one-time contract injection.
+- Problem-triggered adaptation with an explicit approval state machine; no silent prompt rewriting.
+- Hybrid retrieval combining BM25, graph proximity, evidence scoring, and an optional cosine fallback.
+- Evidence layer with claims, conflicts, retired claims, citations, and a provenance graph.
+- Time-range forget and restore through tombstone manifests, with impact reporting, rollback, and adaptation-lock coordination.
+- Shadow Git history in a separate repository with private exclusions, as-of reads, undo, and safety snapshots.
+- UTF-8 document library with 1,200-character chunks, 150-character overlap, revision tracking, and integrity checks.
+- CLI, HTTP API, SDK surface, and MCP server over one framework-neutral core.
+- Session recorder and derived Markdown/session views that rebuild from the ledger after interruptions.
+- English, Traditional Chinese, and Russian READMEs; architecture report; offline SVG badges; concept figures.
+- Community standards: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, issue forms, PR template.
+- Automated contributor wall generated from the GitHub contributors API.
+
+### Security
+
+- No network calls are required for core memory operations, retrieval, or verification.
+- Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
+
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.2.0

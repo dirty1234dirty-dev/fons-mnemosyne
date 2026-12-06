@@ -1,0 +1,46 @@
+name: Share an integration
+description: Show how you use Fons-Mnemosyne's in an agent, tool, or workflow.
+title: "[showcase]: "
+labels: ["showcase"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing. This form is for working integrations and real usage stories, not feature requests. Remove private paths, customer names, and credentials before posting.
+  - type: input
+    id: project
+    attributes:
+      label: Project or product
+      description: Name and public link, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: How you use it
+      description: Which interfaces (CLI, HTTP, SDK, MCP) and which memory features matter most.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What improved
+      description: Concrete before/after observations. Avoid unverified benchmark claims.
+    validations:
+      required: true
+  - type: textarea
+    id: caveats
+    attributes:
+      label: Caveats
+      description: Limitations, workarounds, or missing capabilities you hit.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: The integration runs against a public release or `main`.
+          required: true
+        - label: I removed secrets, private paths, and customer data.
+          required: true
+        - label: I am willing to answer follow-up questions in this issue.
+          required: true

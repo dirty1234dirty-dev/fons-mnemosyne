@@ -923,6 +923,8 @@ Every contributor is listed with their contribution count in [CONTRIBUTORS.md](C
 - [Security policy](SECURITY.md)
 - [Support](SUPPORT.md)
 - [Contributors wall](CONTRIBUTORS.md)
+- [Changelog](CHANGELOG.md)
+- [Share your integration](https://github.com/dirty1234dirty-dev/fons-mnemosyne/issues/new?template=use_case.yml)
 - [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
 - [Sponsor this project](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
 

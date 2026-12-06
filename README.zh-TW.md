@@ -923,6 +923,8 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長�
 - [安全政策](SECURITY.md)
 - [支援](SUPPORT.md)
 - [貢獻者牆](CONTRIBUTORS.md)
+- [更新紀錄](CHANGELOG.md)
+- [分享你的整合案例](https://github.com/dirty1234dirty-dev/fons-mnemosyne/issues/new?template=use_case.yml)
 - [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
 - [贊助本專案](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
 

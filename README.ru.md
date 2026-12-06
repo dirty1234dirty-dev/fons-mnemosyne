@@ -923,6 +923,8 @@ Fons-Mnemosyne's также находят по запросам: **память
 - [Политика безопасности](SECURITY.md)
 - [Поддержка](SUPPORT.md)
 - [Стена участников](CONTRIBUTORS.md)
+- [История изменений](CHANGELOG.md)
+- [Поделиться интеграцией](https://github.com/dirty1234dirty-dev/fons-mnemosyne/issues/new?template=use_case.yml)
 - [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
 - [Поддержать проект](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
 
