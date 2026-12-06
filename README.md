@@ -3,14 +3,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-fons--mnemosyne-0D1117?style=flat-square&logo=github&logoColor=white"></a>
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM" src="https://img.shields.io/badge/OLITHM-olithm.com-C084FC?style=flat-square&logo=googlechrome&logoColor=white"></a>
-  <img alt="AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-22C55E?style=flat-square">
-  <img alt="Node.js >= 22.5" src="https://img.shields.io/badge/node-%3E%3D22.5-339933?style=flat-square&logo=nodedotjs&logoColor=white">
-  <img alt="317 automated tests" src="https://img.shields.io/badge/tests-317-4C9AFF?style=flat-square">
-  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
-  <img alt="Local-first" src="https://img.shields.io/badge/local--first-offline%20core-14B8A6?style=flat-square">
+  <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub — fons-mnemosyne" src="assets/badges/github.svg" width="156" height="20"></a>
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM — olithm.com" src="assets/badges/olithm.svg" width="129" height="20"></a>
+  <img alt="License — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
+  <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
+  <img alt="Tests — 317 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
+  <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
+
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -19,6 +21,46 @@
 **A local-first memory platform for coding agents and ordinary applications.** The immutable, hash-chained event ledger is the only source of truth. Markdown, pages, recovery views, document indexes, profiles, and context bundles are all derived and rebuildable. No database, no cloud account, no required LLM key.
 
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
+
+---
+
+<details>
+<summary><b>Contents</b></summary>
+
+- [At a glance](#at-a-glance)
+- [What this is](#what-this-is)
+- [Why it exists](#why-it-exists)
+- [Feature overview](#feature-overview)
+- [Architecture](#architecture)
+- [Token and cache efficiency](#token-and-cache-efficiency)
+- [Measured results](#measured-results)
+- [Quick start](#quick-start)
+- [CLI tour](#cli-tour)
+- [Data layout](#data-layout)
+- [Security and privacy](#security-and-privacy)
+- [Local capability comparison](#local-capability-comparison-no-cloud-features)
+- [Roadmap](#roadmap)
+- [Repository structure](#repository-structure)
+- [Development](#development)
+- [FAQ](#faq)
+- [Further reading](#further-reading)
+- [License and commercial use](#license-and-commercial-use)
+
+</details>
+
+## At a glance
+
+| Item | Value |
+| --- | --- |
+| Package | `fons-mnemosyne` 0.2.0, ESM, TypeScript strict |
+| Licence | AGPL-3.0-only (commercial licensing via [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
+| Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
+| Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
+| Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
+| Verification | 317 automated tests · 316 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
+| Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
+| Status | v0.2.0 local-first preview; single-user by design |
 
 ---
 
@@ -35,11 +77,11 @@
 
 This project is built and maintained by **OLITHM**. If you need a reliable model endpoint to pair with your agents, [**OlithmRouter**](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) is OLITHM's unified LLM API gateway: **one API key, one Base URL**, with OpenAI, Anthropic, and Gemini protocols served from the same domain. It routes GPT, Claude, Gemini, Grok, DeepSeek, GLM, Kimi, and more. Codex, Claude Code, Gemini CLI, and OpenCode only need a one-line Base URL change. Stable routing groups, volume-based billing, and per-request traceability.
 
-<p>
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="Website" src="https://img.shields.io/badge/website-olithm.com-4F9DFF?style=flat-square&logo=googlechrome&logoColor=white"></a>
-  <a href="https://olithm.com/models?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="Models" src="https://img.shields.io/badge/models-live%20pricing-2EA043?style=flat-square"></a>
-  <a href="https://olithm.com/docs?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="Docs" src="https://img.shields.io/badge/API%20docs-quick%20start-0A84FF?style=flat-square"></a>
-  <a href="https://github.com/dirty1234dirty-dev/OLAPIConnect"><img alt="Windows client" src="https://img.shields.io/badge/Windows%20client-one--click%20setup-0078D4?style=flat-square&logo=windows&logoColor=white"></a>
+<p align="center">
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><b>Website</b></a> ·
+  <a href="https://olithm.com/models?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne">Models and live pricing</a> ·
+  <a href="https://olithm.com/docs?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne">API docs</a> ·
+  <a href="https://github.com/dirty1234dirty-dev/OLAPIConnect">Windows client</a>
 </p>
 
 ---
@@ -62,6 +104,15 @@ Fons-Mnemosyne's takes the opposite approach:
 - Not a semantic knowledge graph: the provenance graph only states which session touched which file, decision, or document.
 - Not a document AI pipeline: documents are UTF-8 text; there is no PDF/OCR, image, audio, or cloud connector.
 - Not a claim of paid-service superiority. The paid side-by-side remains **`not_run`**; every number below is local and reproducible.
+
+### Who it is for
+
+- Developers who want coding-agent memory that survives restarts without handing the transcript to a hosted service.
+- Teams that need a verifiable record of what an agent changed, not just a plausible summary.
+- Tool builders who want one memory core behind their own CLI, HTTP service, SDK, or MCP client.
+- Researchers who need reproducible, offline benchmarks with a fixed ledger format.
+
+If you need multi-tenant isolation, cross-device sync, PDF/OCR pipelines, or a managed service, this repository is intentionally not that product.
 
 ---
 
@@ -208,6 +259,218 @@ The foundation is the only rule that matters:
 <p align="center">
   <img src="assets/crash-recovery.png" alt="Crash recovery: system durability versus model reconstruction" width="100%">
 </p>
+
+This section describes what the code actually does. Every statement maps to a module under `src/core/`; nothing here depends on a hosted component.
+
+### Data flow
+
+```mermaid
+flowchart LR
+  H["Agent host<br/>OpenCode · CLI · HTTP · SDK · MCP"] -->|"append(event)"| L0["Layer 0<br/>hash-chained JSONL"]
+  L0 --> V{"verify<br/>chain · meta tip · blobs"}
+  V -->|"ok"| X["Verified event stream"]
+  V -->|"broken"| S["Session skipped<br/>and reported"]
+  X --> T["Layer 1<br/>turns → pages → key points"]
+  T --> M["Layer 2<br/>core memory · compaction · adaptation"]
+  X --> G["Provenance graph"]
+  X --> E["Evidence claims · conflicts"]
+  T --> R["Layer 3<br/>BM25 + graph + evidence + cosine"]
+  G --> R
+  E --> R
+  R --> B["Six-section bundle<br/>bounded tokens · citations"]
+  B --> H
+  X --> D["Derived views<br/>session.md · recovery · indexes"]
+```
+
+| Artifact | Built from | Rebuilt when |
+| --- | --- | --- |
+| `session.md` | Verified events of one session | Turn end, checkpoint, explicit rebuild, recovery |
+| Recovery Markdown | Verified events of an interrupted session | Next startup, before any new session work |
+| Pages | Events grouped into turns | Session tip changes, tombstone changes, checkpoint |
+| Search index | Pages, events, documents | Revision mismatch, corruption, `rebuild` |
+| Document index | `document.ingest` / `document.delete` events | Document revision changes, forget |
+| Context bundle | Pages, graph, evidence, transcript | Every retrieval call; never persisted as truth |
+
+### Layer 0 — the immutable ledger
+
+Every state change is one event with a fixed envelope:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema` | `1` | Envelope schema version |
+| `event_id` | string | `evt_` + base36 time + 12 random hex characters, generated at append |
+| `session_id` | string | Owning session; foreign IDs are a verification failure |
+| `seq` | integer | 1-based, strictly increasing per session, no gaps |
+| `ts_utc` | ISO-8601 UTC | Generated by the system at append time; never taken from model output |
+| `ts_source` | string? | Optional clock-provenance label recorded alongside the system timestamp |
+| `type` | string | Event type from the table below |
+| `payload` | JSON | Event body; large strings are replaced by blob references |
+| `dedupe_key` | string? | Idempotency key for host retries |
+| `prev_hash` | string | Previous event hash, or `""` for the first event |
+| `hash` | string | SHA-256 of canonical JSON of every field except `hash` |
+
+Canonical JSON sorts keys, so the same logical event always hashes to the same value on every platform. `seq` gaps, duplicate IDs, a wrong `prev_hash`, a recomputed `hash` mismatch, a foreign `session_id`, invalid JSON, or a missing trailing newline are all verification failures.
+
+| Group | Event types |
+| --- | --- |
+| Session lifecycle | `session.start`, `session.status`, `session.end`, `checkpoint`, `heartbeat`, `error` |
+| Conversation | `user.message`, `assistant.message`, `assistant.reasoning`, `note`, `compaction` |
+| Tools and files | `tool.call`, `tool.result`, `tool.error`, `file.edit`, `file.changed`, `code.snapshot` |
+| Documents | `document.ingest`, `document.delete` |
+
+Strings larger than `BLOB_THRESHOLD_BYTES` (64 KiB by default) are written once to `blobs/<sha256>.txt` and replaced in the payload by `{ "kind": "blob", "id", "bytes", "sha256", "preview" }`. Blob files are content-addressed and written atomically; every read re-checks byte length and SHA-256 before use. This keeps the JSONL small without losing the full tool output, diff, or file body.
+
+### Write path: the only mutation
+
+1. Acquire the per-session `.ledger.lock` (hard-link based, cross-process).
+2. Spill oversized payload strings to the blob store.
+3. Build the event with `seq = last_seq + 1`, `prev_hash = last_hash`, and a system timestamp.
+4. Compute `hash` over canonical JSON without the `hash` field.
+5. Append one JSONL line; `fsync` is configurable and on by default.
+6. Atomically replace `meta.json` with the new tip (count, sequence, hash).
+7. Release the lock.
+
+There is no update or delete operation on events. A wrong event is superseded by a later event, not rewritten.
+
+| Crash point | On-disk result | Recovery behavior |
+| --- | --- | --- |
+| Before the JSONL append | Ledger and meta unchanged | Nothing to do |
+| During the JSONL write | Torn final line or missing newline | Verification reports the torn tail; the session is not silently "fixed" |
+| After JSONL, before `meta.json` | One extra valid event, stale meta | Meta count/tip check fails closed; nothing is silently reconciled |
+| During `meta.json` replace | Old or new file, never a partial file | Atomic rename leaves one complete version |
+| During session creation | Incomplete `.staging-*` directory | Staging is verified and renamed, or removed; it is never exposed as a session |
+
+### Read path: verify before rendering
+
+`verifyReadOnly` re-walks the chain without writing: envelope shape, session identity, duplicate `event_id`, `seq` continuity, `prev_hash`, recomputed `hash`, JSON parse per line, trailing newline, and optionally the `meta.json` tip. Retrieval and Markdown generation use only sessions that pass. A broken session is skipped and reported to the caller; it is not repaired into a nicer story. Verification is linear in events, while the page cache keeps normal retrieval from re-deriving pages on every call.
+
+### Session lifecycle and recording
+
+A new session is built in a random `.staging-*` directory: ledger, first `session.start`, and meta are written there, verified, then renamed into place. If anything fails, the staging directory is removed. Before a new session starts, every open or interrupted session is recovered with system-generated Markdown and a recovery view, or the operation fails closed.
+
+The recorder maps host activity to ledger types:
+
+| Host activity | Ledger event |
+| --- | --- |
+| User message | `user.message` with message/part identity for dedupe |
+| Assistant text | `assistant.message` |
+| Reasoning block | `assistant.reasoning` |
+| Tool invocation | `tool.call` with redacted input |
+| Tool result / failure | `tool.result` / `tool.error` |
+| File edit | `file.edit` with real before/after content, patch, or diff |
+| Periodic checkpoint | `checkpoint` plus snapshot attempt |
+
+Host retries are deduplicated by message, part, and call identity. Sensitive tool inputs and results are redacted before storage; private paths are recorded as aliases, and their payloads never enter the ledger. `READMe`, `opencode.json`, and `.env*` are excluded from shadow Git. Models cannot write timestamps or event IDs: the recorder ignores model-supplied values and stamps everything at append time.
+
+### Layer 1 — turns, pages, and key points
+
+Events are grouped into turns: a turn starts at a `user.message` and absorbs the following assistant, reasoning, tool, file, snapshot, and checkpoint events until the next user message. Turns are then partitioned deterministically:
+
+| Split condition | Threshold |
+| --- | --- |
+| Token size | Adding the next turn would exceed 1,400 estimated tokens |
+| Time gap | More than 15 minutes between turns |
+| Topic shift | At least two turns in the page and cosine similarity of keyword tokens < 0.08 |
+
+Each page stores `title`, `summary`, `text`, start/end timestamps, event and turn IDs, key points, decisions, open loops, entities, files, commands, errors, token estimates, importance, and status (`active`, `stale`, `forgotten`). Key points are typed `decision`, `todo`, `error`, `file`, `command`, `fact`, `question`, or `other`, and capped at 80 per page.
+
+Page caches are keyed by session tip sequence and hash plus a pages checksum. They are reused only while the schema, checksum, and visibility state still match. `ensurePagesForSession` never resurrects an event hidden by a tombstone; a stale cache is rebuilt from visible events or excluded from read-only retrieval.
+
+### Layer 2 — session memory and compression
+
+Core memory is a small managed set of Markdown files, rendered in a fixed order so the prompt prefix stays stable:
+
+| Order | File | Purpose |
+| --- | --- | --- |
+| 1 | `adaptation.md` | Confirmed, user-approved preferences |
+| 2 | `active.md` | Current working state and open loops |
+| 3 | `project.md` | Durable project facts |
+| 4 | `profile.md` | Durable user/agent profile |
+
+The bundle is capped at 1,200 estimated tokens; empty and template files are skipped and the remainder is clipped deterministically. A one-line ledger/session pointer is appended last. The memory contract itself is injected once per recorder at the tail of the system prompt array, and never re-injected per message.
+
+Problem-triggered adaptation is a three-state machine: `idle` by default, `pending` after an explicit problem or correction visible in `user.message`, and `active` after explicit approval. At most eight candidates may be pending; each candidate points to its source event; a confirmed preference supersedes the one it replaces; a preference whose source event is forgotten disappears from the rendered core. Nothing is written to managed memory without explicit confirmation.
+
+Compaction uses the same hybrid builder with a 1,800-token budget and page generation disabled, so it compresses existing verified material rather than inventing new material.
+
+### Layer 3 — retrieval and injection
+
+Retrieval is deterministic by default and has three candidate sources: pages, events, and document chunks.
+
+| Stage | Behavior |
+| --- | --- |
+| BM25 | `k1 = 1.5`, `b = 0.75` over tokenized page, event, and document text |
+| Field boosts | Title +1.2, summary +0.4, file match +0.8, exact phrase +2.0, then recency and importance |
+| Provenance graph | Expands from matched nodes to sessions, files, decisions, and documents; graph evidence adds weight but cannot replace a text hit |
+| Evidence gate | Extracts claims, detects current-versus-historical conflicts, retires superseded claims, attaches event citations, and marks unsupported claims |
+| Optional cosine | A caller-injected embedding provider reranks candidates; on any failure it warns and falls back to the local score |
+| Hybrid score | `bm25 + graphScore × 0.75 + evidenceScore × 0.75 + cosine × 2` |
+
+The final context bundle is split into six sections with fixed budget shares, applied after a small overhead reserve:
+
+| Section | Share | Retained first |
+| --- | --- | --- |
+| Working memory | 24% | Decisions, open loops, active session pointer |
+| Episodic memory | 34% | Best-scoring pages, decisions, errors |
+| Archival memory | 16% | Event and document hits |
+| Graph provenance | 10% | Connected nodes; edges reserve the remainder |
+| Evidence | 11% | Conflicts, retired claims, citations |
+| Recent transcript | 5% | Most recent cited events |
+
+Every emitted claim keeps its event IDs. If the chain cannot be verified, retrieval fails closed for that session instead of returning uncited text. The bundle is a rendering of verified state, not a new storage layer.
+
+### Forget and restore: deletion with a receipt
+
+1. A dry run computes the impact report: sessions, events, pages, files, and code snapshots in the range, with optional session scoping.
+2. On apply, the impact is recomputed under the adaptation lock, so a concurrent change cannot make the manifest stale.
+3. A tombstone manifest is written atomically with the exact event, page, and session IDs.
+4. Pages, adaptation core, and the document index are rebuilt from visible events.
+5. If any step fails, the manifest and derived views are rolled back.
+6. Restore marks the manifest `restored` and rebuilds the affected views.
+
+Visibility is evaluated at read time from active manifests, not by rewriting the ledger. The same hidden-ID set filters pages, event retrieval, evidence, transcript, and adaptation sources. An event appended during a forget is still excluded if it falls inside the tombstoned range. The ledger remains append-only and verifiable throughout.
+
+### Shadow Git code history
+
+Snapshots live in a separate Git repository under the Fons data directory, never in the user's repository. Each snapshot stages the workspace, excludes private files (`READMe`, `opencode.json`, `.env*`) and linked paths, commits with a generated message, and appends a record to `snapshots/index.jsonl`. Snapshots are serialized with a lock and rate-limited by a minimum interval. A snapshot remains valid even if it cannot be linked to a session ledger, so bookkeeping failures do not break the safety net. `as-of` and `undo` restores take a safety snapshot first, refuse linked or conflicting paths, and change no files when the restore cannot be proven safe.
+
+### Documents
+
+Documents are UTF-8 text. Ingest splits them into 1,200-character chunks with 150 characters of overlap, and refuses documents that would exceed 5,000 chunks, recording each revision as a `document.ingest` event. Deleting records `document.delete`. The index carries a revision derived from the document events and an integrity hash; a mismatch, missing event file, or unparseable record makes the index fail closed and rebuild instead of returning partial results.
+
+### Interfaces and the shared core
+
+| Interface | Entry point | Uses |
+| --- | --- | --- |
+| TypeScript SDK | `fons-mnemosyne` package exports | Core ledger, pages, retrieval, forget/restore, code history |
+| CLI | `dist/cli.js` | Same core through commands such as `record`, `search`, `forget`, `restore`, `code` |
+| HTTP API + dashboard | `dist/server.js` | Same core over local HTTP |
+| MCP server | `dist/mcp.js` | Same core as MCP tools for agent hosts |
+| Recorder | `dist/recorder.js` | Event capture only; delegates storage to the core |
+| OpenCode plugin | `dist/plugin.js` | Thin adapter over the recorder; optional |
+
+There is no second storage implementation behind any interface. If a behavior differs between CLI, HTTP, SDK, and MCP, it is a bug in the adapter, not a separate product.
+
+### Concurrency and failure model
+
+| Resource | Lock | Contention behavior |
+| --- | --- | --- |
+| Session ledger | `.ledger.lock` per session | Append waits, then fails with a lock error |
+| Session creation | Staging directory + rename | Losers see no partial session |
+| Recovery | `.recovery.lock` | Serialized regeneration |
+| Adaptation / forget | Adaptation lock | Forget re-reads impact inside the lock |
+| Shadow Git | `.lock` in snapshots | Second snapshot reports "another snapshot is in progress" |
+| Documents | Revision guard | Concurrent revision change aborts the build |
+
+The default posture is fail-closed for the core (broken chain, invalid meta, torn tail, failed manifest rollback) and fail-open only for the optional OpenCode adapter, which records the error, retries later, and never claims recovery succeeded.
+
+### Design tradeoffs and non-goals
+
+- **JSONL over a database.** Appends are simple, diffable, and verifiable without a server; the cost is linear verification and no indexed queries at the storage layer.
+- **Deterministic extraction over an LLM summarizer.** Pages and key points are reproducible offline; the cost is that semantic nuance comes from retrieval and optional reranking, not from generated summaries.
+- **Soft deletion over physical erasure.** The ledger stays verifiable and restorable; the cost is that a tombstone must be consulted by every reader.
+- **Single workspace, single user.** There is no tenant isolation, authentication layer, or sync protocol; those are deliberate non-goals, not missing configuration.
+- **No paid-service claim.** The paid baseline is `not_run`; local measurements are the only evidence in this repository.
 
 ---
 
@@ -494,6 +757,10 @@ Date-only `--from`/`--to` values expand to the full local day; values with a tim
 - Soft deletion does not physically erase the ledger or content-addressed blobs. True compliance deletion needs a separate compaction/rewrite process, which is roadmap work.
 - The API has no TLS, RBAC, rate limiting, or multi-tenancy. Do not expose it directly to the internet.
 
+### Reporting a vulnerability
+
+Do not open a public issue with working exploit details. Report privately through the contact link at [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne), include the affected version and a minimal reproduction, and allow time for a fix before disclosure. Never include live credentials, tokens, or private workspace contents in a report.
+
 ---
 
 ## Local capability comparison (no cloud features)
@@ -577,6 +844,46 @@ node dist/cli.js doctor
 
 Tests use isolated temporary workspaces and never touch your project data.
 
+### Contributing
+
+Issues and pull requests are welcome. Before opening a PR:
+
+- Run `npm test`, `npm run test:package`, and `npm run demo`; include the exit codes in the PR.
+- Keep the ledger format compatible or bump the schema explicitly; never rewrite an existing event to make a test pass.
+- Add a regression test for every behavior change, especially around locking, torn tails, and tombstone visibility.
+- Do not commit real workspace data, tokens, private paths, or benchmark fixtures that contain either.
+- Keep the three READMEs aligned when a user-facing behavior changes; documentation drift is treated as a bug.
+
+The project is maintained by OLITHM. For commercial support or licensing, use the contact link at [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).
+
+---
+
+## FAQ
+
+**Does Fons-Mnemosyne's call a model?**
+No. The core needs no model or embedding key. Only an explicitly injected embedding provider can add cosine reranking, and any failure falls back to the deterministic local score.
+
+**Do I need OpenCode to use it?**
+No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use the same core. The OpenCode plugin is an optional adapter.
+
+**Where is my data stored?**
+In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
+
+**Why do you say 317 tests when 316 pass?**
+One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
+
+**What happens if the process crashes during a write?**
+The append is locked, fsynced, and committed with an atomic metadata replace. A torn final line or an inconsistent meta tip is detected by verification; the session is not silently repaired. Interrupted sessions are regenerated from verified events before new work starts.
+
+**Can I permanently erase a time range?**
+Forget is soft deletion: the ledger stays append-only and the derived views hide the range through a tombstone manifest. Physical erasure is not implemented and is listed as roadmap work.
+
+**Is it production-ready?**
+It is a v0.2.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
+
+**Can I use it in a closed-source product?**
+The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a separate licence; contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).
+
 ---
 
 ## Further reading
@@ -600,8 +907,8 @@ AGPL permits commercial use. If you need a commercial license, support, or integ
 ## More from OLITHM
 
 <p align="center">
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img src="https://img.shields.io/badge/OLITHM-olithm.com-C084FC?style=for-the-badge&logo=googlechrome&logoColor=white" alt="OLITHM website"></a>
-  <a href="https://github.com/dirty1234dirty-dev?tab=repositories"><img src="https://img.shields.io/badge/GitHub-more%20projects-0D1117?style=for-the-badge&logo=github&logoColor=white" alt="More projects"></a>
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><b>OLITHM website</b></a> ·
+  <a href="https://github.com/dirty1234dirty-dev?tab=repositories">More GitHub projects</a>
 </p>
 
 If you need a unified LLM API gateway, a Windows client, automation, or custom agent tooling, start at [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

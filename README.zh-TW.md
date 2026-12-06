@@ -3,14 +3,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-fons--mnemosyne-0D1117?style=flat-square&logo=github&logoColor=white"></a>
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM" src="https://img.shields.io/badge/OLITHM-olithm.com-C084FC?style=flat-square&logo=googlechrome&logoColor=white"></a>
-  <img alt="AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-22C55E?style=flat-square">
-  <img alt="Node.js >= 22.5" src="https://img.shields.io/badge/node-%3E%3D22.5-339933?style=flat-square&logo=nodedotjs&logoColor=white">
-  <img alt="317 個自動化測試" src="https://img.shields.io/badge/tests-317-4C9AFF?style=flat-square">
-  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
-  <img alt="Local-first" src="https://img.shields.io/badge/local--first-offline%20core-14B8A6?style=flat-square">
+  <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub — fons-mnemosyne" src="assets/badges/github.svg" width="156" height="20"></a>
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM — olithm.com" src="assets/badges/olithm.svg" width="129" height="20"></a>
+  <img alt="授權 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
+  <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
+  <img alt="測試 — 317 個通過" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
+  <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
+
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.ru.md">Русский</a></p>
 
@@ -19,6 +21,46 @@
 **給 coding agent 與一般應用程式使用的本地優先記憶平台。** 不可變、hash-chained 的事件帳本是唯一真相；Markdown、pages、recovery view、文件索引、profile 與 context bundle 全部是衍生視圖，都能重建。不需要資料庫、不需要雲端帳號、核心不需要 LLM key。
 
 > Fons — 泉源。Mnemosyne — 記憶。一口在自己的機器上運作、可驗證的記憶之泉。
+
+---
+
+<details>
+<summary><b>目錄</b></summary>
+
+- [一眼看懂](#一眼看懂)
+- [這是什麼](#這是什麼)
+- [為什麼需要它](#為什麼需要它)
+- [功能總覽](#功能總覽)
+- [架構](#架構)
+- [Token 與快取效率](#token-與快取效率)
+- [實測結果](#實測結果)
+- [快速開始](#快速開始)
+- [CLI 導覽](#cli-導覽)
+- [資料目錄](#資料目錄)
+- [安全與隱私](#安全與隱私)
+- [本地能力對照（不含雲端）](#本地能力對照不含雲端)
+- [Roadmap](#roadmap)
+- [目錄結構](#目錄結構)
+- [開發](#開發)
+- [常見問題](#常見問題)
+- [更多文件](#更多文件)
+- [授權與商用](#授權與商用)
+
+</details>
+
+## 一眼看懂
+
+| 項目 | 內容 |
+| --- | --- |
+| 套件 | `fons-mnemosyne` 0.2.0，ESM，TypeScript strict |
+| 授權 | AGPL-3.0-only（商用授權請洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
+| 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
+| 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
+| 衍生視圖 | `session.md`、recovery Markdown、pages、summary、文件索引、context bundle |
+| 驗證狀態 | 317 個自動化測試 · 316 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
+| 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 付費對照 `not_run` |
+| 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
+| 狀態 | v0.2.0 本地優先預覽版；設計上為單使用者 |
 
 ---
 
@@ -35,11 +77,11 @@
 
 本專案由 **OLITHM** 製作與維護。Agent 要穩定跑起來，還需要一個可靠的模型入口。[**OlithmRouter**](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 是 OLITHM 自營的 **統一 LLM API 中轉站**：**一個 API Key、一個 Base URL**，同一個域名原生支援 **OpenAI、Anthropic、Gemini** 三種協議，接入 GPT、Claude、Gemini、Grok、DeepSeek、GLM、Kimi 等模型。Codex、Claude Code、Gemini CLI、OpenCode 只改一行 Base URL 即可使用；穩定分組、按量計費、逐條可查。
 
-<p>
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="官網" src="https://img.shields.io/badge/%E5%AE%98%E7%B6%B2-olithm.com-4F9DFF?style=flat-square&logo=googlechrome&logoColor=white"></a>
-  <a href="https://olithm.com/models?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="模型廣場" src="https://img.shields.io/badge/%E6%A8%A1%E5%9E%8B%E5%BB%A3%E5%A0%B4-%E5%8D%B3%E6%99%82%E5%83%B9%E6%A0%BC-2EA043?style=flat-square"></a>
-  <a href="https://olithm.com/docs?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="API 文檔" src="https://img.shields.io/badge/API%20%E6%96%87%E6%AA%94-%E5%BF%AB%E9%80%9F%E9%96%8B%E5%A7%8B-0A84FF?style=flat-square"></a>
-  <a href="https://github.com/dirty1234dirty-dev/OLAPIConnect"><img alt="Windows 客戶端" src="https://img.shields.io/badge/Windows%20%E5%AE%A2%E6%88%B6%E7%AB%AF-%E4%B8%80%E9%8D%B5%E9%85%8D%E7%BD%AE-0078D4?style=flat-square&logo=windows&logoColor=white"></a>
+<p align="center">
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><b>官方網站</b></a> ·
+  <a href="https://olithm.com/models?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne">模型廣場與即時價格</a> ·
+  <a href="https://olithm.com/docs?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne">API 文檔</a> ·
+  <a href="https://github.com/dirty1234dirty-dev/OLAPIConnect">Windows 客戶端</a>
 </p>
 
 ---
@@ -62,6 +104,15 @@ Fons-Mnemosyne's 反過來做：
 - 不是語意知識圖譜：provenance graph 只陳述哪個 session 碰過哪個檔案、決策或文件。
 - 不是文件 AI 管線：只處理 UTF-8 文字，沒有 PDF/OCR、圖片、音訊或雲端 connector。
 - 不宣稱超越付費服務。付費 side-by-side 仍是 **`not_run`**；以下每個數字都是本機、可重現的。
+
+### 適合誰
+
+- 想要 coding-agent 記憶能跨重啟存活，但不想把完整對話交給託管服務的開發者。
+- 需要「agent 改了什麼」的可驗證紀錄，而不只是聽起來合理的摘要的團隊。
+- 想用同一套記憶核心，架在自己 CLI、HTTP 服務、SDK 或 MCP client 後面的工具開發者。
+- 需要可重現、離線、固定 ledger 格式之基準測試的研究者。
+
+如果你需要多租戶隔離、跨裝置同步、PDF/OCR 管線或託管服務，這個 repo 刻意不是那樣的產品。
 
 ---
 
@@ -208,6 +259,218 @@ Layer 0  不可變事件帳本 hash-chained JSONL · shadow Git · transcript
 <p align="center">
   <img src="assets/crash-recovery.png" alt="中斷恢復：系統耐久性 vs 模型重建" width="100%">
 </p>
+
+本節描述程式實際執行的行為；每一項都能對應到 `src/core/` 的模組，不依賴任何託管元件。
+
+### 資料流
+
+```mermaid
+flowchart LR
+  H["Agent host<br/>OpenCode · CLI · HTTP · SDK · MCP"] -->|"append(event)"| L0["Layer 0<br/>hash-chained JSONL"]
+  L0 --> V{"驗證<br/>hash chain · meta tip · blobs"}
+  V -->|"通過"| X["已驗證事件流"]
+  V -->|"失敗"| S["跳過該 session<br/>並回報"]
+  X --> T["Layer 1<br/>turns → pages → 重點"]
+  T --> M["Layer 2<br/>core memory · compaction · adaptation"]
+  X --> G["Provenance graph"]
+  X --> E["Evidence claims · conflicts"]
+  T --> R["Layer 3<br/>BM25 + graph + evidence + cosine"]
+  G --> R
+  E --> R
+  R --> B["六段式 bundle<br/>token 上限 · citations"]
+  B --> H
+  X --> D["衍生視圖<br/>session.md · recovery · indexes"]
+```
+
+| 產物 | 由什麼產生 | 何時重建 |
+| --- | --- | --- |
+| `session.md` | 單一 session 的已驗證事件 | 每輪結束、checkpoint、明確 rebuild、recovery |
+| Recovery Markdown | 中斷 session 的已驗證事件 | 下次啟動、任何新 session 工作之前 |
+| Pages | 事件分組成的 turns | session tip 改變、tombstone 改變、checkpoint |
+| 搜尋索引 | Pages、events、documents | revision 不符、損壞、`rebuild` |
+| 文件索引 | `document.ingest` / `document.delete` 事件 | 文件 revision 改變、forget |
+| Context bundle | Pages、graph、evidence、transcript | 每次檢索即時產生；永不持久化成真相 |
+
+### Layer 0 — 不可變帳本
+
+每次狀態變更都是一個固定 envelope 的事件：
+
+| 欄位 | 型別 | 意義 |
+| --- | --- | --- |
+| `schema` | `1` | Envelope schema 版本 |
+| `event_id` | string | `evt_` + base36 時間 + 12 個隨機 hex，在 append 時產生 |
+| `session_id` | string | 所屬 session；出現外來 ID 即驗證失敗 |
+| `seq` | integer | 每個 session 從 1 開始嚴格遞增，不得跳號 |
+| `ts_utc` | ISO-8601 UTC | 由系統在 append 時產生，絕不採用模型輸出的值 |
+| `ts_source` | string? | 可選的時鐘來源標記，與系統時間戳一併記錄 |
+| `type` | string | 下表的事件類型 |
+| `payload` | JSON | 事件內容；過長字串會換成 blob reference |
+| `dedupe_key` | string? | Host 重試時的冪等鍵 |
+| `prev_hash` | string | 前一事件的 hash；第一個事件為 `""` |
+| `hash` | string | 除 `hash` 自身外，所有欄位 canonical JSON 的 SHA-256 |
+
+Canonical JSON 會排序 key，因此同一個邏輯事件在任何平台都得到相同 hash。`seq` 跳號、重複 ID、`prev_hash` 錯誤、重算 `hash` 不符、外來 `session_id`、JSON 無效、檔尾缺少換行，全部視為驗證失敗。
+
+| 類別 | 事件類型 |
+| --- | --- |
+| Session 生命週期 | `session.start`、`session.status`、`session.end`、`checkpoint`、`heartbeat`、`error` |
+| 對話 | `user.message`、`assistant.message`、`assistant.reasoning`、`note`、`compaction` |
+| 工具與檔案 | `tool.call`、`tool.result`、`tool.error`、`file.edit`、`file.changed`、`code.snapshot` |
+| 文件 | `document.ingest`、`document.delete` |
+
+超過 `BLOB_THRESHOLD_BYTES`（預設 64 KiB）的字串只寫入一次 `blobs/<sha256>.txt`，payload 內改存 `{ "kind": "blob", "id", "bytes", "sha256", "preview" }`。Blob 以內容定址、原子寫入；每次讀取都重驗長度與 SHA-256。這讓 JSONL 保持精簡，又不遺失完整工具輸出、diff 或檔案內容。
+
+### 寫入路徑：唯一的變更入口
+
+1. 取得該 session 的 `.ledger.lock`（hard-link 實作，跨行程生效）。
+2. 將過大的 payload 字串溢寫到 blob store。
+3. 以 `seq = last_seq + 1`、`prev_hash = last_hash` 與系統時間戳建立事件。
+4. 對不含 `hash` 欄位的 canonical JSON 計算 `hash`。
+5. 追加一行 JSONL；`fsync` 可設定，預設開啟。
+6. 以原子替換更新 `meta.json` 的新 tip（count、sequence、hash）。
+7. 釋放鎖。
+
+事件沒有 update 或 delete。寫錯的事件由後續事件取代，不會被就地改寫。
+
+| 崩潰點 | 磁碟上的結果 | 恢復行為 |
+| --- | --- | --- |
+| JSONL append 之前 | 帳本與 meta 未變 | 無事可做 |
+| JSONL 寫入途中 | 最後一行撕裂或缺少換行 | 驗證回報 torn tail；不會被悄悄「修好」 |
+| JSONL 之後、`meta.json` 之前 | 多一個有效事件，meta 仍是舊的 | meta count/tip 檢查 fail closed，不會悄悄對帳 |
+| `meta.json` 替換途中 | 舊檔或新檔，不會是半個檔 | 原子 rename 保證只剩完整版本 |
+| Session 建立途中 | 不完整的 `.staging-*` 目錄 | 驗證後 rename，或整個刪除；永不暴露成 session |
+
+### 讀取路徑：先驗證再渲染
+
+`verifyReadOnly` 以唯讀方式重走整條鏈：envelope 形狀、session 身分、重複 `event_id`、`seq` 連續性、`prev_hash`、重算 `hash`、逐行 JSON 解析、檔尾換行，並可選擇檢查 `meta.json` tip。檢索與 Markdown 產生只使用通過驗證的 session；壞掉的 session 會被跳過並回報，不會被修成更好聽的故事。驗證成本與事件數呈線性，page cache 則避免正常檢索每次重新分頁。
+
+### Session 生命週期與記錄
+
+新 session 先在隨機 `.staging-*` 目錄中建立帳本、第一個 `session.start` 與 meta，通過驗證後再 rename 到正式位置；任何一步失敗就刪除 staging。新 session 開始之前，所有 open 或 interrupted session 都會先以系統產生的 Markdown 與 recovery view 恢復，否則 fail closed。
+
+Recorder 將 host 活動映射成 ledger 事件：
+
+| Host 活動 | Ledger 事件 |
+| --- | --- |
+| 使用者訊息 | `user.message`，帶 message/part identity 供去重 |
+| Assistant 文字 | `assistant.message` |
+| Reasoning block | `assistant.reasoning` |
+| 工具呼叫 | `tool.call`，input 經 redaction |
+| 工具結果／失敗 | `tool.result` / `tool.error` |
+| 檔案編輯 | `file.edit`，含實際 before/after、patch 或 diff |
+| 定期 checkpoint | `checkpoint`，並嘗試 snapshot |
+
+Host 重試以 message、part、call identity 去重。敏感工具 input 與結果在儲存前 redaction；private 路徑以 alias 記錄，內容不進 ledger。`READMe`、`opencode.json`、`.env*` 排除於 shadow Git。模型不能寫時間戳或 event ID：recorder 忽略模型提供的值，一律在 append 時蓋章。
+
+### Layer 1 — turns、pages 與重點
+
+事件先組成 turns：一個 turn 從 `user.message` 開始，吸收後續 assistant、reasoning、tool、file、snapshot、checkpoint 事件，直到下一個使用者訊息。Turns 再以確定性規則分頁：
+
+| 分頁條件 | 門檻 |
+| --- | --- |
+| Token 大小 | 加入下一個 turn 會超過 1,400 estimated tokens |
+| 時間間隔 | 相鄰 turns 相隔超過 15 分鐘 |
+| 主題轉移 | 頁內至少兩個 turns，且 keyword token 的 cosine similarity < 0.08 |
+
+每個 page 儲存 `title`、`summary`、`text`、起訖時間、event 與 turn ID、重點、決策、open loops、entities、files、commands、errors、token 估計、importance 與狀態（`active`、`stale`、`forgotten`）。重點分為 `decision`、`todo`、`error`、`file`、`command`、`fact`、`question`、`other`，每頁上限 80 個。
+
+Page cache 以 session tip 的 sequence 與 hash、加上 pages checksum 為鍵；只有 schema、checksum 與可見性狀態都相符時才重用。`ensurePagesForSession` 不會讓被 tombstone 隱藏的事件復活；過期 cache 會從可見事件重建，或在唯讀檢索中被排除。
+
+### Layer 2 — session 記憶與壓縮
+
+Core memory 是一組受管理的小型 Markdown 檔案，以固定順序渲染，讓 prompt prefix 保持穩定：
+
+| 順序 | 檔案 | 用途 |
+| --- | --- | --- |
+| 1 | `adaptation.md` | 經使用者確認的偏好 |
+| 2 | `active.md` | 目前工作狀態與 open loops |
+| 3 | `project.md` | 長期專案事實 |
+| 4 | `profile.md` | 長期使用者／agent profile |
+
+整包上限 1,200 estimated tokens；空檔案與模板檔案會跳過，剩餘額度確定性截斷，最後附上一行 ledger/session 指標。Memory contract 每個 recorder 只在 system prompt 陣列尾端注入一次，不會逐訊息重複注入。
+
+問題觸發式適配是一個三態狀態機：預設 `idle`；在 `user.message` 中出現明確問題或糾正後進入 `pending`；經明確批准後才 `active`。最多同時 8 個 pending candidate，每個都指向來源事件；新確認的偏好會 supersede 被取代者；來源事件被 forget 的偏好會從渲染的 core 中消失。未經明確確認，不會寫入 managed memory。
+
+Compaction 使用同一個 hybrid builder，budget 1,800 tokens 並關閉 page generation，因此是壓縮既有的已驗證材料，而不是發明新材料。
+
+### Layer 3 — 檢索與注入
+
+檢索預設為確定性，候選來源有三：pages、events、document chunks。
+
+| 階段 | 行為 |
+| --- | --- |
+| BM25 | `k1 = 1.5`、`b = 0.75`，對 page、event、document 文本 token 計分 |
+| 欄位加權 | 標題 +1.2、summary +0.4、檔名命中 +0.8、完整片語 +2.0，再加 recency 與 importance |
+| Provenance graph | 從命中節點擴展到 session、檔案、決策、文件；graph evidence 增加權重，但不能取代文本命中 |
+| Evidence gate | 抽取 claims、偵測 current 與 historical 衝突、retire 被取代的 claim、附上 event citation、標記無支撐 claim |
+| 可選 cosine | 呼叫端注入 embedding provider 時重排候選；任何失敗都警告並回退本地分數 |
+| Hybrid 分數 | `bm25 + graphScore × 0.75 + evidenceScore × 0.75 + cosine × 2` |
+
+最終 context bundle 分成六段，扣除少量 overhead 後依固定比例分配：
+
+| 區段 | 比例 | 優先保留 |
+| --- | --- | --- |
+| Working memory | 24% | 決策、open loops、active session 指標 |
+| Episodic memory | 34% | 高分 pages、決策、errors |
+| Archival memory | 16% | Event 與 document 命中 |
+| Graph provenance | 10% | 相連節點；剩餘額度留給 edges |
+| Evidence | 11% | 衝突、retired claims、citations |
+| Recent transcript | 5% | 最近被引用的事件 |
+
+每個輸出的 claim 都保留 event ID。若鏈無法驗證，該 session 的檢索 fail closed，而不是回傳沒有 citation 的文字。Bundle 是已驗證狀態的渲染，不是新的儲存層。
+
+### Forget 與 restore：附收據的刪除
+
+1. Dry run 先計算影響報告：範圍內的 sessions、events、pages、files、code snapshots，可限定單一 session。
+2. 實際套用時，在 adaptation lock 內重新計算影響，避免並行變更讓 manifest 過期。
+3. 以原子寫入 tombstone manifest，記錄精確的 event、page、session ID。
+4. 從可見事件重建 pages、adaptation core 與文件索引。
+5. 任一步失敗，manifest 與衍生視圖一併回滾。
+6. Restore 將 manifest 標為 `restored`，並重建受影響視圖。
+
+可見性是在讀取時依 active manifest 判定，而不是改寫帳本。同一組 hidden ID 會過濾 pages、event 檢索、evidence、transcript 與 adaptation 來源。Forget 期間才 append、但落在 tombstone 範圍內的事件，仍會被排除。整個過程帳本保持 append-only 且可驗證。
+
+### Shadow Git 程式歷史
+
+Snapshot 存在 Fons 資料目錄下獨立的 Git repo，絕不寫入使用者自己的 repo。每次 snapshot 會 stage workspace、排除 private 檔案（`READMe`、`opencode.json`、`.env*`）與 linked path、以產生的訊息 commit，並在 `snapshots/index.jsonl` 追加一筆記錄。Snapshot 以鎖序列化，並受最小間隔限制。即使 snapshot 無法連結到 session ledger，snapshot 本身仍有效，bookkeeping 失敗不會破壞安全網。`as-of` 與 `undo` restore 會先做 safety snapshot，拒絕 linked 或衝突路徑；無法證明安全時不改動任何檔案。
+
+### 文件
+
+文件只接受 UTF-8 文字。Ingest 以 1,200 字元切塊、重疊 150 字元，超過 5,000 塊即拒絕 ingest，並將每個 revision 記錄成 `document.ingest` 事件；刪除記錄 `document.delete`。索引帶有由文件事件推導的 revision 與 integrity hash；revision 不符、事件檔缺失或記錄無法解析時，索引 fail closed 並重建，而不是回傳部分結果。
+
+### 介面與共用核心
+
+| 介面 | 入口 | 使用 |
+| --- | --- | --- |
+| TypeScript SDK | `fons-mnemosyne` package exports | Core ledger、pages、retrieval、forget/restore、code history |
+| CLI | `dist/cli.js` | 同一核心，提供 `record`、`search`、`forget`、`restore`、`code` 等命令 |
+| HTTP API + dashboard | `dist/server.js` | 同一核心，經本地 HTTP 暴露 |
+| MCP server | `dist/mcp.js` | 同一核心，包成 agent host 的 MCP tools |
+| Recorder | `dist/recorder.js` | 只負責事件擷取，儲存委派給核心 |
+| OpenCode plugin | `dist/plugin.js` | Recorder 上的薄適配層，可選 |
+
+任何介面背後都沒有第二套儲存實作。若 CLI、HTTP、SDK、MCP 行為不一致，那是 adapter 的 bug，不是另一個產品。
+
+### 併發與失敗模型
+
+| 資源 | 鎖 | 競爭時行為 |
+| --- | --- | --- |
+| Session ledger | 每個 session 的 `.ledger.lock` | Append 等待，逾時回報 lock error |
+| Session 建立 | Staging 目錄 + rename | 失敗者看不到半成品 session |
+| Recovery | `.recovery.lock` | 序列化重建 |
+| Adaptation / forget | Adaptation lock | Forget 在鎖內重讀影響範圍 |
+| Shadow Git | snapshots 內的 `.lock` | 第二次 snapshot 回報「another snapshot is in progress」 |
+| Documents | Revision guard | 並行 revision 變更會中止建置 |
+
+核心預設 fail closed（斷鏈、無效 meta、torn tail、manifest 回滾失敗）；只有可選的 OpenCode adapter 採 fail open，會記錄錯誤、稍後重試，且絕不宣稱恢復成功。
+
+### 設計取捨與非目標
+
+- **JSONL 而非資料庫。** Append 簡單、可 diff、無需伺服器即可驗證；代價是線性驗證，儲存層沒有索引查詢。
+- **確定性抽取而非 LLM 摘要。** Pages 與重點可離線重現；代價是語意細節要靠檢索與可選 rerank，而不是生成式摘要。
+- **軟刪除而非物理抹除。** 帳本保持可驗證、可恢復；代價是每個讀取端都必須查 tombstone。
+- **單一 workspace、單一使用者。** 沒有租戶隔離、認證層或同步協議；這是刻意的非目標，不是漏掉的設定。
+- **不宣稱超越付費服務。** 付費 baseline 為 `not_run`；本 repo 的唯一證據是本機測量。
 
 ---
 
@@ -494,6 +757,10 @@ fons-mnemosyne export <session-id> --format md --out session.md
 - 軟刪除不會物理抹除 ledger 或 content-addressed blob。真正合規刪除需要獨立 compaction/rewrite 流程，仍在 roadmap。
 - API 沒有 TLS、RBAC、rate limiting 或多租戶。不要直接暴露到網際網路。
 
+### 回報安全問題
+
+請勿在公開 issue 貼出可用的 exploit 細節。請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 的聯絡方式私下回報，附上受影響版本與最小重現步驟，並在修復前保留揭露時間。回報中絕不要包含真實憑證、token 或私人工作區內容。
+
 ---
 
 ## 本地能力對照（不含雲端）
@@ -577,6 +844,46 @@ node dist/cli.js doctor
 
 測試使用獨立暫存 workspace，不會碰你的專案資料。
 
+### 參與貢獻
+
+歡迎 issue 與 pull request。開 PR 之前：
+
+- 執行 `npm test`、`npm run test:package`、`npm run demo`，並在 PR 中附上 exit code。
+- 保持 ledger 格式相容，或明確提升 schema 版本；不要為了讓測試通過而改寫既有事件。
+- 每個行為變更都要有回歸測試，尤其是 locking、torn tail 與 tombstone 可見性。
+- 不要提交真實 workspace 資料、token、private path，或含有上述內容的 benchmark fixture。
+- 使用者可見行為變更時，三份 README 要同步更新；文件漂移視為 bug。
+
+專案由 OLITHM 維護。商用支援或授權請洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)。
+
+---
+
+## 常見問題
+
+**Fons-Mnemosyne's 會呼叫模型嗎？**
+不會。核心不需要模型或 embedding key。只有你明確注入 embedding provider 時才會加入 cosine rerank，任何失敗都回退到確定性本地分數。
+
+**一定要用 OpenCode 嗎？**
+不用。CLI、本地 HTTP API、TypeScript SDK、MCP server、recorder 都共用同一個核心；OpenCode plugin 只是可選 adapter。
+
+**資料存在哪裡？**
+預設在工作區的 `.fons-mnemosyne/`；設定 `FONS_MNEMOSYNE_HOME` 時則放在該路徑下。帳本是 `sessions/<id>/events.jsonl`，其餘都是衍生檔案。
+
+**為什麼說 317 個測試，卻只有 316 通過？**
+有一個測試在 Windows 上被略過，因為建立 symlink 需要測試執行器不假設具備的權限。Skip 不是 pass，也不是 fail；數字照實呈現。
+
+**寫入途中程式崩潰會怎樣？**
+Append 有鎖、fsync 與原子 metadata 替換。最後一行撕裂或 meta tip 不一致都會被驗證偵測，session 不會被悄悄修復；中斷的 session 會在開始新工作前，從已驗證事件重新產生。
+
+**可以永久抹除一段時間範圍嗎？**
+Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone manifest 隱藏該範圍。物理抹除尚未實作，列在 roadmap。
+
+**可以上 production 嗎？**
+目前是 v0.2.0 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
+
+**可以放進閉源產品嗎？**
+授權是 AGPL-3.0-only。閉源或託管商用需要另外授權，請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 聯絡 OLITHM。
+
 ---
 
 ## 更多文件
@@ -600,8 +907,8 @@ AGPL 允許商用。若需商用授權、支援或整合服務，請聯絡 [OLIT
 ## 更多 OLITHM 專案
 
 <p align="center">
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img src="https://img.shields.io/badge/OLITHM-olithm.com-C084FC?style=for-the-badge&logo=googlechrome&logoColor=white" alt="OLITHM 官方網站"></a>
-  <a href="https://github.com/dirty1234dirty-dev?tab=repositories"><img src="https://img.shields.io/badge/GitHub-%E6%9B%B4%E5%A4%9A%E5%B0%88%E6%A1%88-0D1117?style=for-the-badge&logo=github&logoColor=white" alt="更多專案"></a>
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><b>OLITHM 官方網站</b></a> ·
+  <a href="https://github.com/dirty1234dirty-dev?tab=repositories">更多 GitHub 專案</a>
 </p>
 
 若你需要 LLM API 中轉、Windows 客戶端、自動化或客製 agent 工具，歡迎從 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 開始。
