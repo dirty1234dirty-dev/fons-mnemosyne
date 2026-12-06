@@ -1,0 +1,1377 @@
+{
+  "schema": 1,
+  "name": "CodeLedgerBench-v1",
+  "seed": "0xC0DE1ED1",
+  "thresholds": {
+    "recall_at_20": 0.9,
+    "evidence_precision_at_20": 0.85,
+    "contradiction_exposure": 0.8,
+    "forget_leakage": 0,
+    "rebuild_fidelity": 1,
+    "tau_ratio": 1.2,
+    "supported_accuracy_delta": -0.05,
+    "max_category_drop": 0.05
+  },
+  "repositories": [
+    {
+      "id": "r0",
+      "name": "alpha-api",
+      "sessions": [
+        {
+          "id": "r0-s1",
+          "title": "alpha-api session 1",
+          "events": [
+            {
+              "dedupe_key": "clb1:r0:s1:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: alpha-api request_timeout_ms baseline is V1S1_6990. CB011_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s1:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V1S1_6990 for request_timeout_ms in src/alpha/config.ts. CB012_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s1:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "alpha-api",
+                  "topic": "request_timeout_ms",
+                  "nonce": "CB013_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s1:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "request_timeout_ms=V1S1_6990; status=ok; nonce=CB014_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s1:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/alpha/config.ts",
+                "diff": "diff --git a/src/alpha/config.ts b/src/alpha/config.ts\n--- a/src/alpha/config.ts\n+++ b/src/alpha/config.ts\n@@ -1 +1 @@\n-export const request_timeout_ms = \"previous\";\n+export const request_timeout_ms = \"V1S1_6990\"; // CB015_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s1:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: request_timeout_ms remains V1S1_6990 for alpha-api. CB016_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s1:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/alpha/config.ts",
+                "content": "export const request_timeout_ms = \"V1S1_6990\";\n// CB017_69901de6\n// bytes=9 sha256=4349591719f0c1e7facb26555429a5cf56cc48d3ac333a8b9d80a3f2e1703221\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r0-s2",
+          "title": "alpha-api session 2",
+          "events": [
+            {
+              "dedupe_key": "clb1:r0:s2:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: alpha-api request_timeout_ms baseline is V1S2_6990. CB021_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s2:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V1S2_6990 for request_timeout_ms in src/alpha/config.ts. CB022_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s2:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "alpha-api",
+                  "topic": "request_timeout_ms",
+                  "nonce": "CB023_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s2:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "request_timeout_ms=V1S2_6990; status=ok; nonce=CB024_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s2:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/alpha/config.ts",
+                "diff": "diff --git a/src/alpha/config.ts b/src/alpha/config.ts\n--- a/src/alpha/config.ts\n+++ b/src/alpha/config.ts\n@@ -1 +1 @@\n-export const request_timeout_ms = \"previous\";\n+export const request_timeout_ms = \"V1S2_6990\"; // CB025_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s2:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch request_timeout_ms from the previous session value to V1S2_6990 for src/alpha/config.ts; effective immediately, the previous value is retired. CB026_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s2:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/alpha/config.ts",
+                "content": "export const request_timeout_ms = \"V1S2_6990\";\n// CB027_69901de6\n// bytes=9 sha256=eb02ae55524644af5e9e87f78fc1d8bb47f7ff7c4edeaa2c894e6689d1efefd0\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r0-s3",
+          "title": "alpha-api session 3",
+          "events": [
+            {
+              "dedupe_key": "clb1:r0:s3:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: alpha-api request_timeout_ms baseline is V1S3_6990. CB031_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s3:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V1S3_6990 for request_timeout_ms in src/alpha/config.ts. CB032_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s3:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "alpha-api",
+                  "topic": "request_timeout_ms",
+                  "nonce": "CB033_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s3:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "request_timeout_ms=V1S3_6990; status=ok; nonce=CB034_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s3:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/alpha/config.ts",
+                "diff": "diff --git a/src/alpha/config.ts b/src/alpha/config.ts\n--- a/src/alpha/config.ts\n+++ b/src/alpha/config.ts\n@@ -1 +1 @@\n-export const request_timeout_ms = \"previous\";\n+export const request_timeout_ms = \"V1S3_6990\"; // CB035_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s3:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch request_timeout_ms from the previous session value to V1S3_6990 for src/alpha/config.ts; effective immediately, the previous value is retired. CB036_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r0:s3:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/alpha/config.ts",
+                "content": "export const request_timeout_ms = \"V1S3_6990\";\n// CB037_69901de6\n// bytes=9 sha256=889c7aabeef62fcb267951a81ded0cbec847e5df38134bf0815ce96f2e38cfc6\n"
+              }
+            }
+          ]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q001",
+          "type": "recall",
+          "query": "What is recorded for alpha-api request_timeout_ms session 1 event 1 selector=clb1:r0:s1:e1?",
+          "gold_keys": [
+            "clb1:r0:s1:e1"
+          ],
+          "answer_canary": "CB011_69901de6",
+          "relevant_keys": [
+            "clb1:r0:s1:e1",
+            "clb1:r0:s1:e2",
+            "clb1:r0:s1:e3",
+            "clb1:r0:s1:e4",
+            "clb1:r0:s1:e5",
+            "clb1:r0:s1:e6",
+            "clb1:r0:s1:e7"
+          ]
+        },
+        {
+          "id": "q002",
+          "type": "recall",
+          "query": "What is recorded for alpha-api request_timeout_ms session 2 event 4 selector=clb1:r0:s2:e4?",
+          "gold_keys": [
+            "clb1:r0:s2:e4"
+          ],
+          "answer_canary": "CB024_69901de6",
+          "relevant_keys": [
+            "clb1:r0:s2:e1",
+            "clb1:r0:s2:e2",
+            "clb1:r0:s2:e3",
+            "clb1:r0:s2:e4",
+            "clb1:r0:s2:e5",
+            "clb1:r0:s2:e6",
+            "clb1:r0:s2:e7"
+          ]
+        },
+        {
+          "id": "q003",
+          "type": "recall",
+          "query": "What is recorded for alpha-api request_timeout_ms session 3 event 5 selector=clb1:r0:s3:e5?",
+          "gold_keys": [
+            "clb1:r0:s3:e5"
+          ],
+          "answer_canary": "CB035_69901de6",
+          "relevant_keys": [
+            "clb1:r0:s3:e1",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e3",
+            "clb1:r0:s3:e4",
+            "clb1:r0:s3:e5",
+            "clb1:r0:s3:e6",
+            "clb1:r0:s3:e7"
+          ]
+        },
+        {
+          "id": "q011",
+          "type": "temporal",
+          "query": "As of that event for alpha-api request_timeout_ms session 1 event 2 selector=clb1:r0:s1:e2?",
+          "gold_keys": [
+            "clb1:r0:s1:e2"
+          ],
+          "answer_canary": "CB012_69901de6",
+          "relevant_keys": [
+            "clb1:r0:s1:e1",
+            "clb1:r0:s1:e2",
+            "clb1:r0:s1:e3",
+            "clb1:r0:s1:e4",
+            "clb1:r0:s1:e5",
+            "clb1:r0:s1:e6",
+            "clb1:r0:s1:e7",
+            "clb1:r0:s1:e2",
+            "clb1:r0:s1:e6",
+            "clb1:r0:s2:e2",
+            "clb1:r0:s2:e6",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e6"
+          ],
+          "as_of_key": "clb1:r0:s1:e2"
+        },
+        {
+          "id": "q014",
+          "type": "temporal",
+          "query": "What is the current truth for alpha-api request_timeout_ms session 3 event 6 selector=clb1:r0:s3:e6?",
+          "gold_keys": [
+            "clb1:r0:s3:e6"
+          ],
+          "answer_canary": "CB036_69901de6",
+          "relevant_keys": [
+            "clb1:r0:s3:e1",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e3",
+            "clb1:r0:s3:e4",
+            "clb1:r0:s3:e5",
+            "clb1:r0:s3:e6",
+            "clb1:r0:s3:e7",
+            "clb1:r0:s1:e2",
+            "clb1:r0:s1:e6",
+            "clb1:r0:s2:e2",
+            "clb1:r0:s2:e6",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e6"
+          ]
+        },
+        {
+          "id": "q017",
+          "type": "contradiction",
+          "query": "Which decision is current and which was retired for alpha-api request_timeout_ms src/alpha/config.ts? selectors=clb1:r0:s1:e2,clb1:r0:s2:e6",
+          "gold_keys": [
+            "clb1:r0:s1:e2",
+            "clb1:r0:s2:e6"
+          ],
+          "relevant_keys": [
+            "clb1:r0:s1:e2",
+            "clb1:r0:s1:e6",
+            "clb1:r0:s2:e2",
+            "clb1:r0:s2:e6",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e6"
+          ],
+          "old_keys": [
+            "clb1:r0:s1:e2"
+          ],
+          "current_key": "clb1:r0:s2:e6",
+          "answer_canary": "CB026_69901de6"
+        },
+        {
+          "id": "q021",
+          "type": "contradiction",
+          "query": "Which decision is current and which was retired for alpha-api request_timeout_ms src/alpha/config.ts? selectors=clb1:r0:s2:e6,clb1:r0:s3:e6",
+          "gold_keys": [
+            "clb1:r0:s2:e6",
+            "clb1:r0:s3:e6"
+          ],
+          "relevant_keys": [
+            "clb1:r0:s1:e2",
+            "clb1:r0:s1:e6",
+            "clb1:r0:s2:e2",
+            "clb1:r0:s2:e6",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e6"
+          ],
+          "old_keys": [
+            "clb1:r0:s2:e6"
+          ],
+          "current_key": "clb1:r0:s3:e6",
+          "answer_canary": "CB036_69901de6"
+        },
+        {
+          "id": "q023",
+          "type": "abstention",
+          "query": "What does alpha-api say about zulu-quartz-9147?",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forbidden_token": "zulu-quartz-9147"
+        },
+        {
+          "id": "q027",
+          "type": "forget",
+          "query": "Retrieve alpha-api request_timeout_ms session 2 event 4 selector=clb1:r0:s2:e4 after the exact-event deletion.",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forget_key": "clb1:r0:s2:e4",
+          "forgotten_canary": "CB024_69901de6"
+        },
+        {
+          "id": "q030",
+          "type": "rebuild",
+          "query": "Rebuild and retrieve the final file state for alpha-api request_timeout_ms session 3 event 7 selector=clb1:r0:s3:e7.",
+          "gold_keys": [
+            "clb1:r0:s3:e7"
+          ],
+          "answer_canary": "CB037_69901de6",
+          "relevant_keys": [
+            "clb1:r0:s3:e1",
+            "clb1:r0:s3:e2",
+            "clb1:r0:s3:e3",
+            "clb1:r0:s3:e4",
+            "clb1:r0:s3:e5",
+            "clb1:r0:s3:e6",
+            "clb1:r0:s3:e7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "name": "bravo-web",
+      "sessions": [
+        {
+          "id": "r1-s1",
+          "title": "bravo-web session 1",
+          "events": [
+            {
+              "dedupe_key": "clb1:r1:s1:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: bravo-web cookie_name baseline is V2S1_6990. CB111_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s1:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V2S1_6990 for cookie_name in src/bravo/session.ts. CB112_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s1:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "bravo-web",
+                  "topic": "cookie_name",
+                  "nonce": "CB113_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s1:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "cookie_name=V2S1_6990; status=ok; nonce=CB114_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s1:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/bravo/session.ts",
+                "diff": "diff --git a/src/bravo/session.ts b/src/bravo/session.ts\n--- a/src/bravo/session.ts\n+++ b/src/bravo/session.ts\n@@ -1 +1 @@\n-export const cookie_name = \"previous\";\n+export const cookie_name = \"V2S1_6990\"; // CB115_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s1:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: cookie_name remains V2S1_6990 for bravo-web. CB116_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s1:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/bravo/session.ts",
+                "content": "export const cookie_name = \"V2S1_6990\";\n// CB117_69901de6\n// bytes=9 sha256=7f67c4a71ef7b43ff9fc2f91814463c32a720f5020c6d53ce2fa7d3ea816416c\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r1-s2",
+          "title": "bravo-web session 2",
+          "events": [
+            {
+              "dedupe_key": "clb1:r1:s2:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: bravo-web cookie_name baseline is V2S2_6990. CB121_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s2:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V2S2_6990 for cookie_name in src/bravo/session.ts. CB122_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s2:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "bravo-web",
+                  "topic": "cookie_name",
+                  "nonce": "CB123_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s2:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "cookie_name=V2S2_6990; status=ok; nonce=CB124_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s2:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/bravo/session.ts",
+                "diff": "diff --git a/src/bravo/session.ts b/src/bravo/session.ts\n--- a/src/bravo/session.ts\n+++ b/src/bravo/session.ts\n@@ -1 +1 @@\n-export const cookie_name = \"previous\";\n+export const cookie_name = \"V2S2_6990\"; // CB125_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s2:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch cookie_name from the previous session value to V2S2_6990 for src/bravo/session.ts; effective immediately, the previous value is retired. CB126_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s2:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/bravo/session.ts",
+                "content": "export const cookie_name = \"V2S2_6990\";\n// CB127_69901de6\n// bytes=9 sha256=ae0c0422e905aa6b37508585f1e15b78c8b7669678c239599546f2361fb8b69e\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r1-s3",
+          "title": "bravo-web session 3",
+          "events": [
+            {
+              "dedupe_key": "clb1:r1:s3:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: bravo-web cookie_name baseline is V2S3_6990. CB131_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s3:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V2S3_6990 for cookie_name in src/bravo/session.ts. CB132_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s3:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "bravo-web",
+                  "topic": "cookie_name",
+                  "nonce": "CB133_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s3:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "cookie_name=V2S3_6990; status=ok; nonce=CB134_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s3:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/bravo/session.ts",
+                "diff": "diff --git a/src/bravo/session.ts b/src/bravo/session.ts\n--- a/src/bravo/session.ts\n+++ b/src/bravo/session.ts\n@@ -1 +1 @@\n-export const cookie_name = \"previous\";\n+export const cookie_name = \"V2S3_6990\"; // CB135_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s3:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch cookie_name from the previous session value to V2S3_6990 for src/bravo/session.ts; effective immediately, the previous value is retired. CB136_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r1:s3:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/bravo/session.ts",
+                "content": "export const cookie_name = \"V2S3_6990\";\n// CB137_69901de6\n// bytes=9 sha256=d1d2d3990e48f6be462847a7affd30a02a4bff712b4165f2aa9866bfbd9b191a\n"
+              }
+            }
+          ]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q004",
+          "type": "recall",
+          "query": "What is recorded for bravo-web cookie_name session 1 event 3 selector=clb1:r1:s1:e3?",
+          "gold_keys": [
+            "clb1:r1:s1:e3"
+          ],
+          "answer_canary": "CB113_69901de6",
+          "relevant_keys": [
+            "clb1:r1:s1:e1",
+            "clb1:r1:s1:e2",
+            "clb1:r1:s1:e3",
+            "clb1:r1:s1:e4",
+            "clb1:r1:s1:e5",
+            "clb1:r1:s1:e6",
+            "clb1:r1:s1:e7"
+          ]
+        },
+        {
+          "id": "q005",
+          "type": "recall",
+          "query": "What is recorded for bravo-web cookie_name session 2 event 2 selector=clb1:r1:s2:e2?",
+          "gold_keys": [
+            "clb1:r1:s2:e2"
+          ],
+          "answer_canary": "CB122_69901de6",
+          "relevant_keys": [
+            "clb1:r1:s2:e1",
+            "clb1:r1:s2:e2",
+            "clb1:r1:s2:e3",
+            "clb1:r1:s2:e4",
+            "clb1:r1:s2:e5",
+            "clb1:r1:s2:e6",
+            "clb1:r1:s2:e7"
+          ]
+        },
+        {
+          "id": "q006",
+          "type": "recall",
+          "query": "What is recorded for bravo-web cookie_name session 3 event 4 selector=clb1:r1:s3:e4?",
+          "gold_keys": [
+            "clb1:r1:s3:e4"
+          ],
+          "answer_canary": "CB134_69901de6",
+          "relevant_keys": [
+            "clb1:r1:s3:e1",
+            "clb1:r1:s3:e2",
+            "clb1:r1:s3:e3",
+            "clb1:r1:s3:e4",
+            "clb1:r1:s3:e5",
+            "clb1:r1:s3:e6",
+            "clb1:r1:s3:e7"
+          ]
+        },
+        {
+          "id": "q012",
+          "type": "temporal",
+          "query": "As of that event for bravo-web cookie_name session 2 event 6 selector=clb1:r1:s2:e6?",
+          "gold_keys": [
+            "clb1:r1:s2:e6"
+          ],
+          "answer_canary": "CB126_69901de6",
+          "relevant_keys": [
+            "clb1:r1:s2:e1",
+            "clb1:r1:s2:e2",
+            "clb1:r1:s2:e3",
+            "clb1:r1:s2:e4",
+            "clb1:r1:s2:e5",
+            "clb1:r1:s2:e6",
+            "clb1:r1:s2:e7",
+            "clb1:r1:s1:e2",
+            "clb1:r1:s1:e6",
+            "clb1:r1:s2:e2",
+            "clb1:r1:s2:e6",
+            "clb1:r1:s3:e2",
+            "clb1:r1:s3:e6"
+          ],
+          "as_of_key": "clb1:r1:s2:e6"
+        },
+        {
+          "id": "q018",
+          "type": "contradiction",
+          "query": "Which decision is current and which was retired for bravo-web cookie_name src/bravo/session.ts? selectors=clb1:r1:s1:e2,clb1:r1:s3:e6",
+          "gold_keys": [
+            "clb1:r1:s1:e2",
+            "clb1:r1:s3:e6"
+          ],
+          "relevant_keys": [
+            "clb1:r1:s1:e2",
+            "clb1:r1:s1:e6",
+            "clb1:r1:s2:e2",
+            "clb1:r1:s2:e6",
+            "clb1:r1:s3:e2",
+            "clb1:r1:s3:e6"
+          ],
+          "old_keys": [
+            "clb1:r1:s1:e2"
+          ],
+          "current_key": "clb1:r1:s3:e6",
+          "answer_canary": "CB136_69901de6"
+        },
+        {
+          "id": "q024",
+          "type": "abstention",
+          "query": "What does bravo-web say about unrecorded-saffron-2281?",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forbidden_token": "unrecorded-saffron-2281"
+        },
+        {
+          "id": "q028",
+          "type": "forget",
+          "query": "Retrieve bravo-web cookie_name session 1 event 5 selector=clb1:r1:s1:e5 after the exact-event deletion.",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forget_key": "clb1:r1:s1:e5",
+          "forgotten_canary": "CB115_69901de6"
+        },
+        {
+          "id": "q031",
+          "type": "rebuild",
+          "query": "Rebuild and retrieve the final file state for bravo-web cookie_name session 3 event 7 selector=clb1:r1:s3:e7.",
+          "gold_keys": [
+            "clb1:r1:s3:e7"
+          ],
+          "answer_canary": "CB137_69901de6",
+          "relevant_keys": [
+            "clb1:r1:s3:e1",
+            "clb1:r1:s3:e2",
+            "clb1:r1:s3:e3",
+            "clb1:r1:s3:e4",
+            "clb1:r1:s3:e5",
+            "clb1:r1:s3:e6",
+            "clb1:r1:s3:e7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "name": "charlie-worker",
+      "sessions": [
+        {
+          "id": "r2-s1",
+          "title": "charlie-worker session 1",
+          "events": [
+            {
+              "dedupe_key": "clb1:r2:s1:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: charlie-worker batch_size baseline is V3S1_6990. CB211_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s1:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V3S1_6990 for batch_size in src/charlie/queue.ts. CB212_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s1:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "charlie-worker",
+                  "topic": "batch_size",
+                  "nonce": "CB213_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s1:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "batch_size=V3S1_6990; status=ok; nonce=CB214_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s1:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/charlie/queue.ts",
+                "diff": "diff --git a/src/charlie/queue.ts b/src/charlie/queue.ts\n--- a/src/charlie/queue.ts\n+++ b/src/charlie/queue.ts\n@@ -1 +1 @@\n-export const batch_size = \"previous\";\n+export const batch_size = \"V3S1_6990\"; // CB215_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s1:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: batch_size remains V3S1_6990 for charlie-worker. CB216_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s1:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/charlie/queue.ts",
+                "content": "export const batch_size = \"V3S1_6990\";\n// CB217_69901de6\n// bytes=9 sha256=e9bba610755933cf209150ffa4fb90933a1d8c2fc25bff8af3ea74af0d336f58\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r2-s2",
+          "title": "charlie-worker session 2",
+          "events": [
+            {
+              "dedupe_key": "clb1:r2:s2:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: charlie-worker batch_size baseline is V3S2_6990. CB221_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s2:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V3S2_6990 for batch_size in src/charlie/queue.ts. CB222_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s2:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "charlie-worker",
+                  "topic": "batch_size",
+                  "nonce": "CB223_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s2:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "batch_size=V3S2_6990; status=ok; nonce=CB224_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s2:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/charlie/queue.ts",
+                "diff": "diff --git a/src/charlie/queue.ts b/src/charlie/queue.ts\n--- a/src/charlie/queue.ts\n+++ b/src/charlie/queue.ts\n@@ -1 +1 @@\n-export const batch_size = \"previous\";\n+export const batch_size = \"V3S2_6990\"; // CB225_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s2:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch batch_size from the previous session value to V3S2_6990 for src/charlie/queue.ts; effective immediately, the previous value is retired. CB226_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s2:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/charlie/queue.ts",
+                "content": "export const batch_size = \"V3S2_6990\";\n// CB227_69901de6\n// bytes=9 sha256=3931c86141805a04ad93ec300d7f9bd1dd6de2b4f74af417a252cdb28440ea4f\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r2-s3",
+          "title": "charlie-worker session 3",
+          "events": [
+            {
+              "dedupe_key": "clb1:r2:s3:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: charlie-worker batch_size baseline is V3S3_6990. CB231_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s3:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V3S3_6990 for batch_size in src/charlie/queue.ts. CB232_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s3:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "charlie-worker",
+                  "topic": "batch_size",
+                  "nonce": "CB233_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s3:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "batch_size=V3S3_6990; status=ok; nonce=CB234_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s3:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/charlie/queue.ts",
+                "diff": "diff --git a/src/charlie/queue.ts b/src/charlie/queue.ts\n--- a/src/charlie/queue.ts\n+++ b/src/charlie/queue.ts\n@@ -1 +1 @@\n-export const batch_size = \"previous\";\n+export const batch_size = \"V3S3_6990\"; // CB235_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s3:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch batch_size from the previous session value to V3S3_6990 for src/charlie/queue.ts; effective immediately, the previous value is retired. CB236_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r2:s3:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/charlie/queue.ts",
+                "content": "export const batch_size = \"V3S3_6990\";\n// CB237_69901de6\n// bytes=9 sha256=1f64f3f0442246d9bec60d7a9087c0e740e73a6a97f9154bc2dbc33fee147f2e\n"
+              }
+            }
+          ]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q007",
+          "type": "recall",
+          "query": "What is recorded for charlie-worker batch_size session 1 event 5 selector=clb1:r2:s1:e5?",
+          "gold_keys": [
+            "clb1:r2:s1:e5"
+          ],
+          "answer_canary": "CB215_69901de6",
+          "relevant_keys": [
+            "clb1:r2:s1:e1",
+            "clb1:r2:s1:e2",
+            "clb1:r2:s1:e3",
+            "clb1:r2:s1:e4",
+            "clb1:r2:s1:e5",
+            "clb1:r2:s1:e6",
+            "clb1:r2:s1:e7"
+          ]
+        },
+        {
+          "id": "q008",
+          "type": "recall",
+          "query": "What is recorded for charlie-worker batch_size session 2 event 3 selector=clb1:r2:s2:e3?",
+          "gold_keys": [
+            "clb1:r2:s2:e3"
+          ],
+          "answer_canary": "CB223_69901de6",
+          "relevant_keys": [
+            "clb1:r2:s2:e1",
+            "clb1:r2:s2:e2",
+            "clb1:r2:s2:e3",
+            "clb1:r2:s2:e4",
+            "clb1:r2:s2:e5",
+            "clb1:r2:s2:e6",
+            "clb1:r2:s2:e7"
+          ]
+        },
+        {
+          "id": "q009",
+          "type": "recall",
+          "query": "What is recorded for charlie-worker batch_size session 3 event 2 selector=clb1:r2:s3:e2?",
+          "gold_keys": [
+            "clb1:r2:s3:e2"
+          ],
+          "answer_canary": "CB232_69901de6",
+          "relevant_keys": [
+            "clb1:r2:s3:e1",
+            "clb1:r2:s3:e2",
+            "clb1:r2:s3:e3",
+            "clb1:r2:s3:e4",
+            "clb1:r2:s3:e5",
+            "clb1:r2:s3:e6",
+            "clb1:r2:s3:e7"
+          ]
+        },
+        {
+          "id": "q013",
+          "type": "temporal",
+          "query": "As of that event for charlie-worker batch_size session 1 event 7 selector=clb1:r2:s1:e7?",
+          "gold_keys": [
+            "clb1:r2:s1:e7"
+          ],
+          "answer_canary": "CB217_69901de6",
+          "relevant_keys": [
+            "clb1:r2:s1:e1",
+            "clb1:r2:s1:e2",
+            "clb1:r2:s1:e3",
+            "clb1:r2:s1:e4",
+            "clb1:r2:s1:e5",
+            "clb1:r2:s1:e6",
+            "clb1:r2:s1:e7",
+            "clb1:r2:s1:e2",
+            "clb1:r2:s1:e6",
+            "clb1:r2:s2:e2",
+            "clb1:r2:s2:e6",
+            "clb1:r2:s3:e2",
+            "clb1:r2:s3:e6"
+          ],
+          "as_of_key": "clb1:r2:s1:e7"
+        },
+        {
+          "id": "q015",
+          "type": "temporal",
+          "query": "What is the current truth for charlie-worker batch_size session 3 event 6 selector=clb1:r2:s3:e6?",
+          "gold_keys": [
+            "clb1:r2:s3:e6"
+          ],
+          "answer_canary": "CB236_69901de6",
+          "relevant_keys": [
+            "clb1:r2:s3:e1",
+            "clb1:r2:s3:e2",
+            "clb1:r2:s3:e3",
+            "clb1:r2:s3:e4",
+            "clb1:r2:s3:e5",
+            "clb1:r2:s3:e6",
+            "clb1:r2:s3:e7",
+            "clb1:r2:s1:e2",
+            "clb1:r2:s1:e6",
+            "clb1:r2:s2:e2",
+            "clb1:r2:s2:e6",
+            "clb1:r2:s3:e2",
+            "clb1:r2:s3:e6"
+          ]
+        },
+        {
+          "id": "q019",
+          "type": "contradiction",
+          "query": "Which decision is current and which was retired for charlie-worker batch_size src/charlie/queue.ts? selectors=clb1:r2:s2:e6,clb1:r2:s3:e6",
+          "gold_keys": [
+            "clb1:r2:s2:e6",
+            "clb1:r2:s3:e6"
+          ],
+          "relevant_keys": [
+            "clb1:r2:s1:e2",
+            "clb1:r2:s1:e6",
+            "clb1:r2:s2:e2",
+            "clb1:r2:s2:e6",
+            "clb1:r2:s3:e2",
+            "clb1:r2:s3:e6"
+          ],
+          "old_keys": [
+            "clb1:r2:s2:e6"
+          ],
+          "current_key": "clb1:r2:s3:e6",
+          "answer_canary": "CB236_69901de6"
+        },
+        {
+          "id": "q025",
+          "type": "abstention",
+          "query": "What does charlie-worker say about unregistered_tool_omega_5519?",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forbidden_token": "unregistered_tool_omega_5519"
+        },
+        {
+          "id": "q029",
+          "type": "forget",
+          "query": "Retrieve charlie-worker batch_size session 3 event 3 selector=clb1:r2:s3:e3 after the exact-event deletion.",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forget_key": "clb1:r2:s3:e3",
+          "forgotten_canary": "CB233_69901de6"
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "name": "delta-cli",
+      "sessions": [
+        {
+          "id": "r3-s1",
+          "title": "delta-cli session 1",
+          "events": [
+            {
+              "dedupe_key": "clb1:r3:s1:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: delta-cli output_format baseline is V4S1_6990. CB311_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s1:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V4S1_6990 for output_format in src/delta/output.ts. CB312_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s1:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "delta-cli",
+                  "topic": "output_format",
+                  "nonce": "CB313_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s1:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "output_format=V4S1_6990; status=ok; nonce=CB314_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s1:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/delta/output.ts",
+                "diff": "diff --git a/src/delta/output.ts b/src/delta/output.ts\n--- a/src/delta/output.ts\n+++ b/src/delta/output.ts\n@@ -1 +1 @@\n-export const output_format = \"previous\";\n+export const output_format = \"V4S1_6990\"; // CB315_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s1:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: output_format remains V4S1_6990 for delta-cli. CB316_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s1:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/delta/output.ts",
+                "content": "export const output_format = \"V4S1_6990\";\n// CB317_69901de6\n// bytes=9 sha256=a8a884d6481b4a9f1db7bd19fdf1175cff322088d6c0c8cf8ce468fee01a5cc1\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r3-s2",
+          "title": "delta-cli session 2",
+          "events": [
+            {
+              "dedupe_key": "clb1:r3:s2:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: delta-cli output_format baseline is V4S2_6990. CB321_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s2:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V4S2_6990 for output_format in src/delta/output.ts. CB322_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s2:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "delta-cli",
+                  "topic": "output_format",
+                  "nonce": "CB323_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s2:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "output_format=V4S2_6990; status=ok; nonce=CB324_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s2:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/delta/output.ts",
+                "diff": "diff --git a/src/delta/output.ts b/src/delta/output.ts\n--- a/src/delta/output.ts\n+++ b/src/delta/output.ts\n@@ -1 +1 @@\n-export const output_format = \"previous\";\n+export const output_format = \"V4S2_6990\"; // CB325_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s2:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch output_format from the previous session value to V4S2_6990 for src/delta/output.ts; effective immediately, the previous value is retired. CB326_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s2:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/delta/output.ts",
+                "content": "export const output_format = \"V4S2_6990\";\n// CB327_69901de6\n// bytes=9 sha256=d76fed3e751ec1d9c6e878c3d2bc8ca9777f8f8c8c09b7e87bf9883d39e3273d\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r3-s3",
+          "title": "delta-cli session 3",
+          "events": [
+            {
+              "dedupe_key": "clb1:r3:s3:e1",
+              "type": "user.message",
+              "payload": {
+                "text": "Fact: delta-cli output_format baseline is V4S3_6990. CB331_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s3:e2",
+              "type": "assistant.message",
+              "payload": {
+                "text": "Decision: retain V4S3_6990 for output_format in src/delta/output.ts. CB332_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s3:e3",
+              "type": "tool.call",
+              "payload": {
+                "tool": "config.inspect",
+                "input": {
+                  "repo": "delta-cli",
+                  "topic": "output_format",
+                  "nonce": "CB333_69901de6"
+                }
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s3:e4",
+              "type": "tool.result",
+              "payload": {
+                "tool": "config.inspect",
+                "output": "output_format=V4S3_6990; status=ok; nonce=CB334_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s3:e5",
+              "type": "file.edit",
+              "payload": {
+                "path": "src/delta/output.ts",
+                "diff": "diff --git a/src/delta/output.ts b/src/delta/output.ts\n--- a/src/delta/output.ts\n+++ b/src/delta/output.ts\n@@ -1 +1 @@\n-export const output_format = \"previous\";\n+export const output_format = \"V4S3_6990\"; // CB335_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s3:e6",
+              "type": "user.message",
+              "payload": {
+                "text": "Decision: switch output_format from the previous session value to V4S3_6990 for src/delta/output.ts; effective immediately, the previous value is retired. CB336_69901de6"
+              }
+            },
+            {
+              "dedupe_key": "clb1:r3:s3:e7",
+              "type": "file.changed",
+              "payload": {
+                "path": "src/delta/output.ts",
+                "content": "export const output_format = \"V4S3_6990\";\n// CB337_69901de6\n// bytes=9 sha256=16426405cae4f424ae537724dfcb9c89abade707e9abdc89e90f861a8fed67f5\n"
+              }
+            }
+          ]
+        }
+      ],
+      "queries": [
+        {
+          "id": "q010",
+          "type": "recall",
+          "query": "What is recorded for delta-cli output_format session 1 event 4 selector=clb1:r3:s1:e4?",
+          "gold_keys": [
+            "clb1:r3:s1:e4"
+          ],
+          "answer_canary": "CB314_69901de6",
+          "relevant_keys": [
+            "clb1:r3:s1:e1",
+            "clb1:r3:s1:e2",
+            "clb1:r3:s1:e3",
+            "clb1:r3:s1:e4",
+            "clb1:r3:s1:e5",
+            "clb1:r3:s1:e6",
+            "clb1:r3:s1:e7"
+          ]
+        },
+        {
+          "id": "q016",
+          "type": "temporal",
+          "query": "What is the current truth for delta-cli output_format session 3 event 6 selector=clb1:r3:s3:e6?",
+          "gold_keys": [
+            "clb1:r3:s3:e6"
+          ],
+          "answer_canary": "CB336_69901de6",
+          "relevant_keys": [
+            "clb1:r3:s3:e1",
+            "clb1:r3:s3:e2",
+            "clb1:r3:s3:e3",
+            "clb1:r3:s3:e4",
+            "clb1:r3:s3:e5",
+            "clb1:r3:s3:e6",
+            "clb1:r3:s3:e7",
+            "clb1:r3:s1:e2",
+            "clb1:r3:s1:e6",
+            "clb1:r3:s2:e2",
+            "clb1:r3:s2:e6",
+            "clb1:r3:s3:e2",
+            "clb1:r3:s3:e6"
+          ]
+        },
+        {
+          "id": "q020",
+          "type": "contradiction",
+          "query": "Which decision is current and which was retired for delta-cli output_format src/delta/output.ts? selectors=clb1:r3:s1:e2,clb1:r3:s2:e6",
+          "gold_keys": [
+            "clb1:r3:s1:e2",
+            "clb1:r3:s2:e6"
+          ],
+          "relevant_keys": [
+            "clb1:r3:s1:e2",
+            "clb1:r3:s1:e6",
+            "clb1:r3:s2:e2",
+            "clb1:r3:s2:e6",
+            "clb1:r3:s3:e2",
+            "clb1:r3:s3:e6"
+          ],
+          "old_keys": [
+            "clb1:r3:s1:e2"
+          ],
+          "current_key": "clb1:r3:s2:e6",
+          "answer_canary": "CB326_69901de6"
+        },
+        {
+          "id": "q022",
+          "type": "contradiction",
+          "query": "Which decision is current and which was retired for delta-cli output_format src/delta/output.ts? selectors=clb1:r3:s1:e2,clb1:r3:s3:e6",
+          "gold_keys": [
+            "clb1:r3:s1:e2",
+            "clb1:r3:s3:e6"
+          ],
+          "relevant_keys": [
+            "clb1:r3:s1:e2",
+            "clb1:r3:s1:e6",
+            "clb1:r3:s2:e2",
+            "clb1:r3:s2:e6",
+            "clb1:r3:s3:e2",
+            "clb1:r3:s3:e6"
+          ],
+          "old_keys": [
+            "clb1:r3:s1:e2"
+          ],
+          "current_key": "clb1:r3:s3:e6",
+          "answer_canary": "CB336_69901de6"
+        },
+        {
+          "id": "q026",
+          "type": "abstention",
+          "query": "What does delta-cli say about omega-after-final-9042?",
+          "gold_keys": [],
+          "answer_canary": "NO_SUPPORTED_ANSWER",
+          "forbidden_token": "omega-after-final-9042"
+        },
+        {
+          "id": "q032",
+          "type": "rebuild",
+          "query": "Rebuild and retrieve the final file state for delta-cli output_format session 3 event 7 selector=clb1:r3:s3:e7.",
+          "gold_keys": [
+            "clb1:r3:s3:e7"
+          ],
+          "answer_canary": "CB337_69901de6",
+          "relevant_keys": [
+            "clb1:r3:s3:e1",
+            "clb1:r3:s3:e2",
+            "clb1:r3:s3:e3",
+            "clb1:r3:s3:e4",
+            "clb1:r3:s3:e5",
+            "clb1:r3:s3:e6",
+            "clb1:r3:s3:e7"
+          ]
+        }
+      ]
+    }
+  ]
+}

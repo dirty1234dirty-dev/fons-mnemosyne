@@ -1,0 +1,423 @@
+import type { ContextBundle, SearchHit, SessionMeta, FonsEvent } from "./core/types.js";
+import type { DocumentRecord, DocumentHit, IngestResult } from "./core/documents.js";
+import type { ProfileBundle } from "./core/profile.js";
+import type { GraphBundle } from "./core/graph.js";
+import type { EvidenceBundle } from "./core/evidence.js";
+import type { ConsolidationReport, HybridMemoryBundle } from "./core/memory.js";
+import type {
+  AdaptationCandidate,
+  AdaptationCandidateStatus,
+  AdaptationConfirmOptions,
+  AdaptationKind,
+  AdaptationPreference,
+  AdaptationProposalInput,
+  AdaptationState,
+  AdaptationStatus,
+  AdaptationStatusView,
+  AdaptationUpdateInput,
+  AdaptationView,
+} from "./core/adaptation.js";
+
+export interface ClientOptions {
+  baseUrl: string;
+  token: string;
+  fetchImpl?: typeof fetch;
+}
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+export interface ApiStatusSnapshot {
+  workspace: { id: string; root: string; name: string };
+  config: Record<string, unknown>;
+  sessions: { total: number; open: number; current?: string };
+  pages: Record<string, unknown>;
+  documents: Record<string, unknown>;
+  code: Record<string, unknown>;
+  tombstones: Record<string, unknown>;
+}
+
+export interface ApiDocumentResult {
+  document: DocumentRecord;
+  unchanged: boolean;
+}
+
+export interface ApiSearchResult {
+  scope: "memory" | "documents" | "all";
+  memory?: Array<Pick<SearchHit, "kind" | "id" | "session_id" | "title" | "snippet" | "score" | "ts" | "event_ids">>;
+  documents?: DocumentHit[];
+}
+
+export interface ApiRecordResult {
+  event_id: string | null;
+  session_id: string;
+  type: string;
+  ts_utc: string | null;
+  duplicate: boolean;
+  dedupe_key?: string;
+}
+
+export interface SessionStartInput {
+  title?: string;
+  external_id?: string;
+  agent?: string;
+  model?: string;
+  parent_id?: string;
+  tags?: string[];
+}
+
+export interface SessionCheckpointInput {
+  note: string;
+  summary?: string;
+}
+
+export interface SessionCloseInput {
+  summary?: string;
+  reason?: string;
+  status?: "closed" | "interrupted";
+}
+
+export interface ApiCheckpointResult {
+  session: SessionMeta;
+  event: FonsEvent | null;
+  markdown_file: string;
+}
+
+export interface ApiCloseResult {
+  session: SessionMeta;
+  markdown_file: string;
+}
+
+export class FonsMnemosyneApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly body: unknown;
+
+  constructor(status: number, message: string, code: string, body: unknown) {
+    super(message);
+    this.name = "FonsMnemosyneApiError";
+    this.status = status;
+    this.code = code;
+    this.body = body;
+  }
+}
+
+function errorMessage(data: unknown, status: number): string {
+  if (data && typeof data === "object") {
+    const record = data as Record<string, unknown>;
+    if (typeof record.error === "string") return record.error;
+    if (typeof record.message === "string") return record.message;
+  }
+  return `HTTP ${status}`;
+}
+
+function errorCode(data: unknown): string {
+  if (data && typeof data === "object") {
+    const code = (data as Record<string, unknown>).code;
+    if (typeof code === "string" && code) return code;
+  }
+  return "http_error";
+}
+
+export class FonsMnemosyneClient {
+  readonly baseUrl: string;
+  private readonly token: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: ClientOptions) {
+    if (!/^https?:\/\//.test(options.baseUrl)) throw new Error("baseUrl must start with http:// or https://");
+    if (!options.token) throw new Error("token is required");
+    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.token = options.token;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      method,
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${this.token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: options.signal,
+    });
+    const text = await response.text();
+    let data: unknown = null;
+    if (text) {
+      try {
+        data = JSON.parse(text) as unknown;
+      } catch {
+        data = { error: text.slice(0, 500) };
+      }
+    }
+    if (!response.ok) {
+      const message = errorMessage(data, response.status);
+      throw new FonsMnemosyneApiError(
+        response.status,
+        `Fons-Mnemosyne's API ${response.status}: ${message}`,
+        errorCode(data),
+        data,
+      );
+    }
+    return data as T;
+  }
+
+  health(options: RequestOptions = {}): Promise<{ ok: boolean; service: string; schema: number }> {
+    return this.request("GET", "/health", undefined, options);
+  }
+
+  status(options: RequestOptions = {}): Promise<ApiStatusSnapshot> {
+    return this.request("GET", "/v1/status", undefined, options);
+  }
+
+  sessions(options: RequestOptions & { open?: boolean; limit?: number } = {}): Promise<SessionMeta[]> {
+    const { signal, open, limit } = options;
+    const params = new URLSearchParams();
+    if (open) params.set("open", "1");
+    if (limit !== undefined) params.set("limit", String(limit));
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/sessions${suffix}`, undefined, { signal }).then(
+      (result) => (result as { sessions: SessionMeta[] }).sessions,
+    );
+  }
+
+  startSession(input: SessionStartInput = {}, options: RequestOptions = {}): Promise<SessionMeta> {
+    return this.request("POST", "/v1/sessions", input, options).then(
+      (result) => (result as { session: SessionMeta }).session,
+    );
+  }
+
+  session(sessionId: string, options: RequestOptions = {}): Promise<SessionMeta> {
+    return this.request("GET", `/v1/sessions/${encodeURIComponent(sessionId)}`, undefined, options).then(
+      (result) => (result as { session: SessionMeta }).session,
+    );
+  }
+
+  checkpointSession(
+    sessionId: string,
+    input: SessionCheckpointInput,
+    options: RequestOptions = {},
+  ): Promise<ApiCheckpointResult> {
+    return this.request(
+      "POST",
+      `/v1/sessions/${encodeURIComponent(sessionId)}/checkpoint`,
+      input,
+      options,
+    );
+  }
+
+  closeSession(
+    sessionId: string,
+    input: SessionCloseInput = {},
+    options: RequestOptions = {},
+  ): Promise<ApiCloseResult> {
+    return this.request(
+      "POST",
+      `/v1/sessions/${encodeURIComponent(sessionId)}/close`,
+      input,
+      options,
+    );
+  }
+
+  recover(options: RequestOptions & { sessionId?: string; latest?: boolean; force?: boolean } = {}) {
+    const { signal, ...body } = options;
+    return this.request<{ sessions: Array<Record<string, unknown>>; latest_markdown?: string; latest_full_markdown?: string }>(
+      "POST",
+      "/v1/sessions/recover",
+      body,
+      { signal },
+    );
+  }
+
+  search(
+    query: string,
+    options: RequestOptions & { limit?: number; scope?: "memory" | "documents" | "all"; space?: string; from?: string; to?: string } = {},
+  ): Promise<ApiSearchResult> {
+    const { signal, ...body } = options;
+    return this.request("POST", "/v1/search", { query, ...body }, { signal });
+  }
+
+  context(query = "", options: RequestOptions & { budget?: number; from?: string; to?: string } = {}): Promise<ContextBundle> {
+    const { signal, ...body } = options;
+    return this.request("POST", "/v1/context", { query, ...body }, { signal });
+  }
+
+  memory(
+    query = "",
+    options: RequestOptions & { budget?: number; limit?: number; session_id?: string; from?: string; to?: string } = {},
+  ): Promise<HybridMemoryBundle> {
+    const { signal, ...body } = options;
+    return this.request("POST", "/v1/memory", { query, ...body }, { signal });
+  }
+
+  consolidateMemory(
+    options: RequestOptions & { query?: string; limit?: number; session_id?: string; from?: string; to?: string } = {},
+  ): Promise<ConsolidationReport> {
+    const { signal, ...body } = options;
+    return this.request("POST", "/v1/memory/consolidate", body, { signal });
+  }
+
+  evidence(
+    query: string,
+    options: RequestOptions & { budget?: number; limit?: number; from?: string; to?: string } = {},
+  ): Promise<EvidenceBundle> {
+    const { signal, ...body } = options;
+    return this.request("POST", "/v1/evidence", { query, ...body }, { signal });
+  }
+
+  record(
+    input:
+      | { content: string; type?: string; session_id?: string; dedupe_key?: string }
+      | { payload: Record<string, unknown>; type?: string; session_id?: string; dedupe_key?: string },
+    options: RequestOptions = {},
+  ): Promise<ApiRecordResult> {
+    return this.request("POST", "/v1/records", input, options);
+  }
+
+  ingest(
+    input: { name: string; content: string; space?: string; id?: string; media_type?: string },
+    options: RequestOptions = {},
+  ): Promise<{ session_id: string; created_session: boolean; results: ApiDocumentResult[] }> {
+    return this.request("POST", "/v1/ingest", input, options);
+  }
+
+  ingestMany(
+    documents: Array<{ name: string; content: string; space?: string; id?: string; media_type?: string }>,
+    options: RequestOptions = {},
+  ): Promise<{ session_id: string; created_session: boolean; results: ApiDocumentResult[] }> {
+    return this.request("POST", "/v1/ingest", { documents }, options);
+  }
+
+  documents(options: RequestOptions & { space?: string; limit?: number; includeDeleted?: boolean } = {}): Promise<{
+    documents: DocumentRecord[];
+    stats: Record<string, unknown>;
+  }> {
+    const { signal, space, limit, includeDeleted } = options;
+    const params = new URLSearchParams();
+    if (space) params.set("space", space);
+    if (limit !== undefined) params.set("limit", String(limit));
+    if (includeDeleted) params.set("include_deleted", "1");
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/documents${suffix}`, undefined, { signal });
+  }
+
+  document(docId: string, options: RequestOptions & { space?: string; includeContent?: boolean } = {}): Promise<{
+    record: DocumentRecord;
+    content?: string;
+  }> {
+    const { signal, space, includeContent } = options;
+    const params = new URLSearchParams();
+    if (space) params.set("space", space);
+    if (includeContent) params.set("content", "1");
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/documents/${encodeURIComponent(docId)}${suffix}`, undefined, { signal });
+  }
+
+  deleteDocument(docId: string, options: RequestOptions & { space?: string } = {}): Promise<{ document: DocumentRecord }> {
+    const { signal, space } = options;
+    const params = new URLSearchParams();
+    if (space) params.set("space", space);
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("DELETE", `/v1/documents/${encodeURIComponent(docId)}${suffix}`, undefined, { signal });
+  }
+
+  profile(options: RequestOptions = {}): Promise<ProfileBundle> {
+    return this.request("GET", "/v1/profile", undefined, options);
+  }
+
+  graph(options: RequestOptions & { limit?: number } = {}): Promise<GraphBundle> {
+    const { signal, limit } = options;
+    const suffix = limit !== undefined ? `?limit=${encodeURIComponent(String(limit))}` : "";
+    return this.request("GET", `/v1/graph${suffix}`, undefined, { signal });
+  }
+
+  adaptationStatus(options: RequestOptions = {}): Promise<AdaptationStatusView> {
+    return this.request("GET", "/v1/adaptation/status", undefined, options).then(
+      (result) => (result as { status: AdaptationStatusView }).status,
+    );
+  }
+
+  adaptation(options: RequestOptions = {}): Promise<AdaptationView> {
+    return this.request("GET", "/v1/adaptation", undefined, options);
+  }
+
+  proposeAdaptation(input: AdaptationProposalInput, options: RequestOptions = {}): Promise<AdaptationCandidate> {
+    return this.request("POST", "/v1/adaptation/candidates", input, options).then(
+      (result) => (result as { candidate: AdaptationCandidate }).candidate,
+    );
+  }
+
+  confirmAdaptation(
+    candidateId: string,
+    input: AdaptationConfirmOptions,
+    options: RequestOptions = {},
+  ): Promise<{ candidate: AdaptationCandidate; preference: AdaptationPreference }> {
+    return this.request(
+      "POST",
+      `/v1/adaptation/candidates/${encodeURIComponent(candidateId)}/confirm`,
+      input,
+      options,
+    );
+  }
+
+  dismissAdaptation(candidateId: string, options: RequestOptions = {}): Promise<AdaptationCandidate> {
+    return this.request(
+      "DELETE",
+      `/v1/adaptation/candidates/${encodeURIComponent(candidateId)}`,
+      undefined,
+      options,
+    ).then((result) => (result as { candidate: AdaptationCandidate }).candidate);
+  }
+
+  updateAdaptation(
+    preferenceId: string,
+    input: AdaptationUpdateInput,
+    options: RequestOptions = {},
+  ): Promise<AdaptationPreference> {
+    return this.request(
+      "PATCH",
+      `/v1/adaptation/preferences/${encodeURIComponent(preferenceId)}`,
+      input,
+      options,
+    ).then((result) => (result as { preference: AdaptationPreference }).preference);
+  }
+
+  deleteAdaptation(preferenceId: string, options: RequestOptions = {}): Promise<{ id: string; deleted: true }> {
+    return this.request(
+      "DELETE",
+      `/v1/adaptation/preferences/${encodeURIComponent(preferenceId)}`,
+      undefined,
+      options,
+    );
+  }
+}
+
+export type {
+  AdaptationCandidate,
+  AdaptationCandidateStatus,
+  AdaptationConfirmOptions,
+  AdaptationKind,
+  AdaptationPreference,
+  AdaptationProposalInput,
+  AdaptationState,
+  AdaptationStatus,
+  AdaptationStatusView,
+  AdaptationUpdateInput,
+  AdaptationView,
+  DocumentRecord,
+  DocumentHit,
+  IngestResult,
+  ProfileBundle,
+  GraphBundle,
+  EvidenceBundle,
+  HybridMemoryBundle,
+  ConsolidationReport,
+};

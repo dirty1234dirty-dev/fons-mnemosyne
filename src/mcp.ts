@@ -1,0 +1,1258 @@
+#!/usr/bin/env node
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { pathToFileURL } from "node:url";
+import { z } from "zod";
+import type { FonsConfig } from "./core/types.js";
+import { describeConfig, ensureWorkspace, getConfig } from "./core/config.js";
+import {
+  checkpointSession,
+  closeSession,
+  ensureSessionForExternal,
+  getCurrentSession,
+  getCurrentSessionId,
+  getSession,
+  listSessions,
+  listVisibleSessions,
+  recoverOpenSessions,
+  regenerateSessionMarkdown,
+  startSession,
+} from "./core/sessions.js";
+import {
+  ensurePagesForSession,
+  getPage,
+  listPagesForSession,
+  loadAllPages,
+  pageStats,
+} from "./core/pages.js";
+import {
+  appendCoreMemory,
+  buildContext,
+  getCoreMemory,
+  search,
+  setCoreMemory,
+} from "./core/search.js";
+import {
+  confirmAdaptation,
+  deleteAdaptation,
+  dismissAdaptation,
+  getAdaptationStatus,
+  listAdaptation,
+  normalizeAdaptationText,
+  proposeAdaptation,
+  updateAdaptation,
+} from "./core/adaptation.js";
+import { buildEvidenceBundle } from "./core/evidence.js";
+import { buildHybridMemory, consolidateMemory } from "./core/memory.js";
+import {
+  documentsStats,
+  ingestDocuments,
+  latestDocuments,
+  searchDocuments,
+} from "./core/documents.js";
+import {
+  applyForget,
+  computeImpact,
+  listTombstones,
+  restoreForget,
+} from "./core/tombstones.js";
+import {
+  codeSnapshotStats,
+  listSnapshots,
+  restoreAsOf,
+  snapshot,
+  undoRange,
+} from "./core/code.js";
+import { runDoctor } from "./core/doctor.js";
+import { SessionClosedError, assertValidEventType } from "./core/ledger.js";
+import { exportSession } from "./core/export.js";
+import { visibleSessionView } from "./core/visibility.js";
+import {
+  dirExists,
+  logToStderr,
+  readTextFile,
+  resolveTimeRangeInputs,
+  truncate,
+} from "./core/util.js";
+
+const VERSION = "0.2.0";
+
+type ToolResult = {
+  content: Array<{ type: "text"; text: string }>;
+  isError?: boolean;
+};
+
+function ok(value: unknown): ToolResult {
+  const text =
+    typeof value === "string" ? value : JSON.stringify(value, null, 2) + "\n";
+  return { content: [{ type: "text", text }] };
+}
+
+function fail(error: unknown): ToolResult {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    isError: true,
+    content: [{ type: "text", text: `Fons-Mnemosyne's error: ${message}` }],
+  };
+}
+
+function guard<T>(fn: () => T): ToolResult {
+  try {
+    return ok(fn());
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+async function guardAsync<T>(fn: () => Promise<T> | T): Promise<ToolResult> {
+  try {
+    return ok(await fn());
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+function requireRecording(config: FonsConfig): void {
+  if (config.disabled) throw new Error("Recording is disabled");
+}
+
+function resolveSession(config: FonsConfig, sessionId?: string) {
+  if (sessionId) return getSession(config, sessionId);
+  const current = getCurrentSession(config);
+  if (current) return getSession(config, current.id);
+  return startSession(config, { title: "MCP session" });
+}
+
+function sessionIdOrCurrent(config: FonsConfig, sessionId?: string): string {
+  return resolveSession(config, sessionId).meta.id;
+}
+
+export function createMcpServer(getConfigFn: () => FonsConfig = getConfig): McpServer {
+  const getConfig = getConfigFn;
+  const config = getConfig();
+  if (!config.disabled && dirExists(config.dataRoot)) {
+    recoverOpenSessions(config, { force: true });
+  }
+  const server = new McpServer({
+    name: "fons-mnemosyne",
+    version: VERSION,
+  });
+
+// ---------------------------------------------------------------------------
+// Status / diagnostics
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_status",
+  {
+    title: "Fons-Mnemosyne's status",
+    description:
+      "Show the workspace, data directory, current session, page/snapshot counts, and deletion summary.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async () =>
+    guard(() => {
+      const config = getConfig();
+      const sessions = listVisibleSessions(config);
+      return {
+        ...describeConfig(config),
+        sessions: sessions.length,
+        open_sessions: sessions.filter((s) => s.status === "open").length,
+        current_session: getCurrentSessionId(config),
+        pages: pageStats(config),
+        code: codeSnapshotStats(config),
+        tombstones: listTombstones(config).length,
+      };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_doctor",
+  {
+    title: "Fons-Mnemosyne's doctor",
+    description:
+      "Check core memory, ledger hash chains, session metadata, pages, shadow Git, and generic workspace health.",
+    inputSchema: {
+      opencode: z.boolean().optional().describe("Also check the optional OpenCode plugin/skill/MCP installation"),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      return runDoctor(config, { integration: args.opencode ? "opencode" : "none" });
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Sessions
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_start_session",
+  {
+    title: "Start a memory session",
+    description:
+      "Start a new event-sourced memory session, or resume the open session with the given external_id.",
+    inputSchema: {
+      title: z.string().optional().describe("Human-readable session title"),
+      external_id: z
+        .string()
+        .optional()
+        .describe("Stable ID from an external system (e.g. an OpenCode session ID)"),
+      agent: z.string().optional(),
+      model: z.string().optional(),
+      parent_id: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      ensureWorkspace(config);
+      const ledger = args.external_id
+        ? ensureSessionForExternal(config, args.external_id, {
+            title: args.title,
+            agent: args.agent,
+            model: args.model,
+            parentId: args.parent_id,
+          })
+        : startSession(config, {
+            title: args.title,
+            agent: args.agent,
+            model: args.model,
+            parentId: args.parent_id,
+          });
+      return visibleSessionView(config, ledger).meta;
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_session_list",
+  {
+    title: "List memory sessions",
+    description: "List recorded sessions, newest first.",
+    inputSchema: {
+      open_only: z.boolean().optional().describe("Only return open sessions"),
+      limit: z.number().int().positive().max(200).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const sessions = listVisibleSessions(config)
+        .filter((s) => (args.open_only ? s.status === "open" : true))
+        .slice(0, args.limit ?? 50)
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          status: s.status,
+          started_at: s.started_at,
+          last_event_at: s.last_event_at,
+          events: s.event_count,
+          summary: s.summary ? truncate(s.summary, 240) : undefined,
+        }));
+      return sessions;
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_session_close",
+  {
+    title: "Close a memory session",
+    description:
+      "Close a session, write the complete session Markdown, rebuild pages, and take a code snapshot.",
+    inputSchema: {
+      session_id: z.string().optional(),
+      summary: z.string().optional().describe("Optional AI-written summary; derived views remain authoritative"),
+      reason: z.string().optional(),
+      interrupted: z.boolean().optional().describe("Mark the session as interrupted instead of closed"),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const sessionId = sessionIdOrCurrent(config, args.session_id);
+      const ledger = getSession(config, sessionId);
+      if (ledger.meta.status !== "open") {
+        throw new SessionClosedError(sessionId, ledger.meta.status, "session.end");
+      }
+      // Snapshot while the session is still open so the final code state is
+      // linked as a code.snapshot event before session.end.
+      const snap = snapshot(config, {
+        sessionId,
+        message: args.interrupted ? "session interrupted" : "session close",
+        force: true,
+      });
+      const result = closeSession(config, sessionId, {
+        summary: args.summary,
+        reason: args.reason,
+        status: args.interrupted ? "interrupted" : "closed",
+      });
+      ensurePagesForSession(config, result.session, { force: true });
+      const markdownFile = regenerateSessionMarkdown(config, sessionId);
+      return {
+        session: result.session,
+        markdown_file: markdownFile,
+        snapshot: snap.snapshot,
+        snapshot_skipped: snap.skipped ? snap.reason : undefined,
+      };
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Recording and checkpoints
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_record",
+  {
+    title: "Record an event",
+    description:
+      "Append a factual event (note, decision, user/assistant message, tool result, error, file edit) to the current session. Timestamps and IDs are generated by the system, not by you.",
+    inputSchema: {
+      type: z
+        .string()
+        .describe(
+          "Event type: note, user.message, assistant.message, tool.call, tool.result, tool.error, file.edit, error, or a custom type",
+        ),
+      content: z.string().optional().describe("Event text, or a JSON object/array string"),
+      payload: z.record(z.string(), z.unknown()).optional().describe("Structured event payload; mutually exclusive with content"),
+      session_id: z.string().optional(),
+      dedupe_key: z.string().optional().describe("Idempotency key; repeat calls with the same key are ignored"),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      if (args.payload !== undefined && args.content !== undefined) {
+        throw new Error("content and payload are mutually exclusive");
+      }
+      if (args.payload === undefined && !args.content?.trim()) {
+        throw new Error("content or payload object is required");
+      }
+      assertValidEventType(args.type);
+      const ledger = resolveSession(config, args.session_id);
+      let payload: unknown = args.payload ?? { text: args.content };
+      if (args.payload === undefined) {
+        const trimmed = args.content?.trim() ?? "";
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          try {
+            payload = JSON.parse(trimmed);
+          } catch {
+            payload = { text: args.content };
+          }
+        }
+      }
+      const event = ledger.append(args.type, payload, {
+        dedupeKey: args.dedupe_key,
+      });
+      if (!event && !args.dedupe_key) throw new Error("Event was not recorded");
+      return {
+        session_id: ledger.meta.id,
+        event_id: event?.event_id,
+        seq: event?.seq,
+        ts_utc: event?.ts_utc,
+        deduped: event === null && Boolean(args.dedupe_key),
+      };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_checkpoint",
+  {
+    title: "Write a checkpoint",
+    description:
+      "Record a checkpoint with a short factual note and optional summary. Also regenerates session.md, rebuilds pages, and snapshots code (subject to the minimum interval).",
+    inputSchema: {
+      note: z.string().describe("Short factual state note: what is done, what is next"),
+      summary: z.string().optional().describe("Optional longer summary; do not invent facts"),
+      session_id: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const sessionId = sessionIdOrCurrent(config, args.session_id);
+      const result = checkpointSession(config, sessionId, args.note, args.summary);
+      let snap: ReturnType<typeof snapshot>;
+      let pages: ReturnType<typeof ensurePagesForSession>;
+      let markdownFile: string;
+      try {
+        snap = snapshot(config, { sessionId, message: "checkpoint" });
+      } finally {
+        pages = ensurePagesForSession(config, result.session, { force: true });
+        markdownFile = regenerateSessionMarkdown(config, sessionId);
+      }
+      return {
+        session_id: sessionId,
+        event_id: result.event?.event_id,
+        ts_utc: result.event?.ts_utc,
+        markdown_file: markdownFile,
+        pages: pages.length,
+        snapshot: snap.snapshot,
+        snapshot_skipped: snap.skipped ? snap.reason : undefined,
+      };
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Retrieval
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_search",
+  {
+    title: "Search memory",
+    description:
+      "Search memory pages and raw events with BM25 plus recency/importance. Returns source event IDs so claims can be verified.",
+    inputSchema: {
+      query: z.string().describe("Keywords, a question, a file name, or an error message"),
+      limit: z.number().int().positive().max(50).optional(),
+      from: z.string().optional().describe("Start date/time (date-only means local 00:00)"),
+      to: z.string().optional().describe("End date/time (date-only means local 23:59:59)"),
+      session_id: z.string().optional(),
+      type: z.enum(["page", "event", "all"]).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      return search(config, args.query, {
+        limit: args.limit ?? 8,
+        from: range.from,
+        to: range.to,
+        sessionId: args.session_id,
+        type: args.type ?? "all",
+        ensurePages: false,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_context",
+  {
+    title: "Build memory context",
+    description:
+      "Build a compact, token-budgeted context bundle: core memory, relevant pages, decisions, open loops, and recent transcript. Use this before continuing interrupted work.",
+    inputSchema: {
+      query: z.string().optional().describe("What you are working on; empty means recent work"),
+      budget: z.number().int().positive().max(20000).optional(),
+      session_id: z.string().optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      return buildContext(config, args.query ?? "", {
+        budget: args.budget ?? 3000,
+        sessionId: args.session_id,
+        from: range.from,
+        to: range.to,
+        ensurePages: false,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_memory",
+  {
+    title: "Build hybrid memory",
+    description:
+      "Build a ledger-authoritative bundle combining working memory, compressed episodic pages, archival BM25 hits, graph provenance, evidence, and recent transcript. This read-only local path does not persist embeddings or repair caches.",
+    inputSchema: {
+      query: z.string().optional().describe("What you are working on; empty means recent work"),
+      budget: z.number().int().min(0).max(100000).optional(),
+      limit: z.number().int().positive().max(100).optional(),
+      session_id: z.string().optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      return buildHybridMemory(config, args.query ?? "", {
+        budget: args.budget ?? 3000,
+        limit: args.limit ?? 8,
+        sessionId: args.session_id,
+        ...range,
+        ensurePages: false,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_consolidate",
+  {
+    title: "Consolidate memory deterministically",
+    description:
+      "Return a rebuildable key-point merge and explicit-update report with page/event provenance. It never writes merged facts back to the ledger and does not repair page caches.",
+    inputSchema: {
+      query: z.string().max(6000).optional(),
+      limit: z.number().int().positive().max(200).optional(),
+      session_id: z.string().optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      return consolidateMemory(config, {
+        query: args.query,
+        limit: args.limit ?? 50,
+        sessionId: args.session_id,
+        ...range,
+        ensurePages: false,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_evidence",
+  {
+    title: "Build evidence-gated context",
+    description:
+      "Build a cited, token-budgeted evidence packet with direct event excerpts, explicit decision history, hash-chain verification, and tombstone visibility.",
+    inputSchema: {
+      query: z.string().describe("Question or coding task requiring supported evidence"),
+      budget: z.number().int().min(128).max(20000).optional(),
+      limit: z.number().int().positive().max(50).optional(),
+      session_id: z.string().optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+      expand_query: z.boolean().optional(),
+      include_conflicts: z.boolean().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      return buildEvidenceBundle(config, args.query, {
+        budget: args.budget ?? 1200,
+        limit: args.limit ?? 12,
+        sessionId: args.session_id,
+        from: range.from,
+        to: range.to,
+        expandQuery: args.expand_query,
+        includeConflicts: args.include_conflicts,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_pages",
+  {
+    title: "List memory pages",
+    description:
+      "List deterministic pages for a session or the whole workspace. Pages group turns and expose decisions, open loops, files, and source event IDs.",
+    inputSchema: {
+      session_id: z.string().optional(),
+      limit: z.number().int().positive().max(200).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const pages = args.session_id
+        ? listPagesForSession(config, args.session_id, { ensure: false })
+        : loadAllPages(config, { ensure: false });
+      return pages.slice(0, args.limit ?? 50).map((page) => ({
+        id: page.id,
+        session_id: page.session_id,
+        title: page.title,
+        summary: page.summary,
+        start_ts: page.start_ts,
+        end_ts: page.end_ts,
+        tokens: page.tokens,
+        importance: page.importance,
+        decisions: page.decisions,
+        open_loops: page.open_loops,
+        files: page.files,
+        event_ids: page.event_ids,
+      }));
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_page",
+  {
+    title: "Read a memory page",
+    description: "Return the full page text, key points, and source event IDs.",
+    inputSchema: {
+      page_id: z.string(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const page = getPage(config, args.page_id, { ensure: false });
+      if (!page) throw new Error(`Page not found: ${args.page_id}`);
+      return page;
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_session_markdown",
+  {
+    title: "Read complete session Markdown",
+    description:
+      "Generate and return the complete session Markdown from the event ledger. This is the full transcript, not an AI reconstruction.",
+    inputSchema: {
+      session_id: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const sessionId = args.session_id ?? getCurrentSessionId(config);
+      if (!sessionId) throw new Error("No current session; specify session_id.");
+      return exportSession(config, sessionId, "md").content;
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Core memory
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_core_get",
+  {
+    title: "Read core memory",
+    description:
+      "Read curated core memory files (profile.md, project.md, active.md, rules.md).",
+    inputSchema: {
+      name: z.string().optional().describe("File name; omit to return all core files"),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const memory = getCoreMemory(config);
+      if (!args.name) return memory;
+      const name = args.name.endsWith(".md") ? args.name : `${args.name}.md`;
+      if (!(name in memory)) throw new Error(`Core memory file not found: ${name}`);
+      return { name, content: memory[name] };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_core_set",
+  {
+    title: "Replace a core memory file",
+    description:
+      "Replace a curated core memory file. Use only for stable facts (profile, project, active work, rules), not for transcript data.",
+    inputSchema: {
+      name: z.string(),
+      content: z.string(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const file = setCoreMemory(config, args.name, args.content);
+      return { ok: true, file };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_core_append",
+  {
+    title: "Append to a core memory file",
+    description: "Append stable facts to a curated core memory file.",
+    inputSchema: {
+      name: z.string(),
+      content: z.string(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const file = appendCoreMemory(config, args.name, args.content);
+      return { ok: true, file };
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Problem-triggered adaptation
+// ---------------------------------------------------------------------------
+
+const adaptationKindSchema = z.string()
+  .transform((value) => value.trim())
+  .pipe(z.enum(["language", "response_style", "workflow", "naming", "memory_boundary"]));
+const adaptationSourceIdSchema = z.string().transform((value) => value.trim());
+const adaptationSourceSessionIdSchema = adaptationSourceIdSchema
+  .transform((value) => value || undefined)
+  .optional();
+const adaptationValueSchema = z.string().max(4000).transform((value) =>
+  normalizeAdaptationText(value, "adaptation value"),
+);
+const adaptationReasonSchema = z.string().max(4000).transform((value) =>
+  normalizeAdaptationText(value, "adaptation reason"),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_status",
+  {
+    title: "Read adaptation status",
+    description:
+      "Show problem-triggered adaptation mode, pending candidate count, and confirmed preference count. Read-only; do not call proactively.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async () =>
+    guard(() => {
+      const config = getConfig();
+      return getAdaptationStatus(config);
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_list",
+  {
+    title: "List adaptation candidates and preferences",
+    description:
+      "List visible problem-triggered adaptation candidates and confirmed preferences. Read-only; do not scan during normal work.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async () =>
+    guard(() => {
+      const config = getConfig();
+      return listAdaptation(config);
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_propose",
+  {
+    title: "Propose an adaptation",
+    description:
+      "Propose one short preference candidate from an explicit user correction, friction, or problem-related preference. The source must be a recorded user.message event; confirmation requires separate explicit approval.",
+    inputSchema: {
+      kind: adaptationKindSchema,
+      value: adaptationValueSchema.describe("Short proposed preference value"),
+      reason: adaptationReasonSchema.describe("Short problem-based reason"),
+      source_event_id: adaptationSourceIdSchema.describe("Recorded user.message event that exposed the problem"),
+      source_session_id: adaptationSourceSessionIdSchema.describe("Optional source session id"),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      return proposeAdaptation(config, {
+        kind: args.kind,
+        value: args.value,
+        reason: args.reason,
+        source_event_id: args.source_event_id,
+        source_session_id: args.source_session_id,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_confirm",
+  {
+    title: "Confirm an adaptation",
+    description:
+      "Confirm a pending candidate only after showing its value and receiving explicit user approval.",
+    inputSchema: {
+      candidate_id: z.string(),
+      confirm: z.literal(true).describe("Explicit user approval is required"),
+      value: adaptationValueSchema.optional().describe("Optional approved value override"),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      return confirmAdaptation(config, args.candidate_id, {
+        confirm: true,
+        value: args.value,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_dismiss",
+  {
+    title: "Dismiss an adaptation candidate",
+    description: "Dismiss a pending candidate when the user rejects it.",
+    inputSchema: {
+      candidate_id: z.string(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      return dismissAdaptation(config, args.candidate_id);
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_update",
+  {
+    title: "Update an adaptation preference",
+    description: "Update a confirmed preference only on explicit user request.",
+    inputSchema: {
+      preference_id: z.string(),
+      value: adaptationValueSchema,
+      source_event_id: adaptationSourceIdSchema.optional(),
+      source_session_id: adaptationSourceSessionIdSchema,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      return updateAdaptation(config, args.preference_id, {
+        value: args.value,
+        source_event_id: args.source_event_id,
+        source_session_id: args.source_session_id,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_adaptation_delete",
+  {
+    title: "Delete an adaptation preference",
+    description: "Delete a confirmed preference only on explicit user request.",
+    inputSchema: {
+      preference_id: z.string(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      return deleteAdaptation(config, args.preference_id);
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Time-range forget / restore
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_forget",
+  {
+    title: "Forget a time range",
+    description:
+      "Delete memory for a time range. Dry run by default: returns the impact report. Set apply=true to write a tombstone, rebuild pages, and regenerate Markdown. Restore with the returned manifest id.",
+    inputSchema: {
+      from: z.string().describe("Start date/time; date-only means local 00:00"),
+      to: z.string().describe("End date/time; date-only means local 23:59:59"),
+      reason: z.string().optional(),
+      apply: z.boolean().optional().describe("Actually apply the deletion (default false)"),
+      hard: z.boolean().optional().describe("Record intent for hard deletion; raw ledger is retained in v0.1"),
+      session_id: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      if (!args.apply) {
+        const impact = computeImpact(config, args.from, args.to, {
+          sessionId: args.session_id,
+        });
+        return { dry_run: true, impact };
+      }
+      requireRecording(config);
+      const result = applyForget(config, args.from, args.to, {
+        reason: args.reason,
+        dryRun: false,
+        hard: args.hard,
+        sessionId: args.session_id,
+      });
+      return {
+        dry_run: false,
+        manifest: result.manifest,
+        impact: result.impact,
+        restore_with: result.manifest.id,
+      };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_restore",
+  {
+    title: "Restore a forgotten time range",
+    description:
+      "Restore a deletion manifest by id (or the latest applied manifest). Removes the tombstone and rebuilds pages and Markdown.",
+    inputSchema: {
+      manifest_id: z.string().optional(),
+      latest: z.boolean().optional(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      let manifestId = args.manifest_id;
+      if (!manifestId && args.latest) {
+        manifestId = listTombstones(config).find((t) => t.status === "applied")?.id;
+      }
+      if (!manifestId) throw new Error("Provide manifest_id or latest=true");
+      return restoreForget(config, manifestId);
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_tombstones",
+  {
+    title: "List deletion manifests",
+    description: "List time-range deletion manifests and their status.",
+    inputSchema: {},
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async () =>
+    guard(() => {
+      const config = getConfig();
+      return listTombstones(config);
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Recovery
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_recover",
+  {
+    title: "Recover interrupted sessions",
+    description:
+      "Generate the complete session.md plus a short recovery view for every open session from the ledger. Use latest=true to read the most recent recovery Markdown.",
+    inputSchema: {
+      session_id: z.string().optional(),
+      latest: z.boolean().optional(),
+      force: z.boolean().optional(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const results = recoverOpenSessions(config, {
+        sessionId: args.session_id,
+        force: args.force ?? true,
+      });
+      const latest = results.find((r) => r.latest_file) ?? results[0];
+      return {
+        sessions: results,
+        latest_markdown:
+          args.latest && latest
+            ? readTextFile(latest.latest_file ?? latest.recovery_file)
+            : undefined,
+        latest_full_markdown:
+          args.latest && latest
+            ? readTextFile(latest.latest_full_markdown_file ?? latest.full_markdown_file)
+            : undefined,
+      };
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Code history
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_code_snapshot",
+  {
+    title: "Snapshot code",
+    description:
+      "Commit the current workspace to the shadow Git repository and index it in the ledger.",
+    inputSchema: {
+      message: z.string().optional(),
+      session_id: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const current = getCurrentSession(config);
+      const sessionId = args.session_id ?? current?.id;
+      const result = snapshot(config, {
+        sessionId,
+        message: args.message,
+        force: true,
+      });
+      if (sessionId && result.snapshot) {
+        try {
+          const meta = getSession(config, sessionId).meta;
+          ensurePagesForSession(config, meta, { force: true });
+          regenerateSessionMarkdown(config, sessionId);
+        } catch {
+          // Snapshot is still valid; view refresh is best-effort.
+        }
+      }
+      return result;
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_code_history",
+  {
+    title: "List code snapshots",
+    description: "List shadow Git snapshots, optionally filtered by time range.",
+    inputSchema: {
+      from: z.string().optional(),
+      to: z.string().optional(),
+      limit: z.number().int().positive().max(500).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      const fromMs = range.from ? Date.parse(range.from) : undefined;
+      const toMs = range.to ? Date.parse(range.to) : undefined;
+      return listSnapshots(config, fromMs, toMs).slice(-(args.limit ?? 50));
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_code_restore",
+  {
+    title: "Restore code from history",
+    description:
+      "Restore code as of a timestamp (mode=as-of) or reverse the changes in a time range (mode=undo). Takes a safety snapshot first; when the worktree has no changes it reuses HEAD.",
+    inputSchema: {
+      mode: z.enum(["as-of", "undo"]).optional(),
+      at: z.string().optional().describe("For as-of: restore files to this time"),
+      from: z.string().optional().describe("For undo: range start"),
+      to: z.string().optional().describe("For undo: range end"),
+      paths: z.array(z.string()).optional().describe("Optional workspace-relative paths"),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const mode = args.mode ?? "as-of";
+      const current = getCurrentSession(config);
+      const restoreOptions = { sessionId: current?.id };
+      const result =
+        mode === "as-of"
+          ? (() => {
+              if (!args.at) throw new Error("as-of restore requires at");
+              return restoreAsOf(config, args.at, args.paths ?? [], restoreOptions);
+            })()
+          : (() => {
+              if (!args.from || !args.to) throw new Error("undo restore requires from and to");
+              return undoRange(config, args.from, args.to, args.paths ?? [], restoreOptions);
+            })();
+      if (current?.status === "open") {
+        try {
+          ensurePagesForSession(config, current, { force: true });
+          regenerateSessionMarkdown(config, current.id);
+        } catch {
+          // Restore result is authoritative; view refresh is best-effort.
+        }
+      }
+      return result;
+    }),
+);
+
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_document_ingest",
+  {
+    title: "Ingest documents",
+    description:
+      "Ingest UTF-8 text documents into the local document library. Content is stored in the ledger as a content-addressed blob; identical content is deduplicated. No LLM or embedding key is required.",
+    inputSchema: {
+      name: z.string().describe("Document name, used as the stable identity with the space"),
+      content: z.string().describe("UTF-8 text content"),
+      space: z.string().optional().describe("Namespace (1-64 chars, no slashes); default 'default'"),
+      id: z.string().optional().describe("External id; defaults to the name"),
+      media_type: z.string().optional(),
+      session_id: z.string().optional().describe("Open session to record the ingest event in"),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      const result = ingestDocuments(
+        config,
+        [
+          {
+            name: args.name,
+            content: args.content,
+            space: args.space,
+            externalId: args.id,
+            mediaType: args.media_type,
+          },
+        ],
+        { sessionId: args.session_id },
+      );
+      return {
+        session_id: result.session_id,
+        created_session: result.created_session,
+        document: result.results[0]?.document,
+        unchanged: result.results[0]?.unchanged ?? false,
+      };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_document_search",
+  {
+    title: "Search documents",
+    description:
+      "BM25 search over local document chunks. Read-only: results cite event_id, session_id, and chunk offsets.",
+    inputSchema: {
+      query: z.string(),
+      space: z.string().optional(),
+      limit: z.number().int().min(1).max(50).optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      const fromMs = range.from ? Date.parse(range.from) : undefined;
+      const toMs = range.to ? Date.parse(range.to) : undefined;
+      return {
+        hits: searchDocuments(config, args.query, {
+          limit: args.limit ?? 8,
+          space: args.space,
+          fromMs,
+          toMs,
+          persist: false,
+        }),
+      };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_document_list",
+  {
+    title: "List documents",
+    description: "List active (or deleted) documents with library statistics. Read-only.",
+    inputSchema: {
+      space: z.string().optional(),
+      include_deleted: z.boolean().optional(),
+      limit: z.number().int().min(1).max(200).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const records = latestDocuments(config, {
+        space: args.space,
+        includeDeleted: args.include_deleted,
+      }).slice(0, args.limit ?? 50);
+      return { documents: records, stats: documentsStats(config) };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_export",
+  {
+    title: "Export memory",
+    description:
+      "Export one session (Markdown or JSON) or a workspace overview. The Markdown is generated from the ledger.",
+    inputSchema: {
+      session_id: z.string().optional(),
+      format: z.enum(["md", "json"]).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const result = exportSession(config, args.session_id, args.format ?? "md");
+      return {
+        session_id: result.session_id,
+        format: result.format,
+        filename: result.filename,
+        content: result.content,
+      };
+    }),
+);
+
+  return server;
+}
+
+async function main(): Promise<void> {
+  const config = getConfig();
+  const server = createMcpServer(() => config);
+
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+
+  const shutdown = async () => {
+    try {
+      await server.close();
+    } catch {
+      // ignore
+    }
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    logToStderr(
+      "[fons-mnemosyne] fatal:",
+      error instanceof Error ? error.message : String(error),
+    );
+    process.exit(1);
+  });
+}

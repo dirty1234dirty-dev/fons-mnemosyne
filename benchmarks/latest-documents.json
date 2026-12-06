@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-11-29T20:46:08.331Z",
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "win32 x64",
+    "os_release": "10.0.26200",
+    "cpus": 16
+  },
+  "code": {
+    "package_version": "0.2.0",
+    "dist_core_sha256": "97ae52e62f73f38a61b90e3bc34bfb60b44d4d061b3da520036e777cf7f6c12d",
+    "git_commit": null
+  },
+  "configuration": {
+    "documents": 10001,
+    "batch_size": 200,
+    "queries": 100,
+    "limit": 20,
+    "fsync": true,
+    "snapshot": false,
+    "llm_key_required": false,
+    "embedding_key_required": false,
+    "network_required": false
+  },
+  "claims": {
+    "commercial_self_host_document_cap": 10000,
+    "documents_ingested": 10001,
+    "above_self_host_cap": true,
+    "offline_ingest": true,
+    "document_stats": {
+      "documents": 10001,
+      "deleted": 0,
+      "chunks": 10001,
+      "bytes": 2583822,
+      "spaces": [
+        "space-0",
+        "space-1",
+        "space-2",
+        "space-3",
+        "space-4",
+        "space-5",
+        "space-6",
+        "space-7"
+      ],
+      "events": 10001
+    }
+  },
+  "ingest": {
+    "elapsed_ms": 86696,
+    "docs_per_second": 115,
+    "batches": 51,
+    "unchanged_documents": 0,
+    "library_session": "ses_20261129T204608_c89e92"
+  },
+  "index": {
+    "elapsed_ms": 4554,
+    "documents": 10001,
+    "chunks": 10001,
+    "bytes": 9861686,
+    "docs_per_second": 2196,
+    "revision": "366187d15a76e6c6696d0f99babec9da88d8325031b57f2b3fd09164e9d73213"
+  },
+  "retrieval": {
+    "queries": 100,
+    "recall_at_20": 1,
+    "misses": [],
+    "per_query_file": "latest-documents.queries.jsonl",
+    "per_query_sha256": "44469c3c1da27dcec87ee9425131e460806703c806a543693fde2501dd2b6ef6",
+    "latency_ms": {
+      "median": 21.75,
+      "p95": 25.59,
+      "max": 152.99,
+      "mean": 23.36
+    }
+  },
+  "limitations": [
+    "Local benchmark only; not a side-by-side with a paid commercial service (not_run).",
+    "Synthetic English documents; no PDF/OCR, images, or cloud connectors.",
+    "Queries are unique `record kwN` markers; recall@20 is an infrastructure smoke test, not semantic retrieval quality.",
+    "Retrieval is BM25 over deterministic chunks, not embedding-based hybrid search.",
+    "Query latency is warm in-process (the index is prebuilt and cached); cold load/session verification is excluded.",
+    "The workspace is not a git repository, so code identity is package version + dist/core tree hash, not a commit.",
+    "Wall-clock timings are machine-dependent and not a guarantee."
+  ],
+  "paid_commercial_baseline": "not_run",
+  "ok": true,
+  "total_elapsed_ms": 95526,
+  "memory_mb": 341
+}

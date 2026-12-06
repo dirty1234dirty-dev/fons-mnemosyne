@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Fons-Mnemosyne's 架構與驗證報告</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Reset */
+body { margin: 0; padding: 0; font-family: 'Noto Serif SC', Georgia, serif; color: #333; line-height: 1.7; }
+
+/* Page setup */
+@page { size: A4; margin: 2.5cm 2cm; @top-center { content: string(doctitle); font-size: 9pt; color: #666; } @bottom-center { content: counter(page); font-size: 9pt; } }
+@page :first { margin: 0; @top-center { content: none; } @bottom-center { content: none; } }
+@page cover { @top-center { content: none; } @bottom-center { content: none; } }
+@page toc { @top-center { content: none; } @bottom-center { content: none; } }
+
+body { string-set: doctitle ""; }
+h1 { string-set: doctitle content(); }
+
+/* Cover - Swiss style */
+.cover { page: cover; width: 210mm; height: 297mm; margin: 0; position: relative; overflow: hidden; page-break-after: always; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); }
+.cover::before { content: ''; position: absolute; top: 0; left: 0; width: 8mm; height: 100%; background: #2c5282; }
+.cover::after { content: ''; position: absolute; top: 60mm; right: 20mm; width: 60mm; height: 60mm; border: 2px solid rgba(44,82,130,0.15); transform: rotate(15deg); }
+.cover-accent { position: absolute; bottom: 40mm; right: 15mm; width: 80mm; height: 80mm; background: radial-gradient(circle, rgba(44,82,130,0.08) 0%, transparent 70%); }
+.cover-grid { position: absolute; top: 30mm; right: 30mm; width: 40mm; height: 40mm; background-image: linear-gradient(rgba(44,82,130,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(44,82,130,0.1) 1px, transparent 1px); background-size: 8mm 8mm; }
+.cover-content { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; width: 75%; }
+.cover-badge { display: inline-block; padding: 4px 16px; border: 1px solid #2c5282; color: #2c5282; font-size: 10pt; letter-spacing: 2px; margin-bottom: 20mm; }
+.cover-title { font-size: 28pt; font-weight: 700; color: #1a202c; margin-bottom: 8mm; line-height: 1.3; }
+.cover-subtitle { font-size: 14pt; color: #4a5568; margin-bottom: 25mm; font-weight: 400; }
+.cover-meta { font-size: 11pt; color: #4a5568; line-height: 2.2; }
+.cover-meta strong { color: #2c5282; font-weight: 600; }
+
+/* TOC */
+.toc-page { page: toc; page-break-after: always; }
+.toc-title { font-size: 18pt; font-weight: 700; color: #1a202c; margin-bottom: 1.5cm; border-bottom: 2px solid #2c5282; padding-bottom: 0.3cm; }
+.toc { list-style: none; padding: 0; margin: 0; }
+.toc li { margin: 0.4cm 0; border-bottom: 1px dotted #bbb; padding-bottom: 0.2cm; }
+.toc a { color: #333; text-decoration: none; display: flex; justify-content: space-between; }
+.toc a::after { content: target-counter(attr(href url), page); color: #666; }
+.toc .toc-h1 { font-weight: 700; font-size: 12pt; }
+.toc .toc-h2 { padding-left: 1cm; font-size: 11pt; }
+.toc .toc-h3 { padding-left: 2cm; font-size: 10.5pt; color: #555; }
+
+/* Typography */
+h1 { font-size: 20pt; font-weight: 700; color: #1a202c; margin-top: 1.5cm; margin-bottom: 0.6cm; border-left: 4px solid #2c5282; padding-left: 0.4cm; page-break-after: avoid; }
+h2 { font-size: 14pt; font-weight: 700; color: #2d3748; margin-top: 1cm; margin-bottom: 0.4cm; page-break-after: avoid; }
+h3 { font-size: 12pt; font-weight: 600; color: #4a5568; margin-top: 0.7cm; margin-bottom: 0.3cm; page-break-after: avoid; }
+p { text-align: justify; text-align-last: left; margin: 0.4cm 0; orphans: 2; widows: 2; }
+strong { color: #1a202c; }
+
+/* Tables - three-line style */
+table { width: 100%; border-collapse: collapse; margin: 0.6cm 0; font-size: 10pt; max-width: 100%; box-sizing: border-box; }
+thead { border-top: 2px solid #333; border-bottom: 1px solid #333; }
+tbody { border-bottom: 2px solid #333; }
+th { padding: 8px 10px; text-align: left; font-weight: 700; background: #f7f7f7; }
+td { padding: 8px 10px; text-align: left; vertical-align: top; }
+tr { page-break-inside: avoid; }
+caption { font-weight: 700; margin-bottom: 0.3cm; text-align: left; }
+caption::before { content: attr(data-label) "  "; font-weight: 700; }
+
+/* Figures */
+figure { margin: 0.8cm 0; text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; max-height: 45vh; height: auto; }
+figcaption { font-size: 10pt; color: #555; margin-top: 0.3cm; font-style: italic; }
+figcaption::before { content: attr(data-label) "  "; font-weight: 700; font-style: normal; }
+
+/* Code blocks */
+pre { background: #f5f5f5; padding: 12px; border-radius: 0; border-left: 3px solid #2c5282; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word; font-family: 'Courier New', monospace; font-size: 9.5pt; line-height: 1.5; max-width: 100%; box-sizing: border-box; }
+code { font-family: 'Courier New', monospace; font-size: 9.5pt; background: #f5f5f5; padding: 1px 4px; word-break: break-word; }
+
+/* Highlight boxes */
+.insight-box { background: #f0f4f8; border-left: 4px solid #2c5282; padding: 12px 16px; margin: 0.6cm 0; page-break-inside: avoid; }
+.insight-box-title { font-weight: 700; color: #2c5282; margin-bottom: 0.2cm; }
+.danger-box { background: #fff5f5; border-left: 4px solid #c53030; padding: 12px 16px; margin: 0.6cm 0; page-break-inside: avoid; }
+.danger-box-title { font-weight: 700; color: #c53030; margin-bottom: 0.2cm; }
+.success-box { background: #f0fff4; border-left: 4px solid #276749; padding: 12px 16px; margin: 0.6cm 0; page-break-inside: avoid; }
+.success-box-title { font-weight: 700; color: #276749; margin-bottom: 0.2cm; }
+.warning-box { background: #fffaf0; border-left: 4px solid #c05621; padding: 12px 16px; margin: 0.6cm 0; page-break-inside: avoid; }
+.warning-box-title { font-weight: 700; color: #c05621; margin-bottom: 0.2cm; }
+
+/* Lists */
+ul, ol { margin: 0.4cm 0; padding-left: 1.2cm; }
+li { margin: 0.15cm 0; }
+
+/* Prevent overflow */
+pre, table, figure, img, svg, blockquote { max-width: 100%; box-sizing: border-box; }
+a { word-break: break-all; color: #2c5282; }
+
+/* Section breaks */
+.section-break { text-align: center; margin: 1cm 0; color: #999; font-size: 14pt; letter-spacing: 0.5cm; }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<div class="cover">
+<div class="cover-grid"></div>
+<div class="cover-accent"></div>
+<div class="cover-content">
+<div class="cover-badge">TECHNICAL ARCHITECTURE</div>
+<h1 class="cover-title">Fons-Mnemosyne's<br>架構與驗證報告</h1>
+<p class="cover-subtitle">事件溯源驅動的混合記憶架構<br>Event-Sourced Hybrid Memory Architecture</p>
+<div class="cover-meta">
+<p><strong>核心組件</strong>　不可變事件日誌 + 本機混合檢索 + 上下文壓縮 + 時間範圍復原</p>
+<p><strong>目標能力</strong>　對標商業產品的記憶管理能力，並以同條件基準驗證實際差距</p>
+<p><strong>設計原則</strong>　AI 負責判斷力，系統負責持久性</p>
+<p><strong>版本</strong>　v0.2.0　|　<strong>日期</strong>　2026-11-30</p>
+</div>
+</div>
+</div>
+
+<!-- TOC -->
+<div class="toc-page">
+<h2 class="toc-title">目录</h2>
+<ul class="toc">
+<li class="toc-h1"><a href="#sec1">一、执行摘要</a></li>
+<li class="toc-h1"><a href="#sec2">二、架构总览</a></li>
+<li class="toc-h2"><a href="#sec2-1">2.1 四层架构模型</a></li>
+<li class="toc-h2"><a href="#sec2-2">2.2 核心设计原则</a></li>
+<li class="toc-h1"><a href="#sec3">三、分层详解</a></li>
+<li class="toc-h2"><a href="#sec3-1">3.1 Layer 0：不可变事件日志层</a></li>
+<li class="toc-h2"><a href="#sec3-2">3.2 Layer 1：记忆抽取层</a></li>
+<li class="toc-h2"><a href="#sec3-3">3.3 Layer 2：会话内记忆层</a></li>
+<li class="toc-h2"><a href="#sec3-4">3.4 Layer 3：检索注入层</a></li>
+<li class="toc-h1"><a href="#sec4">四、原方案缺陷分析与修复</a></li>
+<li class="toc-h2"><a href="#sec4-1">4.1 缺陷一：AI 生成会话记录</a></li>
+<li class="toc-h2"><a href="#sec4-2">4.2 缺陷二：中断后 AI 重建</a></li>
+<li class="toc-h2"><a href="#sec4-3">4.3 修复后的中断恢复流程</a></li>
+<li class="toc-h1"><a href="#sec5">五、时间段操作与派生知识失效链</a></li>
+<li class="toc-h2"><a href="#sec5-1">5.1 四阶段操作流程</a></li>
+<li class="toc-h2"><a href="#sec5-2">5.2 派生知识失效链问题</a></li>
+<li class="toc-h2"><a href="#sec5-3">5.3 溯源机制解决方案</a></li>
+<li class="toc-h1"><a href="#sec6">六、与 商業基準 能力对标</a></li>
+<li class="toc-h1"><a href="#sec7">七、实施路线图</a></li>
+<li class="toc-h1"><a href="#sec8">八、结论</a></li>
+</ul>
+</div>
+
+<!-- Content -->
+<h1 id="sec1">一、执行摘要</h1>
+
+<p>本報告說明 Fons-Mnemosyne's 已實作的<strong>事件溯源混合記憶架構</strong>：以 hash-chained JSONL ledger 為真相來源，結合決定性 key-point 抽取、BM25、provenance/evidence 加權、可選 cosine rerank、上下文壓縮與時間範圍 forget/restore。Zep/Graphiti 與 Letta 是設計參考與未來整合選項，目前不是執行期依賴。是否達到或超過商業產品，仍須以同一資料集、任務與運行條件進行對照評測；付費 side-by-side 狀態為 <code>not_run</code>。</p>
+
+<p>本方案针对用户原始设计中的三个关键缺陷进行了系统性修复：</p>
+
+<ol>
+<li><strong>耐久性缺陷</strong>：原方案依赖 AI 在会话结束时生成 Markdown 记录，存在截断、遗漏与幻觉风险。修复方案改为系统级持续落盘，AI 仅作为读者而非唯一记录者。</li>
+<li><strong>恢复可靠性缺陷</strong>：原方案在中断后由新会话的 AI "重建"历史，实质是让 AI 进行模拟而非恢复。修复方案改为从持久化存储直接加载原始记录。</li>
+<li><strong>派生知识一致性缺陷</strong>：原方案删除时间段后，由该时段推导出的知识条目不会自动失效。修复方案以 tombstone 统一控制事件、page、document index 与 context 的可见性，并提供影响报告；目前没有事件依赖图。</li>
+</ol>
+
+<div class="insight-box">
+<div class="insight-box-title">核心洞见</div>
+<p>AI 应该只负责<strong>判断力</strong>（判断什么重要、如何压缩、何时检索），系统负责<strong>持久性</strong>（日志、时间戳、版本控制、索引）。永远不要信任 AI 去写任何必须存活下来的数据的唯一副本。</p>
+</div>
+
+<h1 id="sec2">二、架构总览</h1>
+
+<h2 id="sec2-1">2.1 四层架构模型</h2>
+
+<p>整个系统由四个严格分层的子系统构成，自底向上依次为：</p>
+
+<figure id="fig-1">
+<img src="architecture_diagram.png" alt="四层架构图">
+<figcaption data-label="图 1">目前本地 core 的事件溯源混合记忆架构；未來整合選項已明確標記</figcaption>
+</figure>
+
+<table>
+<caption data-label="表 1">四层架构职责对照</caption>
+<thead>
+<tr><th>层级</th><th>名称</th><th>职责</th><th>技术组件</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer 0</td>
+<td>不可變事件日誌層</td>
+<td>保證所有原始事件的完整、有序、可驗證儲存</td>
+<td>Hash-chained JSONL + 系統時間戳 + 原子 metadata + 跨程序鎖</td>
+</tr>
+<tr>
+<td>Layer 1</td>
+<td>記憶抽取與壓縮層</td>
+<td>從事件日誌抽取決策、open loop、檔案與 key points，並依 token 預算壓縮</td>
+<td>決定性規則抽取 + pages/key points + consolidation；Zep/Graphiti 為選配未來整合</td>
+</tr>
+<tr>
+<td>Layer 2</td>
+<td>會話內記憶層</td>
+<td>管理 core memory、問題觸發適配與目前工作上下文</td>
+<td>Markdown core files + pending/active adaptation + bounded context bundle</td>
+</tr>
+<tr>
+<td>Layer 3</td>
+<td>檢索注入層</td>
+<td>根據查詢從記憶庫檢索最相關內容並注入上下文</td>
+<td>BM25 + provenance/evidence graph + 可選 cosine rerank；非內建向量資料庫</td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="sec2-2">2.2 核心设计原则</h2>
+
+<p>本架构遵循以下五条设计原则，它们共同决定了各组件的边界与交互方式：</p>
+
+<table>
+<caption data-label="表 2">五大设计原则</caption>
+<thead>
+<tr><th>原则</th><th>含义</th><th>实现方式</th></tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>事件溯源（Event Sourcing）</strong></td>
+<td>不以当前状态为唯一真相来源，所有状态变化都可追溯到原始事件序列</td>
+<td>Layer 0 的不可变日志；任何记忆都可追溯到原始会话消息 ID</td>
+</tr>
+<tr>
+<td><strong>分离关注点</strong></td>
+<td>判断力与持久性分离；AI 做判断，系统做持久</td>
+<td>AI 不直接写日志；系统不直接做语义理解</td>
+</tr>
+<tr>
+<td><strong>异步再加工</strong></td>
+<td>记忆的提炼、合并、冲突消解不在主会话路径执行</td>
+<td>依事件邊界寫入；頁面與索引可按需重建，不等待背景排程</td>
+</tr>
+<tr>
+<td><strong>全链路溯源</strong></td>
+<td>每个知识条目都携带完整的来源证据链</td>
+<td>Page、document index、provenance graph 與 context bundle 携带来源 event ID</td>
+</tr>
+<tr>
+<td><strong>人机协同审查</strong></td>
+<td>高风险操作（如时间段删除）产生影响报告供人工确认</td>
+<td>tombstone 統一可見性 + dry-run 影響報告 + 明確套用；尚無圖形化確認介面</td>
+</tr>
+</tbody>
+</table>
+
+<h1 id="sec3">三、分层详解</h1>
+
+<h2 id="sec3-1">3.1 Layer 0：不可变事件日志层</h2>
+
+<p>这是整个架构的<strong>地基</strong>，也是修复用户原始方案缺陷的核心所在。Layer 0 的设计目标只有一个：<strong>无论发生什么（崩溃、AI 幻觉、网络中断），原始事件都不会丢失或变形。</strong></p>
+
+<h3>3.1.1 三个子系统</h3>
+
+<p><strong>陰影 Git 倉庫（代碼快照）</strong></p>
+<ul>
+<li>代碼變更由獨立 shadow Git repository 保存；不修改使用者真實 repo 的 index 或工作流程</li>
+<li>快照 commit 由系統建立，ledger 記錄 snapshot id、commit、變更檔案與 numstat</li>
+<li>恢復直接讀取 shadow Git blob，並以 safety snapshot 保護未記錄變更</li>
+<li>支援 as-of restore、range undo、二進位還原與失敗 rollback；不使用真實 repo checkout 或 git apply</li>
+</ul>
+
+<p><strong>会话转录（对话内容）</strong></p>
+<ul>
+<li>原始消息流（用户输入、AI 输出、工具调用）由<strong>系统</strong>自动保存</li>
+<li>每筆事件寫入時同步保存；post-write 失敗會阻止確認，torn tail 只在明確恢復流程修復</li>
+<li>時間戳由系統生成（UTC），不依賴 AI 自我報告</li>
+<li>儲存格式為 hash-chained JSON Lines；大型 payload 使用 content-addressed blob</li>
+</ul>
+
+<p><strong>事件檢索與來源圖（目前實作）</strong></p>
+<ul>
+<li>依 ledger 可見性與 tombstone 過濾事件，並在掃描時套用時間範圍；沒有獨立的時間段索引</li>
+<li>provenance graph 對應 session 碰過的檔案、產生的決策與 ingest 文件</li>
+<li>目前沒有事件依賴圖或級聯失效分析；該能力屬於未來設計</li>
+</ul>
+
+<div class="danger-box">
+<div class="danger-box-title">关键修复：用户原方案的 Layer 0 缺陷</div>
+<p>用户原方案依赖 AI 在会话结束时生成 Markdown 记录。这有三个根本性问题：</p>
+<ol>
+<li><strong>完整性无法保证</strong>：AI 可能遗漏、概括或添加不存在的内容</li>
+<li><strong>崩溃即丢失</strong>：若会话在 AI 写记录前崩溃，期间所有内容永久丢失</li>
+<li><strong>时间戳不可信</strong>：AI 生成的时间戳可能是幻觉</li>
+</ol>
+<p><strong>修复</strong>：将会话记录从"AI 生成的派生视图"改为"系统保证的原始数据"。AI 仍然可以在会话结束时生成 Markdown 摘要，但这只是一个<strong>只读视图</strong>，不是真相来源。</p>
+</div>
+
+<h3>3.1.2 中断恢复的正确方式</h3>
+
+<figure id="fig-2">
+<img src="crash_recovery.png" alt="中断恢复对比">
+<figcaption data-label="图 2">用户原方案与修复后方案的中断恢复流程对比</figcaption>
+</figure>
+
+<p>修复后的恢复流程如下：</p>
+
+<ol>
+<li><strong>強制恢復</strong>：核心 CLI（診斷與明確 recover 命令除外）、HTTP 與 MCP 在接手工作前恢復開放或 interrupted 會話</li>
+<li><strong>驗證原始記錄</strong>：重算 hash chain 與 metadata tip；損壞、內部截斷或身分不符時 fail-closed</li>
+<li><strong>重生成完整視圖</strong>：直接從已驗證事件產生完整 <code>session.md</code> 與 recovery Markdown，不要求 AI 重建歷史</li>
+<li><strong>保留原始真相</strong>：Markdown、pages、indexes 都是派生视图；原始 ledger 不因恢復而改寫</li>
+<li><strong>繼續或回報</strong>：可選 OpenCode adapter 採 fail-open、回報並稍後重試，但絕不宣稱恢復成功</li>
+</ol>
+
+<h2 id="sec3-2">3.2 Layer 1：记忆抽取层</h2>
+
+<p>Layer 1 從已驗證事件中產生可重建的結構化視圖。目前實作是確定性、provider-neutral 的規則抽取；沒有常駐 Dreaming Engine，也不會在背景自動推測使用者偏好。</p>
+
+<h3>3.2.1 Pages 與 key points（已實作）</h3>
+<ul>
+<li><strong>決策與開放迴圈</strong>：抽取明確決策、TODO、檔案路徑與會話引用，並保留来源 event IDs。</li>
+<li><strong>分頁</strong>：依輪次、token 或時間間隔分割為 pages；快取帶有序列、hash、checksum 與 schema revision。</li>
+<li><strong>壓縮</strong>：priority-extractive 與決定性 consolidation 在 token 預算內保留重點，原始事件仍可回放。</li>
+<li><strong>衝突</strong>：evidence bundle 標示 current/historical/superseded 關係；規則可能漏判或誤判，不保證語意正確。</li>
+</ul>
+
+<h3>3.2.2 Zep / Graphiti 與 Dreaming Engine（未來選項，未接入）</h3>
+<p>Zep/Graphiti 可作為時間知識圖譜後端，Dreaming Engine 可作為選擇性的背景再加工排程。兩者都不是目前 core 的執行期依賴；接入前必須提供 provenance、forget/restore、失敗隔離與離線降級測試。</p>
+
+<h2 id="sec3-3">3.3 Layer 2：会话内记忆层</h2>
+
+<p>Layer 2 管理目前工作所需的緊湊上下文。Core memory 是 Markdown 檔案；問題觸發適配只有明確確認後才寫入 managed <code>adaptation.md</code>。Letta 的 memory block 是設計參考，目前未接入。</p>
+
+<h3>3.3.1 Core memory 與問題觸發適配（已實作）</h3>
+<ul>
+<li><strong>Core files</strong>：<code>active.md</code>、<code>profile.md</code>、<code>project.md</code>、<code>rules.md</code>；通用 API 不可繞過適配確認改写 <code>adaptation.md</code>。</li>
+<li><strong>Idle 為預設</strong>：不掃描每則訊息、不推論偏好、不注入空白適配區塊。</li>
+<li><strong>單一候選</strong>：只有明確問題、修正或摩擦才產生一個候選；來源必須是可見 <code>user.message</code>，須使用者明確 confirm。</li>
+<li><strong>緊縮渲染</strong>：只注入已確認的 kind/value，並受目前上下文預算限制。</li>
+</ul>
+
+<h3>3.3.2 Archival retrieval（已實作）</h3>
+<p>歷史內容透過 search/context/evidence/hybrid memory API 與 MCP/HTTP/CLI 檢索；結果帶 event/page provenance，並受 session、時間、as-of 與 tombstone 可見性過濾。</p>
+
+<h3>3.3.3 上下文壓縮（已實作）</h3>
+<ul>
+<li><strong>觸發</strong>：依呼叫端指定 token budget 建立 context bundle。</li>
+<li><strong>方式</strong>：決定性 key-point 抽取、priority-extractive 選擇與 citation-bounded evidence。</li>
+<li><strong>安全保證</strong>：原始對話已在 Layer 0 落盤；壓縮只是派生的線上視圖，可重新產生。</li>
+</ul>
+
+<h2 id="sec3-4">3.4 Layer 3：检索注入层</h2>
+
+<p>Layer 3 是记忆系统的"输出端"，负责在需要时找到最相关的记忆并注入上下文。</p>
+
+<h3>3.4.1 混合检索策略</h3>
+
+<table>
+<caption data-label="表 4">检索组件对照</caption>
+<thead>
+<tr><th>組件</th><th>目前狀態</th><th>適用場景</th><th>限制</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>BM25</td>
+<td>已實作</td>
+<td>關鍵詞與程式碼識別精確匹配</td>
+<td>對同義與跨語言改寫敏感</td>
+</tr>
+<tr>
+<td>Provenance / evidence graph</td>
+<td>已實作</td>
+<td>來源追溯、決策衝突與歷史關係加權</td>
+<td>規則抽取不等同語意知識圖譜</td>
+</tr>
+<tr>
+<td>Cosine rerank</td>
+<td>可選、由呼叫端提供 embedding</td>
+<td>多路召回的語義精排</td>
+<td>無內建向量庫；provider 失敗即降級</td>
+</tr>
+<tr>
+<td>Zep/Graphiti、Letta</td>
+<td>未接入</td>
+<td>未來時間圖譜與 memory block 後端</td>
+<td>不得視為目前核心組件</td>
+</tr>
+</tbody>
+</table>
+
+<h3>3.4.2 命名空间隔离</h3>
+
+<p>文件庫支援 1–64 字元的 <code>space</code> 隔離。目前沒有多租戶、團隊共享或身分權限系統；workspace 與資料根是本機信任邊界。</p>
+
+<h1 id="sec4">四、原方案缺陷分析与修复</h1>
+
+<h2 id="sec4-1">4.1 缺陷一：AI 生成会话记录</h2>
+
+<p><strong>用户原方案</strong>：通过提示词要求 AI 在会话结束时生成 Markdown，记录完整内容。</p>
+
+<p><strong>问题分析</strong>：</p>
+
+<ol>
+<li><strong>输出长度限制</strong>：长会话的完整内容往往超出模型的单次输出上限，导致截断</li>
+<li><strong>AI 的选择性摘要</strong>：即使未截断，AI 在"完整记录"时实际上在执行摘要操作——它会选择自己认为重要的内容，遗漏"看似不重要但后续可能需要"的细节</li>
+<li><strong>幻觉风险</strong>：AI 可能在记录中"合理化"对话历史，添加并未发生过的内容或修改表述</li>
+<li><strong>时间戳不可靠</strong>：AI 生成的时间戳可能错误，特别是跨时区或长会话场景</li>
+</ol>
+
+<p><strong>修复方案</strong>：</p>
+
+<table>
+<caption data-label="表 5">记录机制对比</caption>
+<thead>
+<tr><th>维度</th><th>用户原方案</th><th>修复方案</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>记录者</td>
+<td>AI</td>
+<td>系统</td>
+</tr>
+<tr>
+<td>触发时机</td>
+<td>会话结束</td>
+<td>每筆事件同步寫入 + 會話結束完整視圖</td>
+</tr>
+<tr>
+<td>完整性保证</td>
+<td>无（AI 可能省略）</td>
+<td>有（系统写原始字节）</td>
+</tr>
+<tr>
+<td>时间戳来源</td>
+<td>AI 生成</td>
+<td>系统时钟（UTC）</td>
+</tr>
+<tr>
+<td>崩溃容错</td>
+<td>崩溃即丢失</td>
+<td>未確認寫入不應視為成功；明確恢復可修復 torn tail，壞鏈與內部截斷 fail-closed</td>
+</tr>
+<tr>
+<td>AI 角色</td>
+<td>记录者（写）</td>
+<td>读者（读）+ 可选摘要生成</td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="sec4-2">4.2 缺陷二：中断后 AI 重建</h2>
+
+<p><strong>用户原方案</strong>：若会话中断，发起新会话时让 AI "生成未完成内容的 MD"。</p>
+
+<p><strong>问题分析</strong>：</p>
+
+<p>这本质上是在要求 AI 做<strong>有损重建</strong>。AI 没有访问原始记录的权限，只能基于自身的参数记忆（而参数记忆在会话间是不共享的）来"推测"之前发生了什么。这会导致：</p>
+
+<ul>
+<li><strong>内容丢失</strong>：具体的技术决策、参数选择、讨论细节被概括掉</li>
+<li><strong>细节扭曲</strong>：AI 可能记错某个配置值或文件名</li>
+<li><strong>幻觉注入</strong>：AI "合理化"地添加一些它认为"应该发生"的内容</li>
+</ul>
+
+<p><strong>修复方案</strong>：恢复流程改为"读取原始记录"而非"AI 重建"。具体见 3.1.2 节。</p>
+
+<h2 id="sec4-3">4.3 修复后的中断恢复流程</h2>
+
+<p>修复后的完整恢复流程如下：</p>
+
+<pre>
+[核心入口檢測到開放會話需要恢復]
+        |
+        v
+[讀取 Layer 0 並驗證 hash chain / metadata tip]
+        |
+        v
+[損壞則 fail-closed；可選 adapter 回報失敗且不宣稱成功]
+        |
+        v
+[從已驗證事件重生成完整 session.md 與 recovery view]
+        |
+        v
+[呼叫端讀取原始真相與派生視圖，繼續工作]
+</pre>
+
+<div class="success-box">
+<div class="success-box-title">关键修复效果</div>
+<p>修復後，中断恢复從「AI 模擬歷史」變為「系統恢復現場」。新會話讀到的是已驗證的原始事件與系統衍生視圖，不再依賴模型憑空重建；這降低了歷史幻覺風險，但不代表抽取、壓縮或語意理解永遠正確。</p>
+</div>
+
+<h1 id="sec5">五、时间段操作与派生知识失效链</h1>
+
+<h2 id="sec5-1">5.1 四阶段操作流程</h2>
+
+<p>当用户要求"删除 11 月 20 日至 11 月 24 日的记忆"时，系统执行以下四阶段流程：</p>
+
+<figure id="fig-3">
+<img src="time_range_flow.png" alt="时间段操作流程">
+<figcaption data-label="图 3">时间段删除与恢复的四阶段操作流程</figcaption>
+</figure>
+
+<h3>Phase 1：影響預覽與確認（確定性）</h3>
+<ol>
+<li>預設 dry run，從目前 ledger 與 pages 計算事件、頁面、session 與來源影響。</li>
+<li>workspace 時間範圍使用明確 <code>range_scope</code>，session 範圍保留 scoped 語義；只有 <code>apply: true</code> 才發佈 manifest。</li>
+<li>原始 ledger 與 content-addressed blob 不因 soft forget 被覆寫。</li>
+</ol>
+
+<h3>Phase 2：發佈 tombstone 與重建衍生視圖</h3>
+<ol>
+<li>在 adaptation lock 內重新計算影響並原子發佈 manifest，避免鎖定前後快照競態。</li>
+<li>依可見性過濾 events、pages、session Markdown、recovery、exports、documents、adaptation 與 core memory review。</li>
+<li>索引與快取可重建；manifest 發佈或重建失敗時回到先前狀態。</li>
+</ol>
+
+<h3>Phase 3：程式碼歷史是獨立操作</h3>
+<p>程式碼還原使用 shadow Git 的 as-of restore 或 range undo，直接讀取 blob 並產生 safety/post-restore snapshots；不會把記憶 soft forget 誤當成工作樹 revert，也不會碰真實 Git index。CLI 目前直接執行，沒有強制 dry-run 或互動確認；呼叫端應先檢查影響範圍並自行取得使用者確認。</p>
+
+<h3>Phase 4：恢復（forget 的逆操作）</h3>
+<ol>
+<li>以 manifest ID 將狀態改為 restored，原始事件重新可見。</li>
+<li>重建 pages、document index、adaptation core 與 recovery/Markdown 視圖。</li>
+<li>重新驗證 hash chain 與衍生快取；任何損壞都 fail-closed。</li>
+</ol>
+
+<h2 id="sec5-2">5.2 派生知識失效鏈問題</h2>
+
+<p>派生頁面、document chunks、evidence claims 與 core memory 都必須保留可見來源。當時間範圍被遗忘時，系統不能只隱藏原始事件而讓舊快取重新暴露內容。</p>
+
+<div class="warning-box">
+<div class="warning-box-title">場景示例</div>
+<p>多個事件支持「專案使用 Redis」；若其中一個來源事件被遗忘，頁面與 evidence 必須重新過濾。只靠 event ID 仍不足以處理鎖定後新建的 session，因此 workspace 範圍還會依時間隱藏；重建在 manifest 之後產生的頁面則依賴其已過濾的事件來源。</p>
+</div>
+
+<h2 id="sec5-3">5.3 溯源與 fail-closed 方案（已實作）</h2>
+<p>每個 page 帶有 <code>event_ids</code>、時間區間、session ID、hash/checksum 與建立時間；document index 由 ledger events 與 tombstones revision 重建；通用 core memory 的 sha256 必須與 review state 相符，否則隔離直至 restore 或明確 rewrite。</p>
+
+<pre>
+// Tombstone manifest 的實際必要語義（節錄）
+{
+  "schema": 1,
+  "id": "del_...",
+  "from": "system-accepted ISO timestamp",
+  "to": "system-accepted ISO timestamp",
+  "range_scope": "workspace | session",
+  "session_ids": ["impact snapshot sessions"],
+  "event_ids": ["impact snapshot events"],
+  "page_ids": ["impact snapshot pages"],
+  "status": "applied | restored",
+  "hard": false
+}
+</pre>
+
+<p>workspace scope 會依時間額外隱藏 impact snapshot 之後才建立的事件；legacy manifest 沒有 <code>range_scope</code> 時維持原 session_ids 語義。任何 manifest 解析、hash chain 或 provenance 驗證失敗都不會退回「顯示全部」。</p>
+
+<div class="insight-box">
+<div class="insight-box-title">設計權衡</div>
+<p>軟刪除保留原始 ledger 以利恢復與稽核，因此不是合規意義上的實體抹除。需要真正刪除時，仍須另行設計 compact/rewrite、備份與 blob 生命週期管理。</p>
+</div>
+
+<h1 id="sec6">六、与 商業基準 能力对标</h1>
+
+<table>
+<caption data-label="表 6">目前實作與商業基準的能力對照（付費 side-by-side：not_run）</caption>
+<thead>
+<tr><th>能力维度</th><th>商業基準</th><th>本方案</th><th>评估</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>自动记忆抽取</td>
+<td>文件摄取與背景再加工管線</td>
+<td>確定性 pages/key points + document ingest + consolidation</td>
+<td><strong>已實作</strong>，規則抽取不是 LLM 語意抽取</td>
+</tr>
+<tr>
+<td>事实演化 / 去重 / 失效</td>
+<td>內建語義級批量遺忘</td>
+<td>Evidence current/historical/superseded + 時間範圍 tombstone</td>
+<td><strong>已實作</strong>，規則衝突解析仍需實測</td>
+</tr>
+<tr>
+<td>检索质量</td>
+<td>生產級調優與營運規模</td>
+<td>BM25 + evidence/provenance + 可選 cosine rerank</td>
+<td><strong>待同條件驗證</strong>，不引用未實測的商業延遲數字</td>
+</tr>
+<tr>
+<td>dreaming（持續再加工）</td>
+<td>系統化背景管線</td>
+<td>依需 consolidation；無常駐 Dreaming Engine</td>
+<td><strong>實作差異</strong>，不得宣稱背景等價</td>
+</tr>
+<tr>
+<td>语义级遗忘</td>
+<td>语义匹配 + dryRun 预览</td>
+<td>时间过滤 + 级联分析 + 影响报告</td>
+<td><strong>設計差異</strong>，時間過濾與影響報告的效果待驗證</td>
+</tr>
+<tr>
+<td>多租户 / API / 延迟</td>
+<td>托管服务</td>
+<td>自建</td>
+<td><strong>範圍限制</strong>，多租戶與營運規模不在本地方案範圍</td>
+</tr>
+<tr>
+<td>可审计 / 可回滚</td>
+<td>黑盒（用户不可见内部）</td>
+<td>全链路事件溯源</td>
+<td><strong>設計差異</strong>，全鏈路溯源能力尚需同條件驗證</td>
+</tr>
+<tr>
+<td>代码变更关联</td>
+<td>无原生支持</td>
+<td>Git 集成，代码与记忆联动</td>
+<td><strong>本地整合能力</strong>，不構成優越性結論</td>
+</tr>
+<tr>
+<td>数据主权</td>
+<td>托管在第三方</td>
+<td>完全自托管</td>
+<td><strong>本地整合能力</strong>，不構成優越性結論</td>
+</tr>
+</tbody>
+</table>
+
+<div class="insight-box">
+<div class="insight-box-title">综合评估</div>
+<p>本文件把商業產品當作能力對標，而不是已擊敗的對象。對於<strong>個人項目或單產品場景</strong>，本地事件溯源、時間範圍遺忘與程式碼還原提供可審計的設計選項；對於<strong>對外服務或 SaaS 產品</strong>，仍需評估檢索調優、多租戶工程與維護成本。目前付費服務的同條件基準尚未執行，狀態為 <code>not_run</code>，因此不宣稱達到、接近或超越商業產品。</p>
+</div>
+
+<h1 id="sec7">七、实施路线图</h1>
+
+<p>目前核心能力已可建置與驗證；後續工作聚焦真正缺少的能力，而不是把未接入的參考專案寫成現有组件。</p>
+
+<table>
+<caption data-label="表 7">目前狀態與後續路線</caption>
+<thead>
+<tr><th>階段</th><th>目標</th><th>組件</th><th>狀態</th></tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Phase 1：地基</strong></td>
+<td>可驗證會話與程式碼歷史</td>
+<td>Hash-chained ledger、恢復、shadow Git、forget/restore</td>
+<td>已實作並有回歸測試</td>
+</tr>
+<tr>
+<td><strong>Phase 2：記憶化</strong></td>
+<td>決定性抽取、壓縮與問題觸發適配</td>
+<td>Pages/key points、hybrid memory、adaptation lifecycle</td>
+<td>已實作並有合成基準</td>
+</tr>
+<tr>
+<td><strong>Phase 3：整合與調優</strong></td>
+<td>提升真實語意品質與營運能力</td>
+<td>可選 Zep/Graphiti、Letta、多租戶、DLP 強化、compact/rewrite</td>
+<td>尚未實作，需個別設計與驗證</td>
+</tr>
+<tr>
+<td><strong>Phase 4：同條件比較</strong></td>
+<td>確認商業基準差距</td>
+<td>付費 side-by-side、代表性 corpus、成本與延遲評測</td>
+<td><code>not_run</code></td>
+</tr>
+</tbody>
+</table>
+
+<p><strong>目前已驗證里程碑</strong>：完整回歸、合成 exact/natural benchmark、10,001 文件 ingest/retrieval smoke、packed-install consumer smoke、Demo 與 doctor。這些不是付費服務勝負證明。</p>
+
+<h1 id="sec8">八、结论</h1>
+
+<p>本方案通过四层架构实现了以下核心目标：</p>
+
+<ol>
+<li><strong>修复了用户原方案的三个关键缺陷</strong>：将会话记录从 AI 生成改为系统保证；将中断恢复从 AI 重建改为系统加载；将时间段删除从简单过滤改为 tombstone 統一可見性與可恢復的影響報告。</li>
+<li><strong>對標商業產品的核心記憶能力</strong>：自動抽取、事實演化與時間範圍遺忘已有設計，但實際品質與延遲仍須依同條件基準驗證。</li>
+<li><strong>在可審計性和可回滾性上提供差異化設計</strong>：全鏈路事件溯源讓每一條記憶可追溯到原始會話與程式碼提交；這是設計特性，不是已驗證的商業優越性結論。</li>
+<li><strong>保持資料主權和可定制性</strong>：開源元件與自託管架構讓記憶策略和抽取規則可隨提示詞調整。</li>
+</ol>
+
+<div class="success-box">
+<div class="success-box-title">最终判定</div>
+<p><strong>自用／單產品場景</strong>：本方案提供可審計、可回滚、可自託管的記憶能力；合成基準結果與限制應以最新報告為準。</p>
+<p><strong>對外服務場景</strong>：需額外投入檢索調優和多租戶工程，是否自建或採購須依實際工作負載與同條件評測決定。</p>
+</div>
+
+<p>本架構的價值不在於「復刻商業基準」，而在建立可稽核的記憶工程邊界：以不可變事件日誌為地基，以 pages/evidence/provenance 為結構，以明確確認與 fail-closed 驗證為審查機制。記憶不再是不可檢查的黑盒，但抽取品質、規模與商業差距仍需誠實標示並持續實測。</p>
+
+</body>
+</html>

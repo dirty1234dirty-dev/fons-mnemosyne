@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.fons-mnemosyne/
+.opencode/
+opencode.json
+opencode.jsonc
+fons-mnemosyne-mcp.json
+.env
+.env.*
+*.log
+*.tmp
+.DS_Store

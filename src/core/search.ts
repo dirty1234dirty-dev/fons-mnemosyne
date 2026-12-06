@@ -1,0 +1,637 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import type {
+  ContextBundle,
+  Page,
+  SearchHit,
+  SessionMeta,
+  FonsConfig,
+  FonsEvent,
+} from "./types.js";
+import { coreFile, isEmptyAdaptationCore } from "./config.js";
+import { loadAllPages } from "./pages.js";
+import { listSessions, maybeGetVerifiedSessionReadOnly } from "./sessions.js";
+import { assertRecordingEnabled } from "./ledger.js";
+import { readVisibleAdaptationCore } from "./adaptation.js";
+import {
+  coreMemoryReviewFile,
+  filterEvents,
+  isPageVisible,
+  markCoreMemoryInvalidated,
+  markCoreMemoryValidated,
+  readVisibleCoreMemory,
+  withAdaptationLock,
+} from "./visibility.js";
+import { isBlobRef, resolveBlob } from "./blob.js";
+import {
+  atomicWrite,
+  estimateTokens,
+  formatLocal,
+  isWithin,
+  readFileSnapshot,
+  readTextFile,
+  restoreFileSnapshot,
+  truncate,
+  unique,
+} from "./util.js";
+import { keywordTokens } from "./insights.js";
+
+export interface SearchOptions {
+  limit?: number;
+  from?: string;
+  to?: string;
+  sessionId?: string;
+  type?: "page" | "event" | "all";
+  ensurePages?: boolean;
+}
+
+interface Doc {
+  id: string;
+  text: string;
+  rankText?: string;
+  title: string;
+  summary: string;
+  files: string[];
+  ts: string;
+  importance: number;
+  page?: Page;
+  event?: FonsEvent;
+  session_id: string;
+}
+
+export function searchPages(
+  config: FonsConfig,
+  query: string,
+  options: { limit?: number; fromMs?: number; toMs?: number; sessionId?: string; ensure?: boolean } = {},
+): SearchHit[] {
+  const limit = options.limit ?? 8;
+  const pages = loadAllPages(config, { ensure: options.ensure ?? true, sessionId: options.sessionId }).filter(
+    (page) => {
+      if (!isPageVisible(config, page)) return false;
+      if (options.fromMs !== undefined && Date.parse(page.end_ts) < options.fromMs) return false;
+      if (options.toMs !== undefined && Date.parse(page.end_ts) > options.toMs) return false;
+      return true;
+    },
+  );
+  const docs: Doc[] = pages.map((page) => ({
+    id: page.id,
+    text: `${page.title}\n${page.summary}\n${page.text}\n${page.key_points.map((p) => p.text).join("\n")}`,
+    title: page.title,
+    summary: page.summary,
+    files: page.files,
+    ts: page.start_ts,
+    importance: page.importance,
+    page,
+    session_id: page.session_id,
+  }));
+  const ranked = rankDocs(docs, query).slice(0, limit);
+  return ranked.map(({ doc, score }) => ({
+    kind: "page",
+    id: doc.id,
+    session_id: doc.session_id,
+    title: doc.title,
+    snippet: snippet(doc.text, query),
+    score: Number(score.toFixed(4)),
+    ts: doc.ts,
+    event_ids: doc.page?.event_ids,
+    page: doc.page,
+  }));
+}
+
+export function searchEvents(
+  config: FonsConfig,
+  query: string,
+  options: { limit?: number; fromMs?: number; toMs?: number; sessionId?: string; snippetChars?: number } = {},
+): SearchHit[] {
+  const limit = options.limit ?? 8;
+  const sessions = options.sessionId
+    ? listSessions(config).filter((s) => s.id === options.sessionId)
+    : listSessions(config);
+  const docs: Doc[] = [];
+  for (const meta of sessions) {
+    const ledger = maybeGetVerifiedSessionReadOnly(config, meta.id, { checkMeta: false });
+    if (!ledger) continue;
+    const events = filterEvents(config, ledger.events);
+    for (const event of events) {
+      if (options.fromMs !== undefined && Date.parse(event.ts_utc) < options.fromMs) continue;
+      if (options.toMs !== undefined && Date.parse(event.ts_utc) > options.toMs) continue;
+      const text = eventSearchText(config, event);
+      if (!text) continue;
+      docs.push({
+        id: event.event_id,
+        text,
+        rankText: event.dedupe_key ? `${event.dedupe_key}\n${text}` : text,
+        title: `${event.type} · ${formatLocal(event.ts_utc)}`,
+        summary: truncate(text, 300),
+        files: [],
+        ts: event.ts_utc,
+        importance: 0.4,
+        event,
+        session_id: event.session_id,
+      });
+    }
+  }
+  const ranked = rankDocs(docs, query).slice(0, limit);
+  return ranked.map(({ doc, score }) => ({
+    kind: "event",
+    id: doc.id,
+    session_id: doc.session_id,
+    title: doc.title,
+    snippet: snippet(doc.text, query, options.snippetChars),
+    score: Number(score.toFixed(4)),
+    ts: doc.ts,
+    event_ids: doc.event ? [doc.event.event_id] : undefined,
+  }));
+}
+
+export function search(
+  config: FonsConfig,
+  query: string,
+  options: SearchOptions = {},
+): SearchHit[] {
+  const type = options.type ?? "all";
+  const fromMs = options.from ? Date.parse(options.from) : undefined;
+  const toMs = options.to ? Date.parse(options.to) : undefined;
+  const limit = options.limit ?? 8;
+  const hits: SearchHit[] = [];
+  if (type === "page" || type === "all") {
+    hits.push(...searchPages(config, query, {
+      limit,
+      fromMs,
+      toMs,
+      sessionId: options.sessionId,
+      ensure: options.ensurePages ?? true,
+    }));
+  }
+  if (type === "event" || type === "all") {
+    hits.push(
+      ...searchEvents(config, query, {
+        limit: Math.max(2, Math.floor(limit / 2)),
+        fromMs,
+        toMs,
+        sessionId: options.sessionId,
+      }),
+    );
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+export function buildContext(
+  config: FonsConfig,
+  query = "",
+  options: { budget?: number; sessionId?: string; from?: string; to?: string; ensurePages?: boolean } = {},
+): ContextBundle {
+  const budget = options.budget ?? 3000;
+  const fromMs = options.from ? Date.parse(options.from) : undefined;
+  const toMs = options.to ? Date.parse(options.to) : undefined;
+  const coreBudget = Math.floor(budget * 0.25);
+  const pageBudget = Math.floor(budget * 0.5);
+  const recentBudget = Math.max(200, budget - coreBudget - pageBudget);
+
+  const core = getCoreMemory(config);
+  const adaptation = core["adaptation.md"];
+  if (adaptation !== undefined && isEmptyAdaptationCore(adaptation)) delete core["adaptation.md"];
+  const coreFiles = Object.keys(core).sort();
+  const coreSections: string[] = [];
+  let usedCore = 0;
+  for (const file of coreFiles) {
+    const content = core[file].trim();
+    if (!content) continue;
+    const allowed = coreBudget - usedCore;
+    if (allowed <= 50) break;
+    const clipped = truncate(content, allowed * 4);
+    coreSections.push(`### ${file}\n\n${clipped}`);
+    usedCore += estimateTokens(clipped);
+  }
+
+  const pageHits =
+    query.trim().length > 0
+      ? searchPages(config, query, {
+          limit: 10,
+          fromMs,
+          toMs,
+          sessionId: options.sessionId,
+          ensure: options.ensurePages ?? true,
+        })
+      : recentPages(config, 10, fromMs, toMs, options.sessionId, options.ensurePages ?? true);
+  const pageSections: string[] = [];
+  let usedPages = 0;
+  for (const hit of pageHits) {
+    const page = hit.page;
+    if (!page) continue;
+    const block = renderPageBlock(page);
+    const tokens = estimateTokens(block);
+    if (usedPages + tokens > pageBudget && pageSections.length) continue;
+    pageSections.push(block);
+    usedPages += tokens;
+    if (usedPages >= pageBudget) break;
+  }
+
+  const recent = recentEvents(config, options.sessionId, 10, fromMs, toMs);
+  const recentSections: string[] = [];
+  let usedRecent = 0;
+  for (const event of recent) {
+    const block = renderEventBlock(config, event);
+    const tokens = estimateTokens(block);
+    if (usedRecent + tokens > recentBudget && recentSections.length) continue;
+    recentSections.push(block);
+    usedRecent += tokens;
+    if (usedRecent >= recentBudget) break;
+  }
+
+  const openLoops = unique(pageHits.flatMap((h) => h.page?.open_loops ?? [])).slice(0, 8);
+  const decisions = unique(pageHits.flatMap((h) => h.page?.decisions ?? [])).slice(0, 8);
+
+  const lines: string[] = [];
+  lines.push("# Fons-Mnemosyne's context");
+  lines.push("");
+  lines.push(`- Generated: \`${new Date().toISOString()}\``);
+  lines.push(`- Workspace: \`${config.workspaceRoot}\``);
+  lines.push(`- Query: ${query ? `\`${query}\`` : "_recent work_"}`);
+  lines.push(`- Budget: ${budget} tokens (estimated)`);
+  lines.push("");
+  lines.push("## Core memory");
+  lines.push("");
+  if (coreSections.length) lines.push(coreSections.join("\n\n"));
+  else lines.push("_No core memory files._");
+  lines.push("");
+  lines.push("## Relevant pages");
+  lines.push("");
+  if (pageSections.length) lines.push(pageSections.join("\n\n"));
+  else lines.push("_No matching pages._");
+  lines.push("");
+  lines.push("## Open loops");
+  lines.push("");
+  if (openLoops.length) lines.push(openLoops.map((x) => `- ${x}`).join("\n"));
+  else lines.push("_None._");
+  lines.push("");
+  lines.push("## Decisions");
+  lines.push("");
+  if (decisions.length) lines.push(decisions.map((x) => `- ${x}`).join("\n"));
+  else lines.push("_None._");
+  lines.push("");
+  lines.push("## Recent transcript");
+  lines.push("");
+  if (recentSections.length) lines.push(recentSections.join("\n\n"));
+  else lines.push("_No recent events._");
+  lines.push("");
+  lines.push("> Every page above carries source event IDs. Use `fons_mnemosyne_search` or `fons-mnemosyne search` to expand a page before relying on a detail.");
+
+  const markdown = lines.join("\n");
+  return {
+    markdown,
+    tokens: estimateTokens(markdown),
+    page_ids: pageHits.map((h) => h.id),
+    event_ids: recent.map((e) => e.event_id),
+    core_files: coreFiles,
+  };
+}
+
+export function getCoreMemory(config: FonsConfig): Record<string, string> {
+  const core = readVisibleCoreMemory(config);
+  const adaptation = readVisibleAdaptationCore(config);
+  if (adaptation === undefined) delete core["adaptation.md"];
+  else core["adaptation.md"] = adaptation;
+  return core;
+}
+
+function assertGenericCoreFile(config: FonsConfig, file: string): void {
+  assertRecordingEnabled(config);
+  if (path.basename(coreFile(config, file)).toLowerCase() === "adaptation.md") {
+    throw new Error("adaptation.md is managed by the problem-triggered adaptation lifecycle");
+  }
+}
+
+function discardFailedFile(file: string): void {
+  try {
+    fs.rmSync(file, { force: true });
+    return;
+  } catch (removeError) {
+    try {
+      const quarantine = path.join(
+        path.dirname(file),
+        `.${path.basename(file)}.${crypto.randomUUID()}.failed`,
+      );
+      fs.renameSync(file, quarantine);
+    } catch (quarantineError) {
+      throw new AggregateError(
+        [removeError, quarantineError],
+        `Failed to remove or quarantine ${file}`,
+      );
+    }
+  }
+}
+
+function publishCoreFile(
+  config: FonsConfig,
+  file: string,
+  stored: string,
+  validated: boolean,
+): string {
+  assertRecordingEnabled(config);
+  const target = coreFile(config, file);
+  const reviewPath = coreMemoryReviewFile(config);
+  const previousTarget = readFileSnapshot(target);
+  const previousReview = readFileSnapshot(reviewPath);
+  try {
+    atomicWrite(target, stored);
+    if (validated) markCoreMemoryValidated(config, path.basename(target), stored);
+    else markCoreMemoryInvalidated(config, path.basename(target));
+    return target;
+  } catch (error) {
+    const rollbackErrors: unknown[] = [];
+    try {
+      restoreFileSnapshot(target, previousTarget);
+    } catch (targetError) {
+      try {
+        discardFailedFile(target);
+      } catch (discardError) {
+        rollbackErrors.push(targetError, discardError);
+      }
+    }
+    try {
+      restoreFileSnapshot(reviewPath, previousReview);
+    } catch (reviewError) {
+      try {
+        discardFailedFile(reviewPath);
+      } catch (discardError) {
+        rollbackErrors.push(reviewError, discardError);
+      }
+    }
+    if (rollbackErrors.length) {
+      throw new AggregateError(
+        [error, ...rollbackErrors],
+        "Core memory write failed and rollback was incomplete; uncommitted content may remain",
+      );
+    }
+    throw error;
+  }
+}
+
+function writeCoreFile(config: FonsConfig, file: string, content: string): string {
+  const stored = content.endsWith("\n") ? content : content + "\n";
+  return publishCoreFile(config, file, stored, true);
+}
+
+export function setCoreMemory(config: FonsConfig, file: string, content: string): string {
+  assertGenericCoreFile(config, file);
+  return withAdaptationLock(config, () => writeCoreFile(config, file, content));
+}
+
+export function appendCoreMemory(config: FonsConfig, file: string, content: string): string {
+  assertGenericCoreFile(config, file);
+  return withAdaptationLock(config, () => {
+    const target = coreFile(config, file);
+    const current = readTextFile(target, "");
+    const next = `${current.trim()}\n\n${content.trim()}\n`;
+    return publishCoreFile(config, file, next, false);
+  });
+}
+
+function recentPages(
+  config: FonsConfig,
+  limit: number,
+  fromMs?: number,
+  toMs?: number,
+  sessionId?: string,
+  ensure = true,
+): SearchHit[] {
+  const pages = loadAllPages(config, { ensure, sessionId })
+    .filter((page) => isPageVisible(config, page))
+    .filter((page) => {
+      if (fromMs !== undefined && Date.parse(page.end_ts) < fromMs) return false;
+      if (toMs !== undefined && Date.parse(page.end_ts) > toMs) return false;
+      return true;
+    })
+    .slice(0, limit);
+  return pages.map((page) => ({
+    kind: "page",
+    id: page.id,
+    session_id: page.session_id,
+    title: page.title,
+    snippet: page.summary,
+    score: page.importance,
+    ts: page.start_ts,
+    event_ids: page.event_ids,
+    page,
+  }));
+}
+
+function recentEvents(
+  config: FonsConfig,
+  sessionId: string | undefined,
+  limit: number,
+  fromMs?: number,
+  toMs?: number,
+): FonsEvent[] {
+  const sessions = sessionId
+    ? listSessions(config).filter((s) => s.id === sessionId)
+    : listSessions(config);
+  const target = sessions[0];
+  if (!target) return [];
+  const ledger = maybeGetVerifiedSessionReadOnly(config, target.id, { checkMeta: false });
+  if (!ledger) return [];
+  return filterEvents(config, ledger.events)
+    .filter((e) => {
+      if (e.type === "heartbeat") return false;
+      if (fromMs !== undefined && Date.parse(e.ts_utc) < fromMs) return false;
+      if (toMs !== undefined && Date.parse(e.ts_utc) > toMs) return false;
+      return true;
+    })
+    .slice(-limit);
+}
+
+function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
+  const qTokens = unique(keywordTokens(query)).filter((t) => t.length > 0);
+  if (!qTokens.length) {
+    return docs
+      .slice()
+      .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
+      .map((doc) => ({ doc, score: doc.importance + recencyBoost(doc.ts) }));
+  }
+  const tokenized = docs.map((doc) => ({
+    doc,
+    tokens: keywordTokens(doc.rankText ?? doc.text),
+  }));
+  const df = new Map<string, number>();
+  for (const { tokens } of tokenized) {
+    for (const t of new Set(tokens)) df.set(t, (df.get(t) ?? 0) + 1);
+  }
+  const avgdl =
+    tokenized.reduce((sum, d) => sum + d.tokens.length, 0) / Math.max(1, tokenized.length);
+  const k1 = 1.5;
+  const b = 0.75;
+  const N = docs.length;
+  const queryLower = query.toLowerCase();
+
+  const results = tokenized.map(({ doc, tokens }) => {
+    const tf = new Map<string, number>();
+    for (const t of tokens) tf.set(t, (tf.get(t) ?? 0) + 1);
+    let score = 0;
+    for (const q of qTokens) {
+      const freq = tf.get(q) ?? 0;
+      if (!freq) continue;
+      const n = df.get(q) ?? 0;
+      const idf = Math.log(1 + (N - n + 0.5) / (n + 0.5));
+      const dl = tokens.length || 1;
+      score += idf * ((freq * (k1 + 1)) / (freq + k1 * (1 - b + b * (dl / Math.max(1, avgdl)))));
+    }
+    const titleLower = doc.title.toLowerCase();
+    const summaryLower = doc.summary.toLowerCase();
+    for (const q of qTokens) {
+      if (titleLower.includes(q)) score += 1.2;
+      if (summaryLower.includes(q)) score += 0.4;
+      if (doc.files.some((f) => f.toLowerCase().includes(q))) score += 0.8;
+    }
+    if (
+      queryLower.length >= 4 &&
+      (doc.rankText ?? doc.text).toLowerCase().includes(queryLower)
+    ) {
+      score += 2;
+    }
+    if (score <= 0) return null;
+    score += recencyBoost(doc.ts) + doc.importance * 0.5;
+    return { doc, score };
+  });
+  return results
+    .filter((result): result is { doc: Doc; score: number } => result !== null)
+    .sort((a, b) => b.score - a.score);
+}
+
+function recencyBoost(ts: string): number {
+  const ageDays = Math.max(0, (Date.now() - Date.parse(ts)) / 86_400_000);
+  return 0.2 * Math.exp(-ageDays / 14);
+}
+
+function snippet(text: string, query: string, maxChars = 320): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const tokens = unique(keywordTokens(query)).filter((t) => t.length >= 2);
+  let index = -1;
+  for (const token of tokens) {
+    const found = clean.toLowerCase().indexOf(token.toLowerCase());
+    if (found >= 0 && (index === -1 || found < index)) index = found;
+  }
+  if (index < 0) return truncate(clean, maxChars);
+  const start = Math.max(0, index - 100);
+  const end = Math.min(clean.length, index + Math.max(120, maxChars - 100));
+  return `${start > 0 ? "…" : ""}${clean.slice(start, end)}${end < clean.length ? "…" : ""}`;
+}
+
+function renderPageBlock(page: Page): string {
+  const points = page.key_points.slice(0, 10);
+  const lines: string[] = [];
+  lines.push(`### ${page.title}`);
+  lines.push("");
+  lines.push(
+    `- Page: \`${page.id}\` · Session: \`${page.session_id}\` · ${page.start_ts} → ${page.end_ts} · importance ${page.importance}`,
+  );
+  lines.push(`- Summary: ${page.summary}`);
+  if (points.length) {
+    lines.push("- Key points:");
+    for (const point of points) {
+      lines.push(`  - [${point.kind}] ${point.text} (source: ${point.event_ids.join(", ")})`);
+    }
+  }
+  if (page.files.length) lines.push(`- Files: ${page.files.slice(0, 12).join(", ")}`);
+  if (page.open_loops.length) {
+    lines.push(`- Open loops: ${page.open_loops.slice(0, 6).join("; ")}`);
+  }
+  lines.push(`- Source events: ${page.event_ids.slice(0, 12).join(", ")}${page.event_ids.length > 12 ? " …" : ""}`);
+  return lines.join("\n");
+}
+
+function renderEventBlock(config: FonsConfig, event: FonsEvent): string {
+  const p = eventPayload(config, event);
+  const time = event.ts_utc;
+  if (event.type === "user.message" || event.type === "assistant.message") {
+    return `### ${time} · ${event.type === "user.message" ? "User" : "Assistant"}\n\n${truncate(
+      textValue(config, p.text),
+      1200,
+    )}\n\n<!-- ${event.event_id} -->`;
+  }
+  if (event.type === "file.edit" || event.type === "file.changed") {
+    return `### ${time} · ${event.type === "file.edit" ? "File edit" : "File changed"}\n\n\`${textValue(
+      config,
+      p.path,
+    )}\`\n\n<!-- ${event.event_id} -->`;
+  }
+  if (event.type === "code.snapshot") {
+    const files = Array.isArray(p.files) ? p.files.map(String) : [];
+    return `### ${time} · Code snapshot\n\n\`${textValue(
+      config,
+      p.commit,
+    )}\`\n\n${files.map((f) => `- \`${f}\``).join("\n")}\n\n<!-- ${event.event_id} -->`;
+  }
+  if (event.type === "tool.call") {
+    return `### ${time} · Tool call\n\n\`${textValue(config, p.tool)}\`\n\n<!-- ${event.event_id} -->`;
+  }
+  if (event.type === "checkpoint") {
+    return `### ${time} · Checkpoint\n\n${truncate(textValue(config, p.note), 800)}\n\n<!-- ${event.event_id} -->`;
+  }
+  return "";
+}
+
+function eventSearchText(config: FonsConfig, event: FonsEvent): string {
+  const p = eventPayload(config, event);
+  const parts: string[] = [event.type];
+  for (const key of [
+    "text",
+    "title",
+    "note",
+    "message",
+    "error",
+    "path",
+    "tool",
+    "output",
+    "diff",
+    "content",
+    "summary",
+    "commit",
+    "files",
+    "snapshot_id",
+  ]) {
+    const value = p[key];
+    if (value === undefined) continue;
+    parts.push(truncate(textValue(config, value), 4_000));
+  }
+  if (p.input !== undefined) parts.push(truncate(textValue(config, p.input), 2_000));
+  return parts.join("\n").trim();
+}
+
+function eventPayload(config: FonsConfig, event: FonsEvent): Record<string, unknown> {
+  const payload = event.payload;
+  if (isBlobRef(payload)) {
+    const text = resolveBlob(config, payload);
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+    } catch {
+      return { text };
+    }
+    return { text };
+  }
+  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    return payload as Record<string, unknown>;
+  }
+  return { text: payload };
+}
+
+function textValue(config: FonsConfig, value: unknown): string {
+  if (value === undefined || value === null) return "";
+  if (isBlobRef(value)) return resolveBlob(config, value);
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+export function searchStats(config: FonsConfig): Record<string, unknown> {
+  const pages = loadAllPages(config, { ensure: true }).filter((p) => isPageVisible(config, p));
+  return {
+    pages: pages.length,
+    sessions: unique(pages.map((p) => p.session_id)).length,
+  };
+}

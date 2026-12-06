@@ -1,0 +1,467 @@
+{
+  "schema": 1,
+  "benchmark": "CodeLedgerBench-v1",
+  "fixture_sha256": "fddb914774de0e85c700889f6146329465f9c9b888132e7e8c6b696bce2c83b1",
+  "semantic_sha256": "8702ed1393d284d11653f38cd7d269a1271da0d3df8c16a23a432e55e298bf23",
+  "seed": "0xC0DE1ED1",
+  "generated_at": "2026-11-29T20:45:49.494Z",
+  "code": {
+    "package_version": "0.2.0",
+    "dist_core_sha256": "97ae52e62f73f38a61b90e3bc34bfb60b44d4d061b3da520036e777cf7f6c12d",
+    "git_commit": null
+  },
+  "per_query_file": "latest.queries.jsonl",
+  "per_query_sha256": "0ce89f35eddfd80ea48308ba512389e94a4e1e9e8a9143cbd3c661cd2f8c18a8",
+  "event_map_file": "latest.events.jsonl",
+  "event_map_sha256": "c8e8b3b381c17202f0b1d6577d375f2cd9211575f5943ba0db514b2582831ea7",
+  "query_records": 160,
+  "event_map_records": 96,
+  "node": "v24.22.1",
+  "budget": 1200,
+  "retrieval_limit": 20,
+  "repositories": 4,
+  "sessions": 12,
+  "fixture_events": 84,
+  "runtime_ledger_events": 96,
+  "queries": 32,
+  "evaluation": {
+    "total_queries": 32,
+    "answerable_queries": 22,
+    "selector_assisted_queries": 28,
+    "selector_assisted_answerable_queries": 22,
+    "natural_language_queries": 4,
+    "session_reference_queries": 22,
+    "event_role_reference_queries": 22
+  },
+  "modes": {
+    "bm25-events": {
+      "tau_per_1000_tokens": 0.03492421960274953,
+      "utility": 0.8115340909090909,
+      "tokens": 23237,
+      "supported_accuracy_proxy": 1,
+      "recall_at_20": 1,
+      "evidence_precision_at_20": 0.4102272727272727,
+      "contradiction_exposure": 0,
+      "abstention_accuracy": 1,
+      "latency_p50_ms": 10.553599999999278,
+      "latency_p95_ms": 12.093899999999849,
+      "rebuild_fidelity": 1,
+      "hash_chains_ok": true,
+      "forget_leakage": 0
+    },
+    "page-context": {
+      "tau_per_1000_tokens": 0.024055102587314695,
+      "utility": 0.6922577422577423,
+      "tokens": 28778,
+      "supported_accuracy_proxy": 0.6363636363636364,
+      "recall_at_20": 0.9090909090909091,
+      "evidence_precision_at_20": 0.5847485847485848,
+      "contradiction_exposure": 0,
+      "abstention_accuracy": 1,
+      "latency_p50_ms": 31.01549999999952,
+      "latency_p95_ms": 33.86480000000029,
+      "rebuild_fidelity": 1,
+      "hash_chains_ok": true,
+      "forget_leakage": 0
+    },
+    "evidence": {
+      "tau_per_1000_tokens": 0.1413427561837456,
+      "utility": 1,
+      "tokens": 7075,
+      "supported_accuracy_proxy": 1,
+      "recall_at_20": 1,
+      "evidence_precision_at_20": 1,
+      "contradiction_exposure": 1,
+      "abstention_accuracy": 1,
+      "latency_p50_ms": 5.79529999999977,
+      "latency_p95_ms": 7.296500000000378,
+      "rebuild_fidelity": 1,
+      "hash_chains_ok": true,
+      "forget_leakage": 0
+    },
+    "evidence-no-expansion": {
+      "tau_per_1000_tokens": 0.16736401673640167,
+      "utility": 1,
+      "tokens": 5975,
+      "supported_accuracy_proxy": 1,
+      "recall_at_20": 1,
+      "evidence_precision_at_20": 1,
+      "contradiction_exposure": 1,
+      "abstention_accuracy": 1,
+      "latency_p50_ms": 4.888299999999617,
+      "latency_p95_ms": 6.8463999999994485,
+      "rebuild_fidelity": 1,
+      "hash_chains_ok": true,
+      "forget_leakage": 0
+    },
+    "evidence-no-conflicts": {
+      "tau_per_1000_tokens": 0.21211407023332549,
+      "utility": 0.9,
+      "tokens": 4243,
+      "supported_accuracy_proxy": 1,
+      "recall_at_20": 1,
+      "evidence_precision_at_20": 1,
+      "contradiction_exposure": 0,
+      "abstention_accuracy": 1,
+      "latency_p50_ms": 4.462199999999939,
+      "latency_p95_ms": 5.088999999999942,
+      "rebuild_fidelity": 1,
+      "hash_chains_ok": true,
+      "forget_leakage": 0
+    }
+  },
+  "strongest_baseline": "bm25-events",
+  "comparison": {
+    "tau_ratio": 4.047127116696342,
+    "supported_accuracy_delta": 0,
+    "paired_bootstrap_95ci": {
+      "metric": "supported_correct_per_1000_tokens_delta",
+      "lower_95": 1.2843835935504229,
+      "upper_95": 3.4248358777530417,
+      "iterations": 1000
+    },
+    "category_drop": {
+      "worst_drop": 0,
+      "by_category": {
+        "recall": 0,
+        "temporal": 0,
+        "contradiction": 0,
+        "abstention": 0
+      }
+    }
+  },
+  "rebuild": [
+    {
+      "repository_id": "r0",
+      "artifacts": 6,
+      "matches": 6,
+      "fidelity": 1,
+      "hash_chains_ok": true
+    },
+    {
+      "repository_id": "r1",
+      "artifacts": 6,
+      "matches": 6,
+      "fidelity": 1,
+      "hash_chains_ok": true
+    },
+    {
+      "repository_id": "r2",
+      "artifacts": 6,
+      "matches": 6,
+      "fidelity": 1,
+      "hash_chains_ok": true
+    },
+    {
+      "repository_id": "r3",
+      "artifacts": 6,
+      "matches": 6,
+      "fidelity": 1,
+      "hash_chains_ok": true
+    }
+  ],
+  "forget": [
+    {
+      "repository_id": "r0",
+      "mode": "bm25-events",
+      "query_id": "q027",
+      "leaked": false
+    },
+    {
+      "repository_id": "r0",
+      "mode": "page-context",
+      "query_id": "q027",
+      "leaked": false
+    },
+    {
+      "repository_id": "r0",
+      "mode": "evidence",
+      "query_id": "q027",
+      "leaked": false
+    },
+    {
+      "repository_id": "r0",
+      "mode": "evidence-no-expansion",
+      "query_id": "q027",
+      "leaked": false
+    },
+    {
+      "repository_id": "r0",
+      "mode": "evidence-no-conflicts",
+      "query_id": "q027",
+      "leaked": false
+    },
+    {
+      "repository_id": "r1",
+      "mode": "bm25-events",
+      "query_id": "q028",
+      "leaked": false
+    },
+    {
+      "repository_id": "r1",
+      "mode": "page-context",
+      "query_id": "q028",
+      "leaked": false
+    },
+    {
+      "repository_id": "r1",
+      "mode": "evidence",
+      "query_id": "q028",
+      "leaked": false
+    },
+    {
+      "repository_id": "r1",
+      "mode": "evidence-no-expansion",
+      "query_id": "q028",
+      "leaked": false
+    },
+    {
+      "repository_id": "r1",
+      "mode": "evidence-no-conflicts",
+      "query_id": "q028",
+      "leaked": false
+    },
+    {
+      "repository_id": "r2",
+      "mode": "bm25-events",
+      "query_id": "q029",
+      "leaked": false
+    },
+    {
+      "repository_id": "r2",
+      "mode": "page-context",
+      "query_id": "q029",
+      "leaked": false
+    },
+    {
+      "repository_id": "r2",
+      "mode": "evidence",
+      "query_id": "q029",
+      "leaked": false
+    },
+    {
+      "repository_id": "r2",
+      "mode": "evidence-no-expansion",
+      "query_id": "q029",
+      "leaked": false
+    },
+    {
+      "repository_id": "r2",
+      "mode": "evidence-no-conflicts",
+      "query_id": "q029",
+      "leaked": false
+    }
+  ],
+  "restore": [
+    {
+      "repository_id": "r0",
+      "query_id": "q027",
+      "restored": true
+    },
+    {
+      "repository_id": "r1",
+      "query_id": "q028",
+      "restored": true
+    },
+    {
+      "repository_id": "r2",
+      "query_id": "q029",
+      "restored": true
+    }
+  ],
+  "hybrid": [
+    {
+      "repository_id": "r0",
+      "queries_checked": 9,
+      "queries_with_provenance": 9,
+      "graph_nodes_checked": 11,
+      "graph_edges_checked": 2,
+      "fallback_checked": true,
+      "fallback_warning": true,
+      "failures": [],
+      "consolidation": {
+        "deterministic": true,
+        "pages_scanned": 3,
+        "ledger_unchanged": true,
+        "citations_in_ledger": true,
+        "markdown_header": true,
+        "writes_ledger": false,
+        "rebuildable": true,
+        "source_of_truth": "ledger"
+      },
+      "ok": true
+    },
+    {
+      "repository_id": "r1",
+      "queries_checked": 7,
+      "queries_with_provenance": 7,
+      "graph_nodes_checked": 9,
+      "graph_edges_checked": 1,
+      "fallback_checked": true,
+      "fallback_warning": true,
+      "failures": [],
+      "consolidation": {
+        "deterministic": true,
+        "pages_scanned": 3,
+        "ledger_unchanged": true,
+        "citations_in_ledger": true,
+        "markdown_header": true,
+        "writes_ledger": false,
+        "rebuildable": true,
+        "source_of_truth": "ledger"
+      },
+      "ok": true
+    },
+    {
+      "repository_id": "r2",
+      "queries_checked": 7,
+      "queries_with_provenance": 7,
+      "graph_nodes_checked": 8,
+      "graph_edges_checked": 0,
+      "fallback_checked": true,
+      "fallback_warning": true,
+      "failures": [],
+      "consolidation": {
+        "deterministic": true,
+        "pages_scanned": 3,
+        "ledger_unchanged": true,
+        "citations_in_ledger": true,
+        "markdown_header": true,
+        "writes_ledger": false,
+        "rebuildable": true,
+        "source_of_truth": "ledger"
+      },
+      "ok": true
+    },
+    {
+      "repository_id": "r3",
+      "queries_checked": 6,
+      "queries_with_provenance": 6,
+      "graph_nodes_checked": 8,
+      "graph_edges_checked": 2,
+      "fallback_checked": true,
+      "fallback_warning": true,
+      "failures": [],
+      "consolidation": {
+        "deterministic": true,
+        "pages_scanned": 3,
+        "ledger_unchanged": true,
+        "citations_in_ledger": true,
+        "markdown_header": true,
+        "writes_ledger": false,
+        "rebuildable": true,
+        "source_of_truth": "ledger"
+      },
+      "ok": true
+    }
+  ],
+  "hybrid_forget": [
+    {
+      "repository_id": "r0",
+      "query_id": "q027",
+      "leaked": false
+    },
+    {
+      "repository_id": "r1",
+      "query_id": "q028",
+      "leaked": false
+    },
+    {
+      "repository_id": "r2",
+      "query_id": "q029",
+      "leaked": false
+    }
+  ],
+  "consolidation": [
+    {
+      "repository_id": "r0",
+      "deterministic": true,
+      "pages_scanned": 3,
+      "ledger_unchanged": true,
+      "citations_in_ledger": true,
+      "markdown_header": true,
+      "writes_ledger": false,
+      "rebuildable": true,
+      "source_of_truth": "ledger"
+    },
+    {
+      "repository_id": "r1",
+      "deterministic": true,
+      "pages_scanned": 3,
+      "ledger_unchanged": true,
+      "citations_in_ledger": true,
+      "markdown_header": true,
+      "writes_ledger": false,
+      "rebuildable": true,
+      "source_of_truth": "ledger"
+    },
+    {
+      "repository_id": "r2",
+      "deterministic": true,
+      "pages_scanned": 3,
+      "ledger_unchanged": true,
+      "citations_in_ledger": true,
+      "markdown_header": true,
+      "writes_ledger": false,
+      "rebuildable": true,
+      "source_of_truth": "ledger"
+    },
+    {
+      "repository_id": "r3",
+      "deterministic": true,
+      "pages_scanned": 3,
+      "ledger_unchanged": true,
+      "citations_in_ledger": true,
+      "markdown_header": true,
+      "writes_ledger": false,
+      "rebuildable": true,
+      "source_of_truth": "ledger"
+    }
+  ],
+  "paid_commercial_baseline": {
+    "status": "not_run",
+    "reason": "No licensed paid API run or representative side-by-side corpus was available."
+  },
+  "thresholds": {
+    "recall_at_20": 0.9,
+    "evidence_precision_at_20": 0.85,
+    "contradiction_exposure": 0.8,
+    "forget_leakage": 0,
+    "rebuild_fidelity": 1,
+    "tau_ratio": 1.2,
+    "supported_accuracy_delta": -0.05,
+    "max_category_drop": 0.05
+  },
+  "checks": {
+    "recall": true,
+    "evidence_precision": true,
+    "contradiction_exposure": true,
+    "forget_leakage": true,
+    "rebuild_fidelity": true,
+    "tau_ratio": true,
+    "supported_accuracy_non_inferiority": true,
+    "max_category_drop": true,
+    "hybrid_memory": true,
+    "consolidation": true
+  },
+  "diagnostics": {
+    "bootstrap_lower_positive": true,
+    "supported_accuracy_delta_positive": false
+  },
+  "accepted": true,
+  "limitations": [
+    "Synthetic coding histories are not representative of paid commercial production traffic.",
+    "Answer accuracy is a deterministic canary/citation proxy, not an LLM-judged MemScore accuracy.",
+    "No paid-provider latency, cost, recall, or accuracy values were guessed.",
+    "Code identity is package version plus the dist/core tree hash; this workspace is not a git repository, so git_commit is null.",
+    "Abstention accuracy is a forbidden-token sanitation proxy; fixture forbidden tokens are absent from the corpus, so it mainly checks non-leakage rather than calibrated abstention.",
+    "The supported-accuracy gate is a 5 percentage point non-inferiority bound, not proof of raw-accuracy superiority.",
+    "semantic_sha256 is stable when the workspace path length is identical; the page-context mode embeds the workspace path, so a root with a different length changes its token count and the hash.",
+    "The page-context mode uses a page/key-point renderer with up to 1200-character recent-event text, while BM25 uses a 740-character snippet window; its TAU is not equalized and is not used for the headline ratio.",
+    "max_category_drop cannot detect an abstention regression because supported-correct requires gold keys; abstention is reported through AA only.",
+    "22/22 answerable prompts embed gold dedupe selectors; this run's TAU is selector-assisted, not natural-language-only.",
+    "EP@20 counts only a mode's own citations that fall inside its top-20 retrieval boundary; citations outside that boundary are excluded from EP@20, while citations absent from the retrieved candidate set abort scoring.",
+    "The hybrid gate runs the deterministic local path and a synthetic provider whose embed() throws; it proves the fallback bundle is budgeted, structurally complete, citation-bounded, and leak-free, but does not measure live embedding quality.",
+    "Consolidation determinism compares every report field except generated_at; merged points, update candidates, citations, and Markdown must be byte-identical across two runs, and ledger events/meta bytes plus pages_scanned must be unchanged and non-zero."
+  ]
+}

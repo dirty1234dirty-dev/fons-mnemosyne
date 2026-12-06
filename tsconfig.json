@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "fons-mnemosyne": ["./src/core/index.ts"],
+      "fons-mnemosyne/types": ["./src/core/types.ts"],
+      "fons-mnemosyne/mcp": ["./src/mcp.ts"],
+      "fons-mnemosyne/plugin": ["./src/plugin.ts"],
+      "fons-mnemosyne/recorder": ["./src/recorder.ts"],
+      "fons-mnemosyne/adapters": ["./src/core/adapters.ts"],
+      "fons-mnemosyne/memory": ["./src/core/memory.ts"],
+      "fons-mnemosyne/opencode": ["./src/adapters/opencode-types.ts"],
+      "fons-mnemosyne/server": ["./src/server.ts"],
+      "fons-mnemosyne/client": ["./src/client.ts"]
+    },
+    "types": ["node"],
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src/**/*.ts"]
+}

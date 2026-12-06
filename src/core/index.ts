@@ -1,0 +1,205 @@
+export type * from "./types.js";
+export {
+  getConfig,
+  ensureWorkspace,
+  readWorkspaceInfo,
+  describeConfig,
+  coreFile,
+  listCoreFiles,
+  sessionDir,
+  sessionFile,
+} from "./config.js";
+export {
+  nowIso,
+  parseTimeRange,
+  resolveTimeRangeInputs,
+  formatLocal,
+  estimateTokens,
+  truncate,
+  clip,
+  unique,
+} from "./util.js";
+export { storeBlob, resolveBlob, maybeBlob, materialize, payloadText } from "./blob.js";
+export {
+  SessionLedger,
+  RecordingDisabledError,
+  SessionClosedError,
+  assertRecordingEnabled,
+  assertValidEventType,
+  verifyAllSessions,
+} from "./ledger.js";
+export {
+  startSession,
+  getSession,
+  getVerifiedSessionReadOnly,
+  maybeGetSession,
+  maybeGetVerifiedSessionReadOnly,
+  findByExternalId,
+  ensureSessionForExternal,
+  listSessions,
+  listOpenSessions,
+  getCurrentSession,
+  setCurrentSession,
+  clearCurrentSession,
+  checkpointSession,
+  closeSession,
+  regenerateSessionMarkdown,
+  recoverOpenSessions,
+  findSessionsInRange,
+  sessionEventsInRange,
+  sessionStats,
+} from "./sessions.js";
+export {
+  buildPagesForSession,
+  ensurePagesForSession,
+  loadAllPages,
+  getPage,
+  listPagesForSession,
+  pageStats,
+} from "./pages.js";
+export {
+  search,
+  searchPages,
+  searchEvents,
+  buildContext,
+  getCoreMemory,
+  setCoreMemory,
+  appendCoreMemory,
+} from "./search.js";
+export type { SearchOptions } from "./search.js";
+export {
+  buildEvidenceBundle,
+  verifyEvidenceClaims,
+  expandQuery,
+} from "./evidence.js";
+export type {
+  ClaimVerification,
+  EvidenceBundle,
+  EvidenceConflict,
+  EvidenceItem,
+  EvidenceOptions,
+  RetiredClaim,
+  RetiredValueScope,
+} from "./evidence.js";
+export {
+  applyForget,
+  restoreForget,
+  computeImpact,
+  listTombstones,
+  activeTombstones,
+  excludedEventIds,
+  excludedPageIds,
+  rebuildPages,
+  tombstoneSummary,
+} from "./tombstones.js";
+export {
+  snapshot,
+  listSnapshots,
+  findSnapshotAtOrBefore,
+  restoreAsOf,
+  undoRange,
+  ensureShadowGit,
+  codeSnapshotStats,
+  projectGitHead,
+  shadowGitDir,
+} from "./code.js";
+export {
+  chunkDocumentText,
+  deleteDocument,
+  documentIdFor,
+  documentsRevision,
+  documentsStats,
+  getDocument,
+  ingestDocuments,
+  latestDocuments,
+  loadDocumentIndex,
+  normalizeSpace,
+  readDocumentContent,
+  resetDocumentCaches,
+  searchDocuments,
+} from "./documents.js";
+export type {
+  DocumentChunk,
+  DocumentHit,
+  DocumentRecord,
+  IngestBatchResult,
+  IngestInput,
+  IngestResult,
+} from "./documents.js";
+export { buildProfile } from "./profile.js";
+export type { ProfileBundle, ProfileDecision } from "./profile.js";
+export {
+  ADAPTATION_KINDS,
+  ADAPTATION_MODE,
+  getAdaptationStatus,
+  listAdaptation,
+  proposeAdaptation,
+  confirmAdaptation,
+  dismissAdaptation,
+  updateAdaptation,
+  deleteAdaptation,
+  rebuildAdaptationCore,
+} from "./adaptation.js";
+export type {
+  AdaptationKind,
+  AdaptationCandidate,
+  AdaptationCandidateStatus,
+  AdaptationPreference,
+  AdaptationState,
+  AdaptationStatus,
+  AdaptationStatusView,
+  AdaptationView,
+  AdaptationProposalInput,
+  AdaptationConfirmOptions,
+  AdaptationUpdateInput,
+} from "./adaptation.js";
+export { buildGraph, graphStats } from "./graph.js";
+export type { GraphBundle, GraphEdge, GraphNode } from "./graph.js";
+export { buildHybridMemory, buildHybridMemoryAsync, consolidateMemory } from "./memory.js";
+export type {
+  HybridMemoryOptions,
+  HybridMemoryBundle,
+  HybridMemorySections,
+  HybridWorkingMemory,
+  HybridEpisodicMemory,
+  HybridArchivalMemory,
+  HybridGraphMemory,
+  HybridEvidenceMemory,
+  HybridRecentTranscript,
+  HybridCompressionStats,
+  HybridRetrievalStats,
+  CompressedMemoryPage,
+  CompressedMemoryPoint,
+  WorkingMemoryPoint,
+  HybridPageHit,
+  HybridEventHit,
+  HybridDocumentHit,
+  ConsolidationOptions,
+  ConsolidationReport,
+  ConsolidatedKeyPoint,
+  ConsolidatedSource,
+  ConsolidationProvenance,
+  ConsolidationUpdateCandidate,
+} from "./memory.js";
+export {
+  normalizeEmbedding,
+  cosineSimilarity,
+} from "./adapters.js";
+export type {
+  AdapterHealth,
+  AdapterSearchOptions,
+  AdapterHit,
+  AdapterEpisode,
+  AdapterMemoryBlocks,
+  AdapterRange,
+  EmbeddingProvider,
+  TemporalGraphAdapter,
+  MemoryBlockAdapter,
+} from "./adapters.js";
+export { runDoctor } from "./doctor.js";
+export type { DoctorCheck, DoctorOptions, DoctorReport } from "./doctor.js";
+export { exportSession, sessionMarkdown, sessionPages, rawSessionEvents } from "./export.js";
+export { renderSessionMarkdown, renderRecoveryMarkdown } from "./markdown.js";
+export { unifiedDiff } from "./diff.js";
+export { extractInsights, extractEntities, extractTitle, keywordTokens } from "./insights.js";
+export { assertSessionMeta, isSessionMeta } from "./session-meta.js";
