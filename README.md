@@ -944,6 +944,17 @@ AGPL permits commercial use. If you need a commercial license, support, or integ
 
 ---
 
+## Star history
+
+<p align="center">
+  <a href="https://star-history.com/#dirty1234dirty-dev/fons-mnemosyne&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=dirty1234dirty-dev/fons-mnemosyne&type=Date&theme=dark">
+      <img src="https://api.star-history.com/svg?repos=dirty1234dirty-dev/fons-mnemosyne&type=Date" alt="Star history of fons-mnemosyne" width="600">
+    </picture>
+  </a>
+</p>
+
 ## More from OLITHM
 
 <p align="center">
