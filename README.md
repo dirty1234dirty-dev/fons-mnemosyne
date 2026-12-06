@@ -15,7 +15,7 @@
 
 <p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 automated tests · TypeScript strict · local-first offline core</sub></p>
 
-<p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ru.md">Русский</a></p>
+<p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
 # Fons-Mnemosyne's · AI Agent Memory & Event-Sourced Long-Term Memory
 

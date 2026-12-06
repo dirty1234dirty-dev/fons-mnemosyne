@@ -15,7 +15,7 @@
 
 <p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>Русский</b></p>
+<p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
 # Fons-Mnemosyne's · Память AI-агента и долговременная память на основе событий
 

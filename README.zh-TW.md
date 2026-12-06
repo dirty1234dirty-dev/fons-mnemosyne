@@ -15,7 +15,7 @@
 
 <p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
 
-<p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.ru.md">Русский</a></p>
+<p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
 # Fons-Mnemosyne's · AI Agent 記憶與事件溯源長期記憶
 
