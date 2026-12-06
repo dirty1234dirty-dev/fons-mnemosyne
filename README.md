@@ -219,7 +219,7 @@ The goal is not "use fewer tokens by knowing less". The goal is **the same suppo
 
 | Mechanism | Effect |
 | --- | --- |
-| Idle means idle | No onboarding, no per-message scanning, no candidate generation, no core writes. Idle sessions inject zero memory tokens. |
+| Idle means idle | No onboarding, no per-message scanning, no candidate generation, no core writes. Idle sessions inject no core-memory or adaptation tokens; only the fixed memory contract and a one-line ledger/session pointer remain. |
 | One-time contract injection | The memory contract is appended once at the end of the system prompt array; the host's existing system prefix is not rewritten. |
 | Stable ordering | Core memory is always rendered in the same order: adaptation → active → project → profile. Stable prefixes are cache-friendly by construction. |
 | Hard budget | Core memory is capped at 1,200 estimated tokens and clipped deterministically; hybrid bundles default to 1,200 tokens (1,800 for compaction). |
@@ -231,7 +231,7 @@ The goal is not "use fewer tokens by knowing less". The goal is **the same suppo
 ### What is honestly not claimed
 
 - Fons-Mnemosyne's does not control the model provider's prompt cache. Actual cache-hit rate depends on the host, model, and provider.
-- There is no proprietary "cache API" or persistent KV cache in this repository. The claim is narrower: **deterministic budgets, stable prefix ordering, zero idle injection, revision-keyed reuse, and measured token reduction without dropping supported accuracy**.
+- There is no proprietary "cache API" or persistent KV cache in this repository. The claim is narrower: **deterministic budgets, stable prefix ordering, no idle core-memory injection, revision-keyed reuse, and measured token reduction without dropping supported accuracy**.
 - Removing context can always hurt some query. That is why the benchmark includes a non-inferiority gate and category-drop checks instead of only reporting a smaller token count.
 
 ---

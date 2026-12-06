@@ -219,7 +219,7 @@ Layer 0  不可變事件帳本 hash-chained JSONL · shadow Git · transcript
 
 | 機制 | 效果 |
 | --- | --- |
-| Idle 就是 idle | 不問卷、不逐訊息掃描、不產生候選、不寫 core。閒置 session 注入 0 個記憶 token。 |
+| Idle 就是 idle | 不問卷、不逐訊息掃描、不產生候選、不寫 core。閒置 session 不注入 core memory 或 adaptation token；只保留固定記憶 contract 與一行 ledger/session 指標。 |
 | Contract 只注入一次 | 記憶 contract 只追加在 system prompt 陣列尾端；host 原有 system prefix 不改寫。 |
 | 穩定排序 | Core memory 永遠照 adaptation → active → project → profile 的順序渲染。穩定 prefix 天生對 prompt cache 友善。 |
 | 硬預算 | Core memory 上限 1,200 估算 token，確定性裁切；hybrid bundle 預設 1,200（compaction 1,800）。 |
@@ -231,7 +231,7 @@ Layer 0  不可變事件帳本 hash-chained JSONL · shadow Git · transcript
 ### 誠實界線
 
 - Fons-Mnemosyne's 不控制模型供應商的 prompt cache。實際 cache 命中率取決於 host、模型與供應商。
-- 本 repo 沒有專有「cache API」或持久化 KV cache。這裡的主張比較窄：**確定性預算、穩定 prefix 排序、idle 零注入、revision-keyed 重用，以及在 supported accuracy 不下降的前提下量到的 token 縮減**。
+- 本 repo 沒有專有「cache API」或持久化 KV cache。這裡的主張比較窄：**確定性預算、穩定 prefix 排序、idle 不注入 core memory、revision-keyed 重用，以及在 supported accuracy 不下降的前提下量到的 token 縮減**。
 - 少給 context 永遠可能傷到某些查詢。所以 benchmark 有 non-inferiority gate 與 category-drop 檢查，而不是只報一個更小的 token 數。
 
 ---
