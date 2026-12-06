@@ -27,5 +27,5 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.2.0
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/0faf2c1...main
+[0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases
