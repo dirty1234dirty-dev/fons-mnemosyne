@@ -45,6 +45,9 @@
 - [FAQ](#faq)
 - [Search terms](#search-terms)
 - [Further reading](#further-reading)
+- [Contributors](#contributors)
+- [Community](#community)
+- [Acknowledgements](#acknowledgements)
 - [License and commercial use](#license-and-commercial-use)
 
 </details>
@@ -900,6 +903,32 @@ Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **
 - [`memory_architecture.html`](memory_architecture.html) — public architecture report, including the local-only comparison and the `not_run` paid baseline.
 - [`prompts/`](prompts/) — system contract, checkpoint and compaction prompts.
 - [`benchmarks/`](benchmarks/) — reproducible reports and per-query evidence.
+
+---
+
+## Contributors
+
+<!-- contributors:start -->
+<p align="center">
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (1)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+</p>
+<!-- contributors:end -->
+
+Every contributor is listed with their contribution count in [CONTRIBUTORS.md](CONTRIBUTORS.md). The wall is regenerated from the GitHub contributors API by [`.github/workflows/contributors.yml`](.github/workflows/contributors.yml); send a signed-off pull request to join it.
+
+## Community
+
+- [Contributing guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md)
+- [Support](SUPPORT.md)
+- [Contributors wall](CONTRIBUTORS.md)
+- [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
+- [Sponsor this project](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
+
+## Acknowledgements
+
+The design references [Zep](https://github.com/getzep/zep), [Letta](https://github.com/letta-ai/letta), and [Graphiti](https://github.com/getzep/graphiti) as conceptual prior art. No code is vendored and no integration is claimed. Thanks to the open-source agent-memory community for the discussions that shaped the four-layer model.
 
 ---
 

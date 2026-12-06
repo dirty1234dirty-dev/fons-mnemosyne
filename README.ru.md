@@ -45,6 +45,9 @@
 - [FAQ](#faq)
 - [Поисковые термины](#поисковые-термины)
 - [Дополнительные материалы](#дополнительные-материалы)
+- [Участники](#участники)
+- [Сообщество](#сообщество)
+- [Благодарности](#благодарности)
 - [Лицензия и коммерческое использование](#лицензия-и-коммерческое-использование)
 
 </details>
@@ -900,6 +903,32 @@ Fons-Mnemosyne's также находят по запросам: **память
 - [`memory_architecture.html`](memory_architecture.html) — публичный отчёт об архитектуре, локальное сравнение и платный baseline `not_run`.
 - [`prompts/`](prompts/) — system contract, checkpoint и compaction prompts.
 - [`benchmarks/`](benchmarks/) — воспроизводимые отчёты и доказательства по запросам.
+
+---
+
+## Участники
+
+<!-- contributors:start -->
+<p align="center">
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (1)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+</p>
+<!-- contributors:end -->
+
+Каждый участник и число вкладов перечислены в [CONTRIBUTORS.md](CONTRIBUTORS.md). Стена пересобирается из GitHub contributors API через [`.github/workflows/contributors.yml`](.github/workflows/contributors.yml); отправьте pull request с sign-off, чтобы попасть в неё.
+
+## Сообщество
+
+- [Руководство по участию](CONTRIBUTING.md)
+- [Кодекс поведения](CODE_OF_CONDUCT.md)
+- [Политика безопасности](SECURITY.md)
+- [Поддержка](SUPPORT.md)
+- [Стена участников](CONTRIBUTORS.md)
+- [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
+- [Поддержать проект](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
+
+## Благодарности
+
+Дизайн опирается на [Zep](https://github.com/getzep/zep), [Letta](https://github.com/letta-ai/letta) и [Graphiti](https://github.com/getzep/graphiti) как на концептуальные предшествующие работы. Код не заимствован, интеграция не заявляется. Спасибо сообществу agent-memory за обсуждения, сформировавшие четырёхуровневую модель.
 
 ---
 

@@ -120,7 +120,8 @@
     "fixture:codeledger:natural": "node scripts/generate-codeledger-fixture.mjs --natural",
     "bench": "npm run build && node scripts/benchmark-memory.mjs",
     "bench:natural": "npm run build && node scripts/benchmark-memory.mjs --fixture benchmarks/codeledger-v1-natural.json --out benchmarks/latest-natural.json",
-    "bench:docs": "npm run build && node scripts/benchmark-documents.mjs"
+    "bench:docs": "npm run build && node scripts/benchmark-documents.mjs",
+    "contributors": "node scripts/update-contributors.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

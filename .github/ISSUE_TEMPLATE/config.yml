@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and design ideas
+    url: https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions
+    about: Ask usage questions or discuss a design before opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/main/SECURITY.md
+    about: Report security issues privately; do not open a public issue with exploit details.
+  - name: Commercial support
+    url: https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne
+    about: Licensing, integration, and commercial support.

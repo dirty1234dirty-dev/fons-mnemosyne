@@ -45,6 +45,9 @@
 - [常見問題](#常見問題)
 - [搜尋關鍵字](#搜尋關鍵字)
 - [更多文件](#更多文件)
+- [貢獻者](#貢獻者)
+- [社群](#社群)
+- [致謝](#致謝)
 - [授權與商用](#授權與商用)
 
 </details>
@@ -900,6 +903,32 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長�
 - [`memory_architecture.html`](memory_architecture.html)：公開架構報告，含本地能力對照與 `not_run` 付費基準。
 - [`prompts/`](prompts/)：system contract、checkpoint 與 compaction prompts。
 - [`benchmarks/`](benchmarks/)：可重現報告與逐題證據。
+
+---
+
+## 貢獻者
+
+<!-- contributors:start -->
+<p align="center">
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (1)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+</p>
+<!-- contributors:end -->
+
+每位貢獻者與其貢獻次數都列在 [CONTRIBUTORS.md](CONTRIBUTORS.md)。貢獻牆由 GitHub contributors API 經 [`.github/workflows/contributors.yml`](.github/workflows/contributors.yml) 自動重建；送出帶 sign-off 的 pull request 即可加入。
+
+## 社群
+
+- [貢獻指南](CONTRIBUTING.md)
+- [行為準則](CODE_OF_CONDUCT.md)
+- [安全政策](SECURITY.md)
+- [支援](SUPPORT.md)
+- [貢獻者牆](CONTRIBUTORS.md)
+- [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
+- [贊助本專案](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
+
+## 致謝
+
+設計參考 [Zep](https://github.com/getzep/zep)、[Letta](https://github.com/letta-ai/letta) 與 [Graphiti](https://github.com/getzep/graphiti) 作為概念上的先行工作；未內嵌其程式碼，也不宣稱整合。感謝開源 agent-memory 社群的討論形塑了四層模型。
 
 ---
 

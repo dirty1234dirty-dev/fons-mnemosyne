@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a reproducible defect in the ledger, CLI, API, MCP server, recorder, or docs.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Do not paste tokens, credentials, private paths, or workspace contents. Redact logs before submitting.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `fons-mnemosyne --version`, or the package version and commit SHA.
+      placeholder: 0.2.0 / 0f257c9
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version, and install method.
+      placeholder: Windows 11, Node.js 24.22.1, npm ci
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: The smallest sequence that reproduces the problem.
+      placeholder: |
+        1. Run ...
+        2. Open ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error text and exit code.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Redact secrets and private paths. Pasted logs are public.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and Discussions.
+          required: true
+        - label: I removed tokens, credentials, and private workspace contents.
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md).
+          required: true

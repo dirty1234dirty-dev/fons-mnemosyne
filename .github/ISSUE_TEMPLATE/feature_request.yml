@@ -1,0 +1,58 @@
+name: Feature request
+description: Propose a capability, integration, or documentation improvement.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem before the solution. Large changes should be discussed before implementation so the ledger and verification invariants stay intact.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard, missing, or unreliable today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the project do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, workarounds, or prior art.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Ledger and verification
+        - Pages and retrieval
+        - Core memory and adaptation
+        - Forget and restore
+        - Shadow Git history
+        - Documents
+        - CLI
+        - HTTP API
+        - MCP server
+        - Recorder or OpenCode adapter
+        - Documentation and translations
+        - Packaging and distribution
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and Discussions.
+          required: true
+        - label: This request keeps the ledger append-only and derived views rebuildable.
+          required: true
+        - label: This request does not assume a hosted service or cloud dependency.
+          required: true
