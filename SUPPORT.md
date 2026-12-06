@@ -19,6 +19,12 @@ Open an issue with the bug report template. Include the version, Node.js version
 
 Report vulnerabilities privately through [SECURITY.md](SECURITY.md). Do not open a public issue with exploit details.
 
+## Sponsorship
+
+- [Buy Me a Coffee](https://buymeacoffee.com/dirty1234dj) — one-off support.
+- [olithm.com/me](https://www.olithm.com/me) — top up your account; the credit is usable through the OlithmRouter relay and the top-up itself counts as sponsorship.
+- The repository **Sponsor** button points to the same options.
+
 ## Commercial support
 
 For licensing, integration, or commercial support, contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

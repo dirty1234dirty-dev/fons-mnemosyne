@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub — fons-mnemosyne" src="assets/badges/github.svg" width="156" height="20"></a>
   <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM — olithm.com" src="assets/badges/olithm.svg" width="129" height="20"></a>
+  <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授權 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
   <img alt="測試 — 317 個通過" src="assets/badges/tests.svg" width="129" height="20">
@@ -926,7 +927,8 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長�
 - [更新紀錄](CHANGELOG.md)
 - [分享你的整合案例](https://github.com/dirty1234dirty-dev/fons-mnemosyne/issues/new?template=use_case.yml)
 - [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
-- [贊助本專案](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
+- [贊助本專案](https://www.olithm.com/me)：充值額度可同時用於 OlithmRouter 中轉，充值本身也視為贊助
+- [Buy Me a Coffee](https://buymeacoffee.com/dirty1234dj)：一次性小額支持
 
 ## 致謝
 

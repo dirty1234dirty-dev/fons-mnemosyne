@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub — fons-mnemosyne" src="assets/badges/github.svg" width="156" height="20"></a>
   <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM — olithm.com" src="assets/badges/olithm.svg" width="129" height="20"></a>
+  <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="License — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
   <img alt="Tests — 317 passing" src="assets/badges/tests.svg" width="129" height="20">
@@ -926,7 +927,8 @@ Every contributor is listed with their contribution count in [CONTRIBUTORS.md](C
 - [Changelog](CHANGELOG.md)
 - [Share your integration](https://github.com/dirty1234dirty-dev/fons-mnemosyne/issues/new?template=use_case.yml)
 - [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
-- [Sponsor this project](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)
+- [Sponsor this project](https://www.olithm.com/me) — credit top-ups are usable through the OlithmRouter relay, and the top-up itself counts as sponsorship
+- [Buy Me a Coffee](https://buymeacoffee.com/dirty1234dj) — one-off support
 
 ## Acknowledgements
 

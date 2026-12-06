@@ -1,3 +1,5 @@
-# Uncomment the next line after enrolling at https://github.com/sponsors
-# github: [dirty1234dirty-dev]
-custom: ["https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"]
+# Sponsor button for this repository.
+# Recharging at olithm.com/me also counts as sponsorship.
+custom:
+  - "https://buymeacoffee.com/dirty1234dj"
+  - "https://www.olithm.com/me"
