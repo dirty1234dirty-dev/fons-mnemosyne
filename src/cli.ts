@@ -46,6 +46,16 @@ import {
   latestDocuments,
   searchDocuments,
 } from "./core/documents.js";
+import {
+  archiveProduct,
+  detectProductChanges,
+  getProduct,
+  latestProducts,
+  productsStats,
+  searchProducts,
+  upsertProduct,
+} from "./core/products.js";
+import type { ProductInput } from "./core/products.js";
 import { buildProfile } from "./core/profile.js";
 import { buildGraph } from "./core/graph.js";
 import type { AdaptationKind } from "./core/adaptation.js";
@@ -120,6 +130,16 @@ const OPTION_DEFS = {
   space: { type: "string" as const },
   id: { type: "string" as const },
   name: { type: "string" as const },
+  sku: { type: "string" as const },
+  brand: { type: "string" as const },
+  category: { type: "string" as const },
+  details: { type: "string" as const },
+  price: { type: "string" as const },
+  currency: { type: "string" as const },
+  spec: { type: "string" as const, multiple: true },
+  alias: { type: "string" as const, multiple: true },
+  tag: { type: "string" as const, multiple: true },
+  "include-archived": { type: "boolean" as const, default: false },
   full: { type: "boolean" as const, default: false },
   all: { type: "boolean" as const, default: false },
   "include-deleted": { type: "boolean" as const, default: false },
@@ -135,7 +155,7 @@ async function main(): Promise<void> {
     return;
   }
   const cmd = argv[0];
-  const subcommandCommands = new Set(["session", "sessions", "page", "pages", "core", "code", "documents", "memory", "adaptation"]);
+  const subcommandCommands = new Set(["session", "sessions", "page", "pages", "core", "code", "documents", "product", "products", "memory", "adaptation"]);
   const maybeSub =
     subcommandCommands.has(cmd) && argv[1] && !argv[1].startsWith("-") ? argv[1] : undefined;
   const sub = maybeSub;
@@ -222,6 +242,10 @@ async function main(): Promise<void> {
       return;
     case "documents":
       cmdDocuments(config, sub, values, positionals, json);
+      return;
+    case "product":
+    case "products":
+      cmdProduct(config, sub, values, positionals, json);
       return;
     case "profile":
       cmdProfile(config, json);
@@ -1597,6 +1621,244 @@ function cmdDocuments(
   }
 }
 
+function listOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item));
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  return [];
+}
+
+function pairMap(value: unknown, flag: string): Record<string, string> | undefined {
+  const entries = listOf(value);
+  if (!entries.length) return undefined;
+  const out: Record<string, string> = {};
+  for (const entry of entries) {
+    const at = entry.indexOf("=");
+    if (at <= 0) throw new Error(`Expected key=value for ${flag}, got "${entry}"`);
+    out[entry.slice(0, at).trim()] = entry.slice(at + 1).trim();
+  }
+  return out;
+}
+
+function cmdProduct(
+  config: FonsConfig,
+  sub: string | undefined,
+  values: CliValues,
+  positionals: string[],
+  json: boolean,
+): void {
+  switch (sub) {
+    case "detect":
+    case "apply": {
+      const text = values.stdin ? readStdin() : positionals.join(" ");
+      if (!text.trim()) throw new Error(`${sub} requires text, or --stdin`);
+      const detection = detectProductChanges(config, text, { space: str(values.space) });
+      const shouldApply = sub === "apply" || Boolean(values.apply);
+      const applied: Array<{
+        kind: string;
+        sku: string;
+        product_id: string;
+        unchanged: boolean;
+      }> = [];
+      const skipped: string[] = [];
+      if (shouldApply) {
+        for (const candidate of detection.candidates) {
+          if (!candidate.should_store && !values.confirm) {
+            skipped.push(`${candidate.kind}: needs confirmation`);
+            continue;
+          }
+          if (candidate.requires_confirmation && !values.confirm) {
+            skipped.push(`${candidate.kind}: needs --confirm`);
+            continue;
+          }
+          const sku = candidate.patch.sku;
+          if (!sku) {
+            skipped.push(`${candidate.kind}: no sku`);
+            continue;
+          }
+          if (candidate.kind === "archive") {
+            const result = archiveProduct(config, sku, {
+              space: candidate.patch.space,
+              reason: str(values.reason),
+              sessionId: str(values.session),
+            });
+            applied.push({
+              kind: "archive",
+              sku,
+              product_id: result.product.product_id,
+              unchanged: result.unchanged,
+            });
+          } else {
+            const result = upsertProduct(
+              config,
+              { ...candidate.patch, sku } as ProductInput,
+              { sessionId: str(values.session) },
+            );
+            applied.push({
+              kind: candidate.kind,
+              sku,
+              product_id: result.product.product_id,
+              unchanged: result.unchanged,
+            });
+          }
+        }
+      }
+      if (json) {
+        outputJson({ detection, applied, skipped });
+        return;
+      }
+      console.log(`Classification : ${detection.classification}`);
+      console.log(`Store          : ${detection.should_store ? "yes" : "no"}`);
+      console.log(`Confidence     : ${detection.confidence}`);
+      console.log(`Catalog        : ${detection.catalog_size} product(s)`);
+      for (const reason of detection.reasons) console.log(`  · ${reason}`);
+      for (const candidate of detection.candidates) {
+        console.log(
+          `  ${candidate.kind}  conf=${candidate.confidence}  store=${candidate.should_store}  confirm=${candidate.requires_confirmation}  ${candidate.text}`,
+        );
+        for (const reason of candidate.reasons) console.log(`    - ${reason}`);
+      }
+      for (const entry of applied) {
+        console.log(
+          `  applied ${entry.kind} ${entry.sku} (${entry.product_id})${entry.unchanged ? " [unchanged]" : ""}`,
+        );
+      }
+      for (const entry of skipped) console.log(`  skipped ${entry}`);
+      return;
+    }
+    case "add":
+    case "upsert": {
+      const sku = str(values.sku);
+      if (!sku) throw new Error("product add requires --sku");
+      const priceAmount = values.price !== undefined ? Number(str(values.price)) : undefined;
+      if (priceAmount !== undefined && !Number.isFinite(priceAmount)) {
+        throw new Error("--price must be a number");
+      }
+      const input: ProductInput = {
+        sku,
+        name: str(values.name),
+        space: str(values.space),
+        category: str(values.category),
+        brand: str(values.brand),
+        summary: str(values.summary),
+        details: str(values.details),
+        specs: pairMap(values.spec, "--spec"),
+        aliases: listOf(values.alias),
+        tags: listOf(values.tag),
+        price:
+          priceAmount === undefined
+            ? undefined
+            : { amount: priceAmount, currency: str(values.currency) ?? "TWD" },
+        changeNote: str(values.note),
+      };
+      const result = upsertProduct(config, input, { sessionId: str(values.session) });
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      const product = result.product;
+      console.log(
+        `${result.unchanged ? "Unchanged" : "Saved"} ${product.product_id}  ${product.space}/${product.sku}  v${product.version} (rev ${product.rev})`,
+      );
+      console.log(`  session : ${result.session_id}${result.created_session ? " (catalog session, closed)" : ""}`);
+      return;
+    }
+    case "list": {
+      const includeArchived = Boolean(values.all || values["include-archived"]);
+      const products = latestProducts(config, {
+        space: str(values.space),
+        includeArchived,
+      }).slice(0, numberOr(values.limit, 50));
+      if (json) {
+        outputJson({ products, stats: productsStats(config) });
+        return;
+      }
+      if (!products.length) {
+        console.log("No products.");
+        return;
+      }
+      for (const product of products) {
+        console.log(
+          `${product.product_id}  ${product.status === "archived" ? "[archived] " : ""}${product.space}/${product.sku}  v${product.version}  ${product.name}`,
+        );
+      }
+      return;
+    }
+    case "show": {
+      const ref = positionals[0];
+      if (!ref) throw new Error("product show requires a product id or sku");
+      const product = getProduct(config, ref, { space: str(values.space) });
+      if (json) {
+        outputJson(product);
+        return;
+      }
+      console.log(`Product  : ${product.product_id}`);
+      console.log(`SKU      : ${product.sku}`);
+      console.log(`Name     : ${product.name}`);
+      console.log(`Space    : ${product.space}`);
+      console.log(`Status   : ${product.status}`);
+      console.log(`Version  : ${product.version} (rev ${product.rev})`);
+      if (product.category) console.log(`Category : ${product.category}`);
+      if (product.brand) console.log(`Brand    : ${product.brand}`);
+      if (product.price) console.log(`Price    : ${product.price.amount} ${product.price.currency}`);
+      if (product.summary) console.log(`Summary  : ${product.summary}`);
+      if (product.details) console.log(`Details  : ${product.details}`);
+      for (const [key, value] of Object.entries(product.specs)) console.log(`Spec     : ${key} = ${value}`);
+      if (product.aliases.length) console.log(`Aliases  : ${product.aliases.join(", ")}`);
+      if (product.tags.length) console.log(`Tags     : ${product.tags.join(", ")}`);
+      console.log(`Event    : ${product.event_id} (${product.session_id})`);
+      console.log(`Time     : ${product.ts_utc}`);
+      if (product.archived_at) {
+        console.log(`Archived : ${product.archived_at}${product.archived_reason ? ` (${product.archived_reason})` : ""}`);
+      }
+      return;
+    }
+    case "search": {
+      const query = positionals.join(" ").trim();
+      if (!query) throw new Error("product search requires a query");
+      const hits = searchProducts(config, query, {
+        space: str(values.space),
+        limit: numberOr(values.limit, 20),
+        includeArchived: Boolean(values.all || values["include-archived"]),
+      });
+      if (json) {
+        outputJson({ query, hits });
+        return;
+      }
+      if (!hits.length) {
+        console.log("No matching products.");
+        return;
+      }
+      for (const hit of hits) {
+        console.log(
+          `${hit.score.toFixed(2)}  ${hit.product_id}  ${hit.space}/${hit.sku}  ${hit.name}`,
+        );
+        if (hit.matched_fields.length) console.log(`  fields: ${hit.matched_fields.join(", ")}`);
+        console.log(`  ${clip(hit.snippet.replace(/\s+/g, " "), 200)}`);
+      }
+      return;
+    }
+    case "archive": {
+      const ref = positionals[0];
+      if (!ref) throw new Error("product archive requires a product id or sku");
+      const result = archiveProduct(config, ref, {
+        space: str(values.space),
+        reason: str(values.reason),
+        sessionId: str(values.session),
+      });
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      console.log(
+        `${result.unchanged ? "Already archived" : "Archived"} ${result.product.product_id} (${result.product.sku}) at rev ${result.product.rev}.`,
+      );
+      return;
+    }
+    default:
+      throw new Error("product requires detect, apply, add, list, show, search, or archive");
+  }
+}
+
 function cmdProfile(config: FonsConfig, json: boolean): void {
   const profile = buildProfile(config, { ensure: false });
   if (json) {
@@ -1773,6 +2035,17 @@ Documents:
   documents list [--space S] [--limit N] [--all] [--json]
   documents show <doc-id> [--full] [--json]
   documents delete <doc-id> [--space S]
+
+Products (catalog store for product specs, prices, and details):
+  product detect <text> [--space S] [--apply] [--confirm] [--json]
+  product apply <text> [--space S] [--confirm] [--json]
+  product add --sku SKU [--name N] [--price N] [--currency TWD] [--spec key=value...]
+      [--alias A...] [--tag T...] [--category C] [--brand B] [--summary S] [--details D]
+      [--space S] [--session ID] [--json]
+  product list [--space S] [--limit N] [--include-archived] [--json]
+  product show <product-id|sku> [--space S] [--json]
+  product search <query> [--space S] [--limit N] [--include-archived] [--json]
+  product archive <product-id|sku> [--space S] [--reason TEXT] [--json]
 
 Local platform:
   profile [--json]

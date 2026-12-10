@@ -17,6 +17,8 @@ export type EventType =
   | "note"
   | "document.ingest"
   | "document.delete"
+  | "product.upsert"
+  | "product.archive"
   | "heartbeat";
 
 export interface BlobRef {

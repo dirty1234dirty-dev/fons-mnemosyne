@@ -410,7 +410,7 @@ CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST 
 `src/mcp.ts`：
 
 - 使用 `@modelcontextprotocol/sdk` 的 `McpServer` 與 `StdioServerTransport`。
-- 以 `registerTool()` 註冊 36 個工具；文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。
+- 以 `registerTool()` 註冊 42 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。
 - `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。
 - **stdout 只給 JSON-RPC**；所有診斷走 stderr 或 `.fons-mnemosyne/logs/`。fatal startup 錯誤輸出可讀訊息並以非零碼退出，不序列化成 `{}`。
 - 啟動時只在資料根已存在時呼叫 `recoverOpenSessions({ force: true })`；不會因啟動 MCP 而建立 absent data root。既有資料根仍走嚴格 recovery，torn/broken ledger 會 fail closed。
@@ -454,7 +454,7 @@ CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST 
 - 本機 API 只綁 loopback；唯一驗證是 Bearer token（自動產生 POSIX 0600 檔案，Windows 權限依 NTFS ACL；或 `FONS_MNEMOSYNE_API_TOKEN`），SHA-256 + `timingSafeEqual` 比對。UI 以 `/ui?token=…` 換 HttpOnly、SameSite=Strict cookie。沒有 TLS、RBAC、rate limiting；`allowRemote` 需自行承擔反向代理與網路隔離。
 - 專案採 AGPL-3.0-only，版權所有權人為 OLITHM；商用授權、支援或服務請透過 https://olithm.com/ 聯絡客服。AGPL 允許商用，但散布修改版或提供修改版網路服務時仍須遵守對應原始碼義務。
 - API 回應固定加 `nosniff`、`no-referrer`、`DENY`、`no-store`；HTML 走 `default-src 'none'` CSP 與 escaping。請求 body 預設 8 MB，非 JSON 415、過大 413、非法 JSON 400。
-- `document.*` 事件不能由 `/v1/records` 或一般 record 偽造；`/v1/ingest` 與 document delete 是唯一寫入路徑。
+- `document.*` 與 `product.*` 事件不能由 `/v1/records` 或一般 record 偽造；`/v1/ingest`、document delete、`/v1/products`、`/v1/products/detect` 與 product archive 是唯一寫入路徑。
 
 ## 15. 四層混合架構對照與外部 Adapter 邊界
 
@@ -524,12 +524,33 @@ document.delete { doc_id, name, space, rev, previous_event_id }
 - `delete`、`forget`、`restore` 會直接移除持久化索引檔，避免已刪或已遺忘的 chunk 文字留在衍生檔；下一次明確持久化查詢從 ledger 重建。CLI/HTTP/MCP 的唯讀文件搜尋使用 `persist: false`，不會因查詢建立持久化索引。
 - 任一 session hash chain 壞掉就整體 fail-closed，不以未驗證資料回答。
 
-### 17.2 Profile 與 provenance graph
+### 17.2 商品規格儲藏庫（product catalog）
+
+商品 catalog 是同一 ledger 內的獨立邏輯儲存庫，不與文件或 page 混合檢索：
+
+```text
+product.upsert { product_id, sku, name, space, category?, brand?, summary?, details?,
+                 specs, aliases, tags, price?, status, version, rev,
+                 previous_event_id?, change_note? }
+product.archive { ...same snapshot..., status: "archived", archived_at,
+                  archived_event_id, archived_reason?, rev }
+```
+
+- `product_id = prd_ + sha256(space + NUL + lowercase(sku)).slice(0, 20)`：同一 SKU、不同 space 是不同商品；SKU 是使用者可見的穩定鍵。
+- 事件保存完整 snapshot 而非 diff；`foldProductState()` 依 `rev` 由小到大套用，`version` 只在內容 fingerprint 改變時 +1，未改變的 upsert 回 `unchanged: true` 且不寫事件。
+- 合併語意：未提供的欄位保留原值，明確 `null` 清除選填欄位；`specs` 以 key 為單位合併，`null` 清除單一 spec。
+- 商品事件是保留型別，只能經 `upsertProduct()`／`archiveProduct()` 寫入；一般 `/v1/records` 或 CLI `record` 無法偽造。
+- 專用 `state/products.lock` 序列化 fold+append；事件仍分佈在一般 session ledger，`forget`/`restore` 以 tombstone 過濾後重新 fold，因此商品可見性與其他記憶一致。沒有開啟中的 session 時會建立並關閉 `tags: ["products","catalog"]` 的 catalog session。
+- 檢索是欄位級 BM25（sku、name、aliases、tags、category、brand、summary、details、spec values），SKU/名稱/別名 exact match 加成；archive 預設不出現在 list/search，`includeArchived` 才納入。
+- 自然語言判定 `detectProductChanges()` 是確定性規則：切句、以 SKU/名稱/別名比對既有商品、抽取價格（含幣別推斷）、規格變更（`X 改成 Y`、`key: value`）、新增商品與停產語句；輸出 classification、candidates、confidence、`should_store`、`requires_confirmation`。單句價格可歸屬到同文唯一提及的商品；同一文字的新商品候選會吸收無主體的價格／規格候選。偵測本身不寫入，`apply`／`--confirm` 才落帳。
+- 任一 session hash chain 壞掉就整體 fail-closed；商品 fold 不做未驗證讀取。
+
+### 17.3 Profile 與 provenance graph
 
 - `buildProfile()` 組合 core memory（profile/project/active/rules）、最近 pages 的 decision/todo/question、recent files、文件統計與 session 統計；回傳 `sources`（core files、page IDs、document IDs），不生成無來源摘要。
 - `buildGraph()` 建立 `session`→`file|decision|document` 的 provenance edges，只使用 visible events/pages/documents；已刪除文件與被 forget 的檔案事件不會出現。決策節點以文字 hash 去重，節點/邊有上限並回報 `truncated`。這是來源圖，不是 semantic graph。
 
-### 17.3 問題觸發適配（adaptation）
+### 17.4 問題觸發適配（adaptation）
 
 - 模式固定為 `problem_triggered`：平常保持 idle，不做首次問卷、逐條掃描或偏好推測；只有明確問題、糾正或摩擦才建立候選。
 - 候選與偏好都必須引用已記錄且可見的 `user.message`；assistant 輸出、推測或隱藏事件不能作為來源。每個來源事件最多一個 pending 候選，可見 pending 候選最多 8 個。
@@ -539,7 +560,7 @@ document.delete { doc_id, name, space, rev, previous_event_id }
 - `forget`/`restore` 會重建 adaptation core；可見性同時尊重 manifest event ID 清單與 session/time-range 隱藏，來源被遺忘後不能重新提案或確認。restore 後同 kind 有多筆歷史偏好時，只投影最新一筆；刪除目前偏好不會讓舊偏好復活。
 - 所有 mutation 都經過 recording-enabled 邊界與 adaptation lock；讀取沒有狀態檔時不 materialize 檔案或建立 session。損壞候選／偏好來源、pending-backed 偏好、range-only tombstone 的損壞 ledger 與 core 發佈失敗都 fail-closed。
 
-### 17.4 HTTP API 與 dashboard
+### 17.5 HTTP API 與 dashboard
 
 - `startHttpServer()` 只允許 loopback host，除非 `allowRemote`；token 至少 16 字元，比對使用 SHA-256 + `timingSafeEqual`。
 - 路由見 README；查詢都走同一套 core/search/evidence/documents，回應不含 workspace 外的檔案內容。
@@ -547,6 +568,6 @@ document.delete { doc_id, name, space, rev, previous_event_id }
 - UI 是唯讀 HTML：登入 token 走一次 query 換 HttpOnly cookie；所有動態文字 escaping，CSP `default-src 'none'; form-action 'self'`，沒有 inline script。
 - 403/404 類錯誤由 domain error 映射：`Invalid …` 400、`not found` 404、未知錯誤 500 且不洩漏內部訊息。
 
-### 17.5 與商業基準的邊界
+### 17.6 與商業基準的邊界
 
 商業基準公開資料顯示：自架 binary 免費但閉源、10,000 份文件上限、需一個 LLM key、遙測預設開啟；開源 repo 主要是 client/docs/visualization，不含引擎或自架 dashboard。本專案因此在「無上限、無 key、可稽核、可重建、本機 API/UI」上提供可重跑證據；session memory 另有 BM25/graph/evidence hybrid bundle、可選 runtime cosine rerank 與優先式壓縮，但沒有持久化向量索引、semantic knowledge graph、PDF/OCR 或雲端 connector，也不宣稱付費服務整體較差。`scripts/benchmark-documents.mjs` 以 10,001 份文件（高於 10k 上限）量測 ingest、index、recall@20 與延遲，結果寫入 `benchmarks/latest-documents.json`；查詢是 `record kwN` 唯一標記，recall@20 屬 ingest/index smoke test 的上限，不代表語意召回；牆鐘數字依機器而異，文件不固化易過時的實測數字，最新吞吐、延遲、RSS、package version 與 `dist/core` tree hash 均以該報告為準（此工作區非 git repo，`git_commit` 為 null）。

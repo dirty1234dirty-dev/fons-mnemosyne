@@ -46,6 +46,8 @@ const EVENT_TYPE_PATTERN = /^[a-zA-Z0-9._-]{1,64}$/;
 const RESERVED_EVENT_TYPES = new Set([
   "document.ingest",
   "document.delete",
+  "product.upsert",
+  "product.archive",
   "session.start",
   "session.end",
   "code.snapshot",
@@ -59,6 +61,11 @@ export function assertValidEventType(type: string, internal = false): void {
     if (type === "document.ingest" || type === "document.delete") {
       throw new Error(
         `Event type ${type} is reserved for the document library and is managed by /v1/ingest; use ingest/delete document APIs.`,
+      );
+    }
+    if (type === "product.upsert" || type === "product.archive") {
+      throw new Error(
+        `Event type ${type} is reserved for the product catalog and is managed by /v1/products; use the product APIs.`,
       );
     }
     if (type === "session.start" || type === "session.end") {

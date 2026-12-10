@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="License — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Tests — 317 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Tests — 325 passing" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 automated tests · TypeScript strict · local-first offline core</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 325 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -62,7 +62,7 @@
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
-| Verification | 317 automated tests · 316 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Verification | 325 automated tests · 324 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
 | Status | v0.2.0 local-first preview; single-user by design |
@@ -217,22 +217,30 @@ fons-mnemosyne restore --latest
 - No 10,000-document cap; no LLM or embedding key; fully offline.
 - Text only: md, txt, json, csv, and common source-code extensions.
 
-### 9. Profiles and provenance
+### 9. Product catalog for customer-service bots
+
+- A separate logical store in the same ledger, not mixed into documents or pages: SKU, name, category, brand, price, specs (key/value), aliases, tags, summary, and details.
+- `product.upsert` / `product.archive` events, stable `prd_` IDs from space + SKU, spaces, versions/rev, and soft-delete archive.
+- Natural-language detection classifies text locally (no LLM or embedding key): SKU/name/alias matching, price with currency inference, spec changes, new-product and discontinue intent, plus confidence and confirmation flags.
+- Detection is read-only by default. `product apply` (CLI), `POST /v1/products/detect` with `apply: true`, or MCP `product_apply` with `confirm: true` is required to write.
+- Field-level BM25 search with exact SKU/name boosts; forgotten product events drop out of list/search just like any other memory.
+
+### 10. Profiles and provenance
 
 - `profile` combines core memory, recent decisions, open loops, files, and document statistics with page/document/event sources.
 - `graph` states provenance only: which session touched which file, produced which decision, or ingested which document.
 - Forget and delete visibility is respected throughout.
 
-### 10. Local platform, not a library-only demo
+### 11. Local platform, not a library-only demo
 
-- CLI with init, doctor, sessions, records, search, context, memory, evidence, pages, documents, profile, graph, forget/restore, code history, adaptation, export, and serve.
+- CLI with init, doctor, sessions, records, search, context, memory, evidence, pages, documents, products, profile, graph, forget/restore, code history, adaptation, export, and serve.
 - Loopback-only HTTP API with Bearer auth, timing-safe comparison, body limits, structured errors, session lifecycle, and dedupe.
 - Token-gated read-only dashboard with HttpOnly cookie, CSP, and HTML escaping.
 - Typed TypeScript client with `AbortSignal` and structured API errors.
-- MCP stdio server with 36 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
+- MCP stdio server with 42 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
 - Subpath exports for core, types, MCP, plugin, recorder, adapters, memory, OpenCode types, server, and client.
 
-### 11. Problem-triggered adaptation
+### 12. Problem-triggered adaptation
 
 Most memory systems either ask onboarding questions or scan every message. This one stays idle.
 
@@ -442,6 +450,12 @@ Snapshots live in a separate Git repository under the Fons data directory, never
 ### Documents
 
 Documents are UTF-8 text. Ingest splits them into 1,200-character chunks with 150 characters of overlap, and refuses documents that would exceed 5,000 chunks, recording each revision as a `document.ingest` event. Deleting records `document.delete`. The index carries a revision derived from the document events and an integrity hash; a mismatch, missing event file, or unparseable record makes the index fail closed and rebuild instead of returning partial results.
+
+### Product catalog
+
+The product catalog is an independent logical store inside the same ledger. `product.upsert` writes a full snapshot of SKU, name, category, brand, summary, details, specs, aliases, tags, and price; `product.archive` marks it archived without deleting history. `product_id` is derived from space + lowercase SKU, so the same SKU in another space is a different product. A dedicated `products.lock` serializes fold-and-append, while forget/restore filters product events exactly like other memory and re-folds visibility.
+
+Natural-language detection is deterministic: it splits sentences, matches known products by SKU, name, or alias, extracts prices (with currency inference), spec assignments and changes, new-product wording, and discontinue intent. It returns a classification, per-change candidates, confidence, `should_store`, and `requires_confirmation`. Detection never writes on its own; the CLI `product apply`, `POST /v1/products/detect` with `apply: true`, and MCP `product_apply` with `confirm: true` are the only write paths.
 
 ### Interfaces and the shared core
 
@@ -778,6 +792,7 @@ This table compares only local/self-hosted capabilities. Cloud-only features (ho
 | Document cap | 10,000 documents on self-host | No 10,000 cap; tested with 10,001 | `npm run bench:docs` |
 | LLM/embedding key | At least one LLM key required | Core needs neither; offline BM25 + deterministic chunks | `llm_key_required: false`, `network_required: false` |
 | Document ingest | Closed engine; OSS layer has no ingest | Ledger events, content-addressed blobs, spaces, versions, delete/revive | `src/tests/documents.test.ts` |
+| Product / support knowledge | Requires an external database or cloud structured store | Independent product catalog in the same ledger: `product.upsert`/`product.archive`, stable SKU IDs, specs, price, BM25 search, NL detection with confirm-gated writes | `src/tests/products.test.ts` |
 | Namespace isolation | Namespaces | Spaces (1–64 chars, no control chars or slashes) | Same |
 | Profiles | Yes | `profile` CLI / `GET /v1/profile` with page/document/event sources | `src/tests/profile.test.ts` |
 | Temporal / relations | Temporal graph in the engine | Provenance graph + evidence conflict timeline; not a semantic KG | `src/tests/graph.test.ts`, `memory.test.ts` |
@@ -812,7 +827,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # optional OpenCode types
-│   ├── tests/           # 317 node:test cases
+│   ├── tests/           # 325 node:test cases
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # typed TypeScript client
@@ -838,7 +853,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 317 tests (316 pass, 1 skipped on Windows symlink EPERM)
+npm test                 # 325 tests (324 pass, 1 skipped on Windows symlink EPERM)
 npm run test:package     # pack, install in a clean consumer, verify CLI/API/MCP/SDK
 npm run demo             # full flow in a temporary workspace; -- --keep keeps it
 npm run bench            # exact fixture
@@ -874,7 +889,7 @@ No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use th
 **Where is my data stored?**
 In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
 
-**Why do you say 317 tests when 316 pass?**
+**Why do you say 325 tests when 324 pass?**
 One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
 
 **What happens if the process crashes during a write?**

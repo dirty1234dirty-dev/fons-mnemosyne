@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 317 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 325 passing" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 325 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -62,7 +62,7 @@
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
-| Проверка | 317 автоматических тестов · 316 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 325 автоматических тестов · 324 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · платный baseline `not_run` |
 | Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
 | Статус | v0.2.0 local-first preview; по design — один пользователь |
@@ -217,22 +217,30 @@ fons-mnemosyne restore --latest
 - Нет ограничения в 10 000 документов; не нужны ключи LLM или embedding; полностью офлайн.
 - Только текст: md, txt, json, csv и распространённые расширения исходного кода.
 
-### 9. Профили и происхождение
+### 9. Каталог товаров для чат-ботов поддержки
+
+- Отдельное логическое хранилище в том же журнале, не смешанное с документами или страницами: SKU, название, категория, бренд, цена, характеристики (key/value), псевдонимы, теги, краткое описание и детали.
+- События `product.upsert` / `product.archive`; стабильные `prd_` ID из space + SKU; пространства, версии/rev и мягкое архивирование.
+- Определение на естественном языке работает локально (без ключей LLM/embedding): сопоставление SKU/названия/псевдонима, цена с выводом валюты, изменения характеристик, новые товары и намерение снять с продажи, плюс уверенность и флаг подтверждения.
+- По умолчанию определение только читает. Для записи нужны CLI `product apply`, `POST /v1/products/detect` с `apply: true` или MCP `product_apply` с `confirm: true`.
+- Полевой BM25-поиск с усилением точного SKU/названия; забытые события товаров исчезают из list/search, как и любая другая память.
+
+### 10. Профили и происхождение
 
 - `profile` объединяет core memory, недавние решения, открытые задачи, файлы и статистику документов с источниками page/document/event.
 - `graph` описывает только происхождение: какая сессия касалась файла, создала решение или загрузила документ.
 - Видимость forget/delete соблюдается во всех представлениях.
 
-### 10. Локальная платформа, а не только библиотека
+### 11. Локальная платформа, а не только библиотека
 
-- CLI: init, doctor, session, record, search, context, memory, evidence, page, documents, profile, graph, forget/restore, code history, adaptation, export, serve.
+- CLI: init, doctor, session, record, search, context, memory, evidence, page, documents, products, profile, graph, forget/restore, code history, adaptation, export, serve.
 - HTTP API только на loopback: Bearer, timing-safe сравнение, лимит тела, структурированные ошибки, жизненный цикл сессий, дедупликация.
 - Read-only dashboard с токеном: HttpOnly cookie, CSP, экранирование HTML.
 - Типизированный TypeScript-клиент с `AbortSignal` и структурированными ошибками API.
-- MCP stdio server с 36 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
+- MCP stdio server с 42 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
 - Subpath-экспорты: core, types, mcp, plugin, recorder, adapters, memory, opencode types, server, client.
 
-### 11. Адаптация по триггеру проблемы
+### 12. Адаптация по триггеру проблемы
 
 Большинство систем памяти либо проводят онбординг, либо сканируют каждое сообщение. Эта остаётся idle.
 
@@ -442,6 +450,12 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 ### Документы
 
 Документы — только текст UTF-8. Ingest делит их на фрагменты по 1 200 символов с перекрытием 150, документы, превышающие 5 000 фрагментов, отклоняются; каждая revision записывается как событие `document.ingest`; удаление — `document.delete`. Индекс несёт revision, выведенную из событий документов, и integrity hash; несовпадение, отсутствие файла событий или неразбираемая запись переводят индекс в fail closed и пересборку вместо частичных результатов.
+
+### Каталог товаров
+
+Каталог товаров — независимое логическое хранилище в том же журнале. `product.upsert` записывает полный snapshot SKU, названия, категории, бренда, описания, деталей, характеристик, псевдонимов, тегов и цены; `product.archive` помечает товар архивным, не удаляя историю. `product_id` выводится из space + SKU в нижнем регистре, поэтому один SKU в разных пространствах — разные товары. Отдельный `products.lock` сериализует fold+append; forget/restore фильтрует события товаров так же, как любую другую память, и пересчитывает видимость.
+
+Определение на естественном языке детерминировано: разбивает предложения, сопоставляет известные товары по SKU, названию или псевдониму, извлекает цены (с выводом валюты), назначения и изменения характеристик, формулировки нового товара и снятия с продажи. Возвращает classification, кандидатов по каждому изменению, confidence, `should_store` и `requires_confirmation`. Само определение не пишет; единственные пути записи — CLI `product apply`, `POST /v1/products/detect` с `apply: true` и MCP `product_apply` с `confirm: true`.
 
 ### Интерфейсы и общий core
 
@@ -778,6 +792,7 @@ fons-mnemosyne export <session-id> --format md --out session.md
 | Лимит документов | 10 000 документов в self-host | Лимита 10 000 нет; проверено на 10 001 | `npm run bench:docs` |
 | Ключ LLM/embedding | Нужен минимум один LLM key | Ядру не нужен; офлайн BM25 + детерминированные чанки | `llm_key_required: false`, `network_required: false` |
 | Ingest документов | Закрытый движок; в OSS-слое ingest нет | События журнала, content-addressed blob, пространства, версии, delete/revive | `src/tests/documents.test.ts` |
+| Товары / знания поддержки | Нужна внешняя БД или облачное структурное хранилище | Независимый каталог товаров в том же журнале: `product.upsert`/`product.archive`, стабильные SKU ID, характеристики, цена, BM25-поиск, NL-определение с записью только после confirm | `src/tests/products.test.ts` |
 | Изоляция namespace | Namespaces | Spaces (1–64 символа, без control-символов и слэшей) | Там же |
 | Профили | Есть | `profile` CLI / `GET /v1/profile` с источниками | `src/tests/profile.test.ts` |
 | Temporal / связи | Temporal graph внутри движка | Граф происхождения + временная линия конфликтов evidence; не семантический KG | `src/tests/graph.test.ts`, `memory.test.ts` |
@@ -812,7 +827,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 317 тестов node:test
+│   ├── tests/           # 325 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -838,7 +853,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 317 тестов (316 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 325 тестов (324 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -874,7 +889,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 317 тестов, а проходят 316?**
+**Почему сказано 325 тестов, а проходят 324?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**

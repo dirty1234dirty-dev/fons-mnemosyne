@@ -126,6 +126,38 @@ export type {
   IngestInput,
   IngestResult,
 } from "./documents.js";
+export {
+  DEFAULT_PRODUCT_SPACE,
+  PRODUCT_EVENT_TYPES,
+  archiveProduct,
+  detectProductChanges,
+  detectProductChangesInText,
+  getProduct,
+  latestProducts,
+  normalizePrice,
+  normalizeSku,
+  productIdFor,
+  productsRevision,
+  productsStats,
+  resetProductCaches,
+  searchProducts,
+  upsertProduct,
+} from "./products.js";
+export type {
+  ProductArchiveResult,
+  ProductChangeKind,
+  ProductDetection,
+  ProductDetectionCandidate,
+  ProductDetectionMatch,
+  ProductDetectionOptions,
+  ProductInput,
+  ProductPatch,
+  ProductPrice,
+  ProductRecord,
+  ProductSearchHit,
+  ProductStatus,
+  ProductUpsertResult,
+} from "./products.js";
 export { buildProfile } from "./profile.js";
 export type { ProfileBundle, ProfileDecision } from "./profile.js";
 export {

@@ -4,6 +4,11 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+### Added
+
+- Independent product catalog for customer-service bots: `product.upsert`/`product.archive` ledger events, stable space+SKU IDs, specs, prices, aliases, tags, archive, and field-level BM25 search.
+- Deterministic natural-language product-change detection (SKU/name/alias matching, price and currency inference, spec changes, new-product and discontinue intent) exposed through CLI `product detect|apply|add|list|show|search|archive`, `/v1/products*`, SDK methods, and six MCP tools; writes require explicit confirmation.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

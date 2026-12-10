@@ -51,6 +51,15 @@ import {
   searchDocuments,
 } from "./core/documents.js";
 import {
+  archiveProduct,
+  detectProductChanges,
+  getProduct,
+  latestProducts,
+  productsStats,
+  searchProducts,
+  upsertProduct,
+} from "./core/products.js";
+import {
   applyForget,
   computeImpact,
   listTombstones,
@@ -1197,6 +1206,190 @@ server.registerTool(
         includeDeleted: args.include_deleted,
       }).slice(0, args.limit ?? 50);
       return { documents: records, stats: documentsStats(config) };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_product_detect",
+  {
+    title: "Detect product changes",
+    description:
+      "Classify natural-language text against the local product catalog. Returns whether it contains a product change, per-change candidates (sku, price, spec, archive, new product), confidence, and whether confirmation is required. Read-only: nothing is written.",
+    inputSchema: {
+      text: z.string().describe("Natural-language statement to classify"),
+      space: z.string().optional().describe("Catalog space; default 'catalog'"),
+      default_currency: z.string().optional().describe("Currency for bare amounts, e.g. TWD"),
+      min_confidence: z.number().min(0).max(1).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      return detectProductChanges(config, args.text, {
+        space: args.space,
+        defaultCurrency: args.default_currency,
+        minConfidence: args.min_confidence,
+      });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_product_apply",
+  {
+    title: "Apply product changes",
+    description:
+      "Detect and write product changes from natural-language text into the catalog ledger. Refuses to write unless confirm=true. Candidates flagged requires_confirmation are only applied when confirm=true; empty or unidentifiable changes are skipped. Each write is a hash-chained product.upsert or product.archive event.",
+    inputSchema: {
+      text: z.string(),
+      space: z.string().optional(),
+      confirm: z.boolean().describe("Must be true to allow writes"),
+      default_currency: z.string().optional(),
+      session_id: z.string().optional().describe("Open session to record the change in"),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+  },
+  async (args) =>
+    guard(() => {
+      if (args.confirm !== true) throw new Error("Product apply requires confirm=true");
+      const config = getConfig();
+      requireRecording(config);
+      const detection = detectProductChanges(config, args.text, {
+        space: args.space,
+        defaultCurrency: args.default_currency,
+      });
+      const applied: Array<{ kind: string; sku: string; product_id: string; unchanged: boolean }> = [];
+      const skipped: string[] = [];
+      for (const candidate of detection.candidates) {
+        if (!candidate.should_store) {
+          skipped.push(`${candidate.kind}: not confident enough to store`);
+          continue;
+        }
+        const sku = candidate.patch.sku;
+        if (!sku) {
+          skipped.push(`${candidate.kind}: no sku`);
+          continue;
+        }
+        if (candidate.kind === "archive") {
+          const result = archiveProduct(config, sku, {
+            space: candidate.patch.space,
+            sessionId: args.session_id,
+          });
+          applied.push({
+            kind: "archive",
+            sku,
+            product_id: result.product.product_id,
+            unchanged: result.unchanged,
+          });
+          continue;
+        }
+        const result = upsertProduct(
+          config,
+          { ...candidate.patch, sku },
+          { sessionId: args.session_id },
+        );
+        applied.push({
+          kind: candidate.kind,
+          sku,
+          product_id: result.product.product_id,
+          unchanged: result.unchanged,
+        });
+      }
+      return { detection, applied, skipped };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_product_get",
+  {
+    title: "Get product",
+    description: "Fetch one product record by product id or sku. Read-only.",
+    inputSchema: {
+      ref: z.string().describe("Product id (prd_...) or sku"),
+      space: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      return { product: getProduct(config, args.ref, { space: args.space }) };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_product_list",
+  {
+    title: "List products",
+    description: "List catalog products with statistics. Read-only.",
+    inputSchema: {
+      space: z.string().optional(),
+      include_archived: z.boolean().optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const products = latestProducts(config, {
+        space: args.space,
+        includeArchived: args.include_archived,
+      }).slice(0, args.limit ?? 50);
+      return { products, stats: productsStats(config) };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_product_search",
+  {
+    title: "Search products",
+    description:
+      "BM25 search over product sku, name, aliases, tags, details, and specs. Read-only: results cite product_id, event_id, and session_id.",
+    inputSchema: {
+      query: z.string(),
+      space: z.string().optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+      include_archived: z.boolean().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      return {
+        hits: searchProducts(config, args.query, {
+          space: args.space,
+          limit: args.limit ?? 8,
+          includeArchived: args.include_archived,
+        }),
+      };
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_product_archive",
+  {
+    title: "Archive product",
+    description:
+      "Archive a product (soft delete) by product id or sku. The record stays in the ledger and can still be read with include_archived.",
+    inputSchema: {
+      ref: z.string(),
+      space: z.string().optional(),
+      reason: z.string().optional(),
+      session_id: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      requireRecording(config);
+      return archiveProduct(config, args.ref, {
+        space: args.space,
+        reason: args.reason,
+        sessionId: args.session_id,
+      });
     }),
 );
 

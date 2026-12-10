@@ -1,5 +1,13 @@
 import type { ContextBundle, SearchHit, SessionMeta, FonsEvent } from "./core/types.js";
 import type { DocumentRecord, DocumentHit, IngestResult } from "./core/documents.js";
+import type {
+  ProductArchiveResult,
+  ProductDetection,
+  ProductInput,
+  ProductRecord,
+  ProductSearchHit,
+  ProductUpsertResult,
+} from "./core/products.js";
 import type { ProfileBundle } from "./core/profile.js";
 import type { GraphBundle } from "./core/graph.js";
 import type { EvidenceBundle } from "./core/evidence.js";
@@ -327,6 +335,94 @@ export class FonsMnemosyneClient {
     if (space) params.set("space", space);
     const suffix = params.size ? `?${params.toString()}` : "";
     return this.request("DELETE", `/v1/documents/${encodeURIComponent(docId)}${suffix}`, undefined, { signal });
+  }
+
+  products(options: RequestOptions & { space?: string; limit?: number; includeArchived?: boolean } = {}): Promise<{
+    products: ProductRecord[];
+    stats: Record<string, unknown>;
+  }> {
+    const { signal, space, limit, includeArchived } = options;
+    const params = new URLSearchParams();
+    if (space) params.set("space", space);
+    if (limit !== undefined) params.set("limit", String(limit));
+    if (includeArchived) params.set("include_archived", "1");
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/products${suffix}`, undefined, { signal });
+  }
+
+  product(ref: string, options: RequestOptions & { space?: string } = {}): Promise<{ product: ProductRecord }> {
+    const { signal, space } = options;
+    const params = new URLSearchParams();
+    if (space) params.set("space", space);
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/products/${encodeURIComponent(ref)}${suffix}`, undefined, { signal });
+  }
+
+  applyProduct(
+    input: ProductInput & { session_id?: string },
+    options: RequestOptions = {},
+  ): Promise<ProductUpsertResult> {
+    return this.request("POST", "/v1/products", input, options);
+  }
+
+  archiveProduct(
+    ref: string,
+    options: RequestOptions & { space?: string; reason?: string; session_id?: string } = {},
+  ): Promise<ProductArchiveResult> {
+    const { signal, space, reason, session_id } = options;
+    const params = new URLSearchParams();
+    if (space) params.set("space", space);
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request(
+      "DELETE",
+      `/v1/products/${encodeURIComponent(ref)}${suffix}`,
+      { ...(reason ? { reason } : {}), ...(session_id ? { session_id } : {}) },
+      { signal },
+    );
+  }
+
+  detectProductChanges(
+    text: string,
+    options: RequestOptions & {
+      space?: string;
+      defaultCurrency?: string;
+      minConfidence?: number;
+      apply?: boolean;
+      confirm?: boolean;
+      session_id?: string;
+    } = {},
+  ): Promise<{
+    detection: ProductDetection;
+    applied: Array<{ kind: string; sku: string; product_id: string; unchanged: boolean }>;
+    skipped: string[];
+  }> {
+    const { signal, space, defaultCurrency, minConfidence, apply, confirm, session_id } = options;
+    return this.request(
+      "POST",
+      "/v1/products/detect",
+      {
+        text,
+        ...(space ? { space } : {}),
+        ...(defaultCurrency ? { default_currency: defaultCurrency } : {}),
+        ...(minConfidence !== undefined ? { min_confidence: minConfidence } : {}),
+        ...(apply ? { apply } : {}),
+        ...(confirm ? { confirm } : {}),
+        ...(session_id ? { session_id } : {}),
+      },
+      { signal },
+    );
+  }
+
+  searchProducts(
+    query: string,
+    options: RequestOptions & { space?: string; limit?: number; includeArchived?: boolean } = {},
+  ): Promise<{ query: string; hits: ProductSearchHit[] }> {
+    const { signal, space, limit, includeArchived } = options;
+    const params = new URLSearchParams({ q: query });
+    if (space) params.set("space", space);
+    if (limit !== undefined) params.set("limit", String(limit));
+    if (includeArchived) params.set("include_archived", "1");
+    return this.request("GET", `/v1/products/search?${params.toString()}`, undefined, { signal });
   }
 
   profile(options: RequestOptions = {}): Promise<ProfileBundle> {

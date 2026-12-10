@@ -29,6 +29,16 @@ import {
   latestDocuments,
   searchDocuments,
 } from "./core/documents.js";
+import {
+  archiveProduct,
+  detectProductChanges,
+  getProduct,
+  latestProducts,
+  productsStats,
+  searchProducts,
+  upsertProduct,
+} from "./core/products.js";
+import type { ProductDetectionCandidate, ProductInput } from "./core/products.js";
 import { buildProfile } from "./core/profile.js";
 import { buildGraph } from "./core/graph.js";
 import { codeSnapshotStats } from "./core/code.js";
@@ -85,8 +95,15 @@ function toHttpError(error: unknown): HttpError {
     return new HttpError(409, error.message, "session_closed");
   }
   const message = error instanceof Error ? error.message : String(error);
-  if (/^Document not found|^Session not found/.test(message)) {
+  if (/^Document not found|^Session not found|^Product not found/.test(message)) {
     return new HttpError(404, message);
+  }
+  if (
+    /^(?:Product .*(?:required|too long|invalid|must|contains|ambiguous)|Product sku|Product name|Product price|Product spec|Too many product)/.test(
+      message,
+    )
+  ) {
+    return new HttpError(400, message);
   }
   if (/^Adaptation (?:candidate|preference) not found:/.test(message)) {
     return new HttpError(404, message);
@@ -250,6 +267,86 @@ function optionalNumber(body: Record<string, unknown>, key: string, fallback: nu
     throw new HttpError(400, `${key} must be a finite number`);
   }
   return Math.max(min, Math.min(max, Math.floor(value)));
+}
+
+function optionalStringArray(value: unknown, label: string): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+    throw new HttpError(400, `${label} must be an array of strings`);
+  }
+  return value as string[];
+}
+
+function parseProductSpecs(value: unknown): Record<string, string | null> | undefined {
+  if (value === undefined) return undefined;
+  const source = asObject(value);
+  const specs: Record<string, string | null> = {};
+  for (const [key, raw] of Object.entries(source)) {
+    if (raw !== null && typeof raw !== "string") {
+      throw new HttpError(400, "specs values must be strings or null");
+    }
+    specs[key] = raw as string | null;
+  }
+  return specs;
+}
+
+function parseProductPrice(value: unknown): ProductInput["price"] | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const price = asObject(value);
+  if (typeof price.amount !== "number" || !Number.isFinite(price.amount)) {
+    throw new HttpError(400, "price.amount must be a finite number");
+  }
+  if (typeof price.currency !== "string") throw new HttpError(400, "price.currency must be a string");
+  return { amount: price.amount, currency: price.currency };
+}
+
+function productInputFromBody(body: Record<string, unknown>): ProductInput {
+  const sku = optionalString(body, "sku", 128)?.trim();
+  if (!sku) throw new HttpError(400, "sku is required");
+  const nullable = (key: string, max: number): string | null | undefined => {
+    if (body[key] === null) return null;
+    return optionalString(body, key, max);
+  };
+  return {
+    sku,
+    name: optionalString(body, "name", 512),
+    space: optionalString(body, "space", 64),
+    category: nullable("category", 256),
+    brand: nullable("brand", 256),
+    summary: nullable("summary", 2000),
+    details: nullable("details", 20000),
+    specs: parseProductSpecs(body.specs),
+    aliases: optionalStringArray(body.aliases, "aliases"),
+    tags: optionalStringArray(body.tags, "tags"),
+    price: parseProductPrice(body.price),
+    changeNote: optionalString(body, "change_note", 2000),
+  };
+}
+
+function applyDetectedCandidate(
+  config: FonsConfig,
+  candidate: ProductDetectionCandidate,
+  sessionId?: string,
+): { kind: string; sku: string; product_id: string; unchanged: boolean } | undefined {
+  const sku = candidate.patch.sku;
+  if (!sku) return undefined;
+  if (candidate.kind === "archive") {
+    const result = archiveProduct(config, sku, { space: candidate.patch.space, sessionId });
+    return {
+      kind: "archive",
+      sku,
+      product_id: result.product.product_id,
+      unchanged: result.unchanged,
+    };
+  }
+  const result = upsertProduct(config, { ...candidate.patch, sku } as ProductInput, { sessionId });
+  return {
+    kind: candidate.kind,
+    sku,
+    product_id: result.product.product_id,
+    unchanged: result.unchanged,
+  };
 }
 
 function normalizeRange(body: Record<string, unknown>): { from?: string; to?: string } {
@@ -657,6 +754,110 @@ async function handleRequest(
     }
     if (method === "DELETE") requireRecording(config);
     sendJson(res, 200, { document: deleteDocument(config, docId, { space }) });
+    return;
+  }
+  if (method === "GET" && pathname === "/v1/products") {
+    const space = url.searchParams.get("space") ?? undefined;
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Number(limitParam) : 100;
+    if (!Number.isFinite(limit)) throw new HttpError(400, "limit must be a number");
+    const includeArchived = url.searchParams.get("include_archived") === "1";
+    const records = latestProducts(config, { space, includeArchived }).slice(
+      0,
+      Math.max(1, Math.min(500, Math.floor(limit))),
+    );
+    sendJson(res, 200, { products: records, stats: productsStats(config) });
+    return;
+  }
+  if (method === "POST" && pathname === "/v1/products") {
+    requireRecording(config);
+    const body = asObject(await readJsonBody(req, bodyLimit));
+    const sessionId = optionalString(body, "session_id", 160) || undefined;
+    const result = upsertProduct(config, productInputFromBody(body), { sessionId });
+    sendJson(res, result.unchanged ? 200 : 201, result);
+    return;
+  }
+  if (method === "POST" && pathname === "/v1/products/detect") {
+    const body = asObject(await readJsonBody(req, bodyLimit));
+    const text = optionalString(body, "text", bodyLimit);
+    if (!text || !text.trim()) throw new HttpError(400, "text is required");
+    const space = optionalString(body, "space", 64);
+    let minConfidence: number | undefined;
+    if (body.min_confidence !== undefined) {
+      if (typeof body.min_confidence !== "number" || !Number.isFinite(body.min_confidence)) {
+        throw new HttpError(400, "min_confidence must be a finite number");
+      }
+      minConfidence = Math.max(0, Math.min(1, body.min_confidence));
+    }
+    const detection = detectProductChanges(config, text, {
+      space,
+      defaultCurrency: optionalString(body, "default_currency", 8),
+      minConfidence,
+    });
+    const apply = body.apply === true;
+    if (!apply) {
+      sendJson(res, 200, { detection, applied: [], skipped: [] });
+      return;
+    }
+    requireRecording(config);
+    const confirm = body.confirm === true;
+    const sessionId = optionalString(body, "session_id", 160) || undefined;
+    const applied: Array<{ kind: string; sku: string; product_id: string; unchanged: boolean }> = [];
+    const skipped: string[] = [];
+    for (const candidate of detection.candidates) {
+      if (!candidate.should_store && !confirm) {
+        skipped.push(`${candidate.kind}: needs confirmation`);
+        continue;
+      }
+      if (candidate.requires_confirmation && !confirm) {
+        skipped.push(`${candidate.kind}: needs confirm=true`);
+        continue;
+      }
+      const result = applyDetectedCandidate(config, candidate, sessionId);
+      if (result) applied.push(result);
+      else skipped.push(`${candidate.kind}: no sku`);
+    }
+    sendJson(res, applied.length ? 201 : 200, { detection, applied, skipped });
+    return;
+  }
+  if (method === "GET" && pathname === "/v1/products/search") {
+    const query = url.searchParams.get("q") ?? url.searchParams.get("query") ?? "";
+    const space = url.searchParams.get("space") ?? undefined;
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Number(limitParam) : 20;
+    if (!Number.isFinite(limit)) throw new HttpError(400, "limit must be a number");
+    const hits = searchProducts(config, query, {
+      space,
+      limit: Math.max(1, Math.min(100, Math.floor(limit))),
+      includeArchived: url.searchParams.get("include_archived") === "1",
+    });
+    sendJson(res, 200, { query, hits });
+    return;
+  }
+  const productMatch = pathname.match(/^\/v1\/products\/([^/]+)$/);
+  if (productMatch && (method === "GET" || method === "DELETE")) {
+    let ref: string;
+    try {
+      ref = decodeURIComponent(productMatch[1]);
+    } catch {
+      throw new HttpError(400, "Invalid path encoding");
+    }
+    const space = url.searchParams.get("space") ?? undefined;
+    if (method === "GET") {
+      sendJson(res, 200, { product: getProduct(config, ref, { space }) });
+      return;
+    }
+    requireRecording(config);
+    const hasBody =
+      Number(req.headers["content-length"] ?? 0) > 0 || Boolean(req.headers["transfer-encoding"]);
+    const body = hasBody ? asObject(await readJsonBody(req, bodyLimit)) : {};
+    const sessionId = optionalString(body, "session_id", 160) || undefined;
+    const result = archiveProduct(config, ref, {
+      space,
+      reason: optionalString(body, "reason", 2000),
+      sessionId,
+    });
+    sendJson(res, 200, result);
     return;
   }
   if (method === "GET" && pathname === "/v1/profile") {

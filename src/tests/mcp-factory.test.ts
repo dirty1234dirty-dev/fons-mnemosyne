@@ -55,6 +55,12 @@ test("MCP module is import-safe and factory tools use the injected workspace", a
       "fons_mnemosyne_memory",
       "fons_mnemosyne_page",
       "fons_mnemosyne_pages",
+      "fons_mnemosyne_product_apply",
+      "fons_mnemosyne_product_archive",
+      "fons_mnemosyne_product_detect",
+      "fons_mnemosyne_product_get",
+      "fons_mnemosyne_product_list",
+      "fons_mnemosyne_product_search",
       "fons_mnemosyne_record",
       "fons_mnemosyne_recover",
       "fons_mnemosyne_restore",
@@ -92,6 +98,40 @@ test("MCP module is import-safe and factory tools use the injected workspace", a
       textResult(await client.callTool({ name: "fons_mnemosyne_session_list", arguments: { open_only: true } })),
     ) as Array<{ id: string }>;
     assert.deepEqual(listed.map((session) => session.id), [started.id]);
+
+    const detection = JSON.parse(
+      textResult(
+        await client.callTool({
+          name: "fons_mnemosyne_product_detect",
+          arguments: { text: "新增商品：無線耳機 X200，售價 2990 元" },
+        }),
+      ),
+    ) as { classification: string; should_store: boolean };
+    assert.equal(detection.classification, "product_change");
+    assert.equal(detection.should_store, true);
+    const unconfirmed = await client.callTool({
+      name: "fons_mnemosyne_product_apply",
+      arguments: { text: "新增商品：無線耳機 X200，售價 2990 元" },
+    });
+    assert.equal(unconfirmed.isError, true);
+    const applied = JSON.parse(
+      textResult(
+        await client.callTool({
+          name: "fons_mnemosyne_product_apply",
+          arguments: {
+            text: "新增商品：無線耳機 X200，售價 2990 元",
+            confirm: true,
+            session_id: started.id,
+          },
+        }),
+      ),
+    ) as { applied: Array<{ sku: string }> };
+    assert.equal(applied.applied[0]?.sku, "X200");
+    const productList = JSON.parse(
+      textResult(await client.callTool({ name: "fons_mnemosyne_product_list", arguments: {} })),
+    ) as { products: Array<{ sku: string; price?: { amount: number } }> };
+    assert.equal(productList.products[0]?.sku, "X200");
+    assert.equal(productList.products[0]?.price?.amount, 2990);
 
     await client.callTool({
       name: "fons_mnemosyne_document_ingest",

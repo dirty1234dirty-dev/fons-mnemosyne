@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授權 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="測試 — 317 個通過" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="測試 — 325 個通過" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 317 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 325 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -62,7 +62,7 @@
 | 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
 | 衍生視圖 | `session.md`、recovery Markdown、pages、summary、文件索引、context bundle |
-| 驗證狀態 | 317 個自動化測試 · 316 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
+| 驗證狀態 | 325 個自動化測試 · 324 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 付費對照 `not_run` |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
 | 狀態 | v0.2.0 本地優先預覽版；設計上為單使用者 |
@@ -217,22 +217,30 @@ fons-mnemosyne restore --latest
 - 沒有 10,000 份文件上限；不需要 LLM/embedding key；完全離線。
 - 只處理文字：md、txt、json、csv 與常見程式碼副檔名。
 
-### 9. Profile 與 provenance
+### 9. 商品規格儲藏庫（客服機器人）
+
+- 同一 ledger 內的獨立邏輯儲存庫，不與文件或 page 混用：SKU、名稱、分類、品牌、價格、規格 key/value、別名、標籤、摘要與詳情。
+- `product.upsert`、`product.archive` 事件；`prd_` ID 由 space + SKU 穩定產生；支援 space、version/rev 與 archive 軟刪除。
+- 自然語言判定完全在本地規則執行（無 LLM/embedding key）：SKU/名稱/別名比對、價格與幣別推斷、規格變更、新增商品與停產語句，附信心與 confirm 標記。
+- 判定預設唯讀。要寫入必須用 CLI `product apply`、`POST /v1/products/detect` 的 `apply: true`，或 MCP `product_apply` 的 `confirm: true`。
+- 欄位級 BM25 搜尋與 SKU/名稱 exact 加成；被 forget 的商品事件和其他記憶一樣從 list/search 消失。
+
+### 10. Profile 與 provenance
 
 - `profile` 組合 core memory、最近決策、open loops、檔案與文件統計，附 page/document/event 來源。
 - `graph` 只陳述來源關係：哪個 session 碰過哪個檔、產生哪個決策、ingest 哪份文件。
 - forget/delete 的可見性一路貫穿。
 
-### 10. 本機平台，不只是 library demo
+### 11. 本機平台，不只是 library demo
 
-- CLI：init、doctor、session、record、search、context、memory、evidence、page、documents、profile、graph、forget/restore、code history、adaptation、export、serve。
+- CLI：init、doctor、session、record、search、context、memory、evidence、page、documents、products、profile、graph、forget/restore、code history、adaptation、export、serve。
 - Loopback-only HTTP API：Bearer、timing-safe 比較、body limit、結構化錯誤、session lifecycle、dedupe。
 - Token-gated 唯讀 dashboard：HttpOnly cookie、CSP、HTML escaping。
 - 型別化 TypeScript client：`AbortSignal` 與結構化 API error。
-- MCP stdio server 36 個工具；`createMcpServer(getConfig?)` 可嵌入既有 Node 程序。
+- MCP stdio server 42 個工具；`createMcpServer(getConfig?)` 可嵌入既有 Node 程序。
 - Subpath exports：core、types、mcp、plugin、recorder、adapters、memory、opencode types、server、client。
 
-### 11. 問題觸發適配
+### 12. 問題觸發適配
 
 多數記憶系統不是一開始問卷，就是每則訊息都掃描。這一個平常保持 idle。
 
@@ -442,6 +450,12 @@ Snapshot 存在 Fons 資料目錄下獨立的 Git repo，絕不寫入使用者�
 ### 文件
 
 文件只接受 UTF-8 文字。Ingest 以 1,200 字元切塊、重疊 150 字元，超過 5,000 塊即拒絕 ingest，並將每個 revision 記錄成 `document.ingest` 事件；刪除記錄 `document.delete`。索引帶有由文件事件推導的 revision 與 integrity hash；revision 不符、事件檔缺失或記錄無法解析時，索引 fail closed 並重建，而不是回傳部分結果。
+
+### 商品規格儲藏庫
+
+商品 catalog 是同一 ledger 內的獨立邏輯儲存庫。`product.upsert` 寫入 SKU、名稱、分類、品牌、摘要、詳情、規格、別名、標籤與價格的完整 snapshot；`product.archive` 標記 archived 但不刪除歷史。`product_id` 由 space + 小寫 SKU 推導，同一 SKU 在不同 space 是不同商品。專用 `products.lock` 序列化 fold+append；forget/restore 與其他記憶一樣過濾商品事件並重新 fold 可見性。
+
+自然語言判定是確定性規則：切句、以 SKU/名稱/別名比對既有商品、抽取價格（含幣別推斷）、規格指定與變更、新增商品與停產語句，回傳 classification、逐項 candidates、confidence、`should_store` 與 `requires_confirmation`。判定本身不寫入；只有 CLI `product apply`、`POST /v1/products/detect` 的 `apply: true`、MCP `product_apply` 的 `confirm: true` 是寫入路徑。
 
 ### 介面與共用核心
 
@@ -778,6 +792,7 @@ fons-mnemosyne export <session-id> --format md --out session.md
 | 文件數上限 | 自架 10,000 份 | 未設 10,000 上限；以 10,001 份實測 | `npm run bench:docs` |
 | LLM/embedding key | 至少需要一個 LLM key | 核心不需要；離線 BM25 + 確定性 chunk | `llm_key_required: false`、`network_required: false` |
 | 文件 ingest | 引擎閉源；OSS 層不含 ingest | ledger 事件、content-addressed blob、space、version、delete/revive | `src/tests/documents.test.ts` |
+| 商品／客服知識 | 需外部資料庫或雲端結構化儲存 | 同一 ledger 的獨立 product catalog：`product.upsert`/`product.archive`、穩定 SKU ID、specs、價格、BM25 搜尋、自然語言判定與 confirm-gated 寫入 | `src/tests/products.test.ts` |
 | Namespace 隔離 | Namespaces | Spaces（1–64 字元，禁止控制字元與斜線） | 同上 |
 | Profiles | 有 | `profile` CLI / `GET /v1/profile`，附來源 | `src/tests/profile.test.ts` |
 | Temporal / 關聯 | 引擎內 temporal graph | Provenance graph + evidence 衝突時間線；不是語意 KG | `src/tests/graph.test.ts`、`memory.test.ts` |
@@ -812,7 +827,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可選 OpenCode types
-│   ├── tests/           # 317 個 node:test
+│   ├── tests/           # 325 個 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 型別化 TypeScript client
@@ -838,7 +853,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 317 個測試（316 pass、1 個 Windows symlink EPERM skip）
+npm test                 # 325 個測試（324 pass、1 個 Windows symlink EPERM skip）
 npm run test:package     # pack 後在乾淨 consumer 安裝並驗證 CLI/API/MCP/SDK
 npm run demo             # 暫存工作區跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -874,7 +889,7 @@ node dist/cli.js doctor
 **資料存在哪裡？**
 預設在工作區的 `.fons-mnemosyne/`；設定 `FONS_MNEMOSYNE_HOME` 時則放在該路徑下。帳本是 `sessions/<id>/events.jsonl`，其餘都是衍生檔案。
 
-**為什麼說 317 個測試，卻只有 316 通過？**
+**為什麼說 325 個測試，卻只有 324 通過？**
 有一個測試在 Windows 上被略過，因為建立 symlink 需要測試執行器不假設具備的權限。Skip 不是 pass，也不是 fail；數字照實呈現。
 
 **寫入途中程式崩潰會怎樣？**
