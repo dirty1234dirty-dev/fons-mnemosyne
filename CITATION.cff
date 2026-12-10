@@ -9,8 +9,8 @@ authors:
 license: AGPL-3.0-only
 repository-code: "https://github.com/dirty1234dirty-dev/fons-mnemosyne"
 url: "https://olithm.com/"
-version: "0.2.0"
-date-released: "2026-12-06"
+version: "0.3.0"
+date-released: "2026-12-11"
 keywords:
   - agent-memory
   - ai-memory

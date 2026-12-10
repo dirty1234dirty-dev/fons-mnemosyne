@@ -59,7 +59,7 @@
 
 | Пункт | Значение |
 | --- | --- |
-| Пакет | `fons-mnemosyne` 0.2.0, ESM, TypeScript strict |
+| Пакет | `fons-mnemosyne` 0.3.0, ESM, TypeScript strict |
 | Лицензия | AGPL-3.0-only (коммерческая лицензия через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
@@ -68,7 +68,7 @@
 | Проверка | 342 автоматических тестов · 341 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · платный baseline `not_run` |
 | Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
-| Статус | v0.2.0 local-first preview; по design — один пользователь |
+| Статус | v0.3.0 local-first preview; по design — один пользователь |
 
 ---
 
@@ -971,7 +971,7 @@ Append защищён блокировкой, fsync и атомарной зам
 Forget — мягкое удаление: журнал остаётся append-only, а производные представления скрывают диапазон через tombstone-манифест. Физическое стирание не реализовано и указано в roadmap.
 
 **Готово ли это к production?**
-Это local-first preview v0.2.0 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
+Это local-first preview v0.3.0 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
 
 **Можно ли использовать в закрытом продукте?**
 Лицензия — AGPL-3.0-only. Для закрытого или облачного коммерческого использования нужна отдельная лицензия; свяжитесь с OLITHM через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

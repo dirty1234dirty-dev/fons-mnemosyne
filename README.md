@@ -59,7 +59,7 @@
 
 | Item | Value |
 | --- | --- |
-| Package | `fons-mnemosyne` 0.2.0, ESM, TypeScript strict |
+| Package | `fons-mnemosyne` 0.3.0, ESM, TypeScript strict |
 | Licence | AGPL-3.0-only (commercial licensing via [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
@@ -68,7 +68,7 @@
 | Verification | 342 automated tests · 341 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
-| Status | v0.2.0 local-first preview; single-user by design |
+| Status | v0.3.0 local-first preview; single-user by design |
 
 ---
 
@@ -971,7 +971,7 @@ The append is locked, fsynced, and committed with an atomic metadata replace. A 
 Forget is soft deletion: the ledger stays append-only and the derived views hide the range through a tombstone manifest. Physical erasure is not implemented and is listed as roadmap work.
 
 **Is it production-ready?**
-It is a v0.2.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
+It is a v0.3.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
 
 **Can I use it in a closed-source product?**
 The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a separate licence; contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

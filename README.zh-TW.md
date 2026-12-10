@@ -59,7 +59,7 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 套件 | `fons-mnemosyne` 0.2.0，ESM，TypeScript strict |
+| 套件 | `fons-mnemosyne` 0.3.0，ESM，TypeScript strict |
 | 授權 | AGPL-3.0-only（商用授權請洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
 | 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
@@ -68,7 +68,7 @@
 | 驗證狀態 | 342 個自動化測試 · 341 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 付費對照 `not_run` |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
-| 狀態 | v0.2.0 本地優先預覽版；設計上為單使用者 |
+| 狀態 | v0.3.0 本地優先預覽版；設計上為單使用者 |
 
 ---
 
@@ -971,7 +971,7 @@ Append 有鎖、fsync 與原子 metadata 替換。最後一行撕裂或 meta tip
 Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone manifest 隱藏該範圍。物理抹除尚未實作，列在 roadmap。
 
 **可以上 production 嗎？**
-目前是 v0.2.0 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
+目前是 v0.3.0 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
 
 **可以放進閉源產品嗎？**
 授權是 AGPL-3.0-only。閉源或託管商用需要另外授權，請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 聯絡 OLITHM。

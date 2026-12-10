@@ -4,6 +4,8 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Changed
 
 - Every MCP tool now declares all four boolean annotations — `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` — with `openWorldHint: false` for the local-only server. Read-only tools are explicitly non-destructive, destructive write tools are never marked read-only, and product apply now reports its archive side effect. This matches MCP/OpenAI directory requirements that reject missing or non-boolean hints.
@@ -15,6 +17,10 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - Cross-session file-change ledger: `file.edit`/`file.changed` events are queryable by session, path, message, tool call, date, or keyword with before/after content, unified diff and hunk ranges; `superseded` and `current_state` expose overwritten records and on-disk drift. Exposed through CLI `changes list|show|file`, `GET /v1/changes`, SDK `changes()`/`change()`/`fileChanges()`, and three read-only MCP tools.
 - Independent product catalog for customer-service bots: `product.upsert`/`product.archive` ledger events, stable space+SKU IDs, specs, prices, aliases, tags, archive, and field-level BM25 search.
 - Deterministic natural-language product-change detection (SKU/name/alias matching, price and currency inference, spec changes, new-product and discontinue intent) exposed through CLI `product detect|apply|add|list|show|search|archive`, `/v1/products*`, SDK methods, and six MCP tools; writes require explicit confirmation.
+
+### Security
+
+- The MCP server exposes 46 tools, of which 27 are read-only and 6 are destructive; every tool declares `openWorldHint: false` and no tool performs network egress.
 
 ## [0.2.0] - 2026-12-06
 
@@ -39,5 +45,6 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/0faf2c1...main
-[0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...main
+[0.3.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.2.0
