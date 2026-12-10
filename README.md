@@ -21,6 +21,8 @@
 
 **A local-first AI agent memory platform for coding agents and ordinary applications.** Event-sourced LLM long-term memory is built on an immutable, hash-chained ledger — the only source of truth. Markdown, pages, recovery views, document indexes, profiles, and context bundles are all derived and rebuildable. No database, no cloud account, no required LLM key.
 
+**Built for retrieval by time and work type.** Every page and event carries a deterministic bilingual work-type label (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`), so questions like “what did I change last week?” or “which product decisions happened this month?” resolve without a vector database. When a conversation switches to a different kind of work, the previous segment is replaced in context by a deterministic, reversible summary — token usage stays bounded and the original transcript remains in the ledger.
+
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
 
 ---
@@ -62,6 +64,7 @@
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
+| Signature features | Time × work-type catalog; reversible switch compression; evidence-gated hybrid retrieval; time-range forget/restore; shadow Git code history |
 | Verification | 342 automated tests · 341 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
@@ -486,7 +489,7 @@ Pages vote user-turn classifications weighted by estimated tokens, keep types wi
 
 `catalog.ts` buckets visible pages by local-time hour/day/week/month (weeks start Monday), applies time-range, session, work-type, and keyword filters, and returns work-type totals plus `segment_compactions`. The limit is distributed newest-first and `truncated` is explicit. Read-only paths never rewrite the ledger; `ensure` only builds a missing page cache.
 
-The recorder keeps a current segment type and start sequence. Before a user message, if the new classification differs, meets `segmentMinConfidence`, and the prior segment meets `segmentMinEvents`/`segmentMinTokens`, it appends a `compaction` event with `reason: work_type_switch`, from/to types, `from_seq`/`to_seq`/`trigger_seq`, source event IDs, counts, tokens before/after, ratio, summary, key points, files, commands, and errors. `buildContext` and the hybrid transcript replace the pre-switch events with that summary plus post-switch events; archived pages and search still reach the original detail. On restart, the segment state rehydrates from the last switch's `to_seq + 1`.
+All `user.message` write paths (recorder, CLI `record`, HTTP `POST /v1/records`) share `compactOnWorkTypeSwitch()`, which rebuilds the current segment without state. Before a user message, if the new classification differs, meets `segmentMinConfidence`, and the prior segment meets `segmentMinEvents`/`segmentMinTokens`, it appends a `compaction` event with `reason: work_type_switch`, from/to types, `from_seq`/`to_seq`/`trigger_seq`, source event IDs, counts, tokens before/after, ratio, summary, key points, files, commands, and errors. Character budgets shrink deterministically for CJK text; if the summary would not reduce tokens it is not written, and deduped replays never trigger it twice. `buildContext` and the hybrid transcript replace the pre-switch events with that summary plus post-switch events; archived pages and search still reach the original detail.
 
 ### Interfaces and the shared core
 
@@ -977,7 +980,7 @@ The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a s
 
 ## Search terms
 
-Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, conversational memory for coding agents, **MCP memory server**, local-first RAG, hybrid BM25 search, event-sourced audit log, context compression, **time × work-type memory catalog**, work-type switch summarization, prompt-cache-friendly memory, session recovery, time-range forget/restore, shadow Git code history, and offline retrieval without a required vector database. It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
+Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, persistent memory for AI agents, chat and coding-session memory, **MCP memory server**, local-first RAG, hybrid BM25 search, event-sourced audit log, **context compression**, **memory compaction**, token-efficient memory, conversation summarization, **time × work-type memory catalog**, time-based memory retrieval, work-type classification, work-type switch summarization, prompt-cache-friendly memory, context window management, session recovery, time-range forget/restore, shadow Git code history, provenance and evidence-gated retrieval, and offline search without a required vector database (no SQLite, no hosted vector store). It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
 
 ---
 

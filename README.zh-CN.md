@@ -21,6 +21,8 @@
 
 **给 coding agent 与一般应用程序使用的本地优先 AI agent 记忆平台。** 以不可变、hash-chained 事件帐本承载事件溯源的 LLM 长期记忆，帐本是唯一真相；Markdown、pages、recovery view、文档索引、profile 与 context bundle 全部是衍生视图，都能重建。不需要数据库、不需要云端帐号、内核不需要 LLM key。
 
+**为时间与工作类型检索而设计。** 每个 page 与事件都带有确定性中英双语工作类型标签（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`），因此「上周改了哪些代码？」、「这个月有哪些商品决策？」不需要矢量数据库就能回答。当对话切换到不同类型的工作，前一段会在 context 中以确定性、可逆的摘要取代——token 用量保持可控，原始逐字稿仍完整留在 ledger。
+
 > Fons — 泉源。Mnemosyne — 记忆。一口在自己的机器上运作、可验证的记忆之泉。
 
 ---
@@ -62,6 +64,7 @@
 | 运行环境 | Node.js ≥ 22.5；不需要数据库、云端帐号、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帐本，加上 content-addressed blob 保存 |
 | 衍生视图 | `session.md`、recovery Markdown、pages、summary、文档索引、context bundle |
+| 主打能力 | 时间 × 工作类型 catalog；可逆切换压缩；证据把关的混合检索；时间范围 forget/restore；shadow Git 代码历史 |
 | 验证状态 | 342 个自动化测试 · 341 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
 | 基准测试 | CodeLedgerBench exact / natural · 10,001 份文档 ingest · 付费对照 `not_run` |
 | 接口 | CLI、本地 HTTP API 与 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
@@ -486,7 +489,7 @@ Page 按估算 tokens 加权投票 user turn 的分类，保留最高分 40% 以
 
 `catalog.ts` 按本地时间把可见 page 分到 hour/day/week/month 桶（周从周一开始），应用时间范围、session、工作类型与关键词过滤，回传工作类型统计与 `segment_compactions`。limit 从最新桶开始分配，`truncated` 明确标示。只读路径不改写 ledger；`ensure` 只会补建缺少的 page cache。
 
-Recorder 维护当前段的工作类型与起始 seq。每次 user message 前，若新分类不同、达到 `segmentMinConfidence`，且前段达到 `segmentMinEvents`／`segmentMinTokens`，就 append `compaction`：`reason: work_type_switch`、from/to、`from_seq`／`to_seq`／`trigger_seq`、来源 event IDs、事件数、tokens 前后、ratio、summary、key points、files、commands 与 errors。`buildContext` 与 hybrid transcript 以摘要加上切换后事件取代切换前事件；archived pages 与 search 仍能取回原始细节。重启时由最后一次切换的 `to_seq + 1` 重建段状态。
+所有 `user.message` 写入路径（recorder、CLI `record`、HTTP `POST /v1/records`）共用 `compactOnWorkTypeSwitch()` 无状态重建当前段：每次 user message 前，若新分类不同、达到 `segmentMinConfidence`，且前段达到 `segmentMinEvents`／`segmentMinTokens`，就 append `compaction`：`reason: work_type_switch`、from/to、`from_seq`／`to_seq`／`trigger_seq`、来源 event IDs、事件数、tokens 前后、ratio、summary、key points、files、commands 与 errors。CJK 段落的字符预算会确定性缩减，摘要 token 未下降就不写入；dedupe 重播不重复触发。`buildContext` 与 hybrid transcript 以摘要加上切换后事件取代切换前事件；archived pages 与 search 仍能取回原始细节。
 
 ### 接口与共用内核
 
@@ -977,7 +980,7 @@ Forget 是软删除：帐本维持 append-only，衍生视图通过 tombstone ma
 
 ## 搜索关键字
 
-Fons-Mnemosyne's 也常被以下描述找到：**AI agent 记忆**、**LLM 长期记忆**、coding agent 对话记忆、**MCP memory server**、本地优先 RAG、BM25 混合检索、事件溯源审计帐本、context 压缩、**时间 × 工作类型记忆 catalog**、工作类型切换摘要、prompt cache 友善记忆、session 恢复、时间范围 forget/restore、shadow Git 程序历史，以及免矢量数据库的脱机检索。可通过 MCP server 或 CLI，用于 OpenCode、Claude Code、Codex、Cursor 等支持 MCP 的 host。
+Fons-Mnemosyne's 也常被以下描述找到：**AI agent 记忆**、**LLM 长期记忆**、AI agent 持久记忆、chat 与 coding session 记忆、**MCP memory server**、本地优先 RAG、BM25 混合检索、事件溯源审计帐本、**context 压缩**、**记忆压缩**、省 token 记忆、对话摘要、**时间 × 工作类型记忆 catalog**、按时间检索记忆、工作类型分类、工作类型切换摘要、prompt cache 友善记忆、context window 管理、session 恢复、时间范围 forget/restore、shadow Git 程序历史、来源追溯与证据把关检索，以及免矢量数据库（不需 SQLite、不需托管向量库）的脱机检索。可通过 MCP server 或 CLI，用于 OpenCode、Claude Code、Codex、Cursor 等支持 MCP 的 host。
 
 ---
 

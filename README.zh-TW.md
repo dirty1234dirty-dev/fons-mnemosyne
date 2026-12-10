@@ -21,6 +21,8 @@
 
 **給 coding agent 與一般應用程式使用的本地優先 AI agent 記憶平台。** 以不可變、hash-chained 事件帳本承載事件溯源的 LLM 長期記憶，帳本是唯一真相；Markdown、pages、recovery view、文件索引、profile 與 context bundle 全部是衍生視圖，都能重建。不需要資料庫、不需要雲端帳號、核心不需要 LLM key。
 
+**為時間與工作類型檢索而設計。** 每個 page 與事件都帶有確定性中英雙語工作類型標籤（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`），因此「上週改了哪些程式？」、「這個月有哪些商品決策？」不需要向量資料庫就能回答。當對話切換到不同類型的工作，前一段會在 context 中以確定性、可逆的摘要取代——token 用量維持可控，原始逐字稿仍完整留在 ledger。
+
 > Fons — 泉源。Mnemosyne — 記憶。一口在自己的機器上運作、可驗證的記憶之泉。
 
 ---
@@ -62,6 +64,7 @@
 | 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
 | 衍生視圖 | `session.md`、recovery Markdown、pages、summary、文件索引、context bundle |
+| 主打能力 | 時間 × 工作類型 catalog；可逆切換壓縮；證據把關的混合檢索；時間範圍 forget/restore；shadow Git 程式碼歷史 |
 | 驗證狀態 | 342 個自動化測試 · 341 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 付費對照 `not_run` |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
@@ -486,7 +489,7 @@ Page 依估算 tokens 加權投票 user turn 的分類，保留最高分 40% 以
 
 `catalog.ts` 依本地時間把可見 page 分到 hour/day/week/month 桶（週從週一開始），套用時間範圍、session、工作類型與關鍵字過濾，回傳工作類型統計與 `segment_compactions`。limit 由最新桶開始分配，`truncated` 明確標示。唯讀路徑不改寫 ledger；`ensure` 只會補建缺少的 page cache。
 
-Recorder 維護目前段的工作類型與起始 seq。每次 user message 前，若新分類不同、達到 `segmentMinConfidence`，且前段達到 `segmentMinEvents`／`segmentMinTokens`，就 append `compaction`：`reason: work_type_switch`、from/to、`from_seq`／`to_seq`／`trigger_seq`、來源 event IDs、事件數、tokens 前後、ratio、summary、key points、files、commands 與 errors。`buildContext` 與 hybrid transcript 以摘要加上切換後事件取代切換前事件；archived pages 與 search 仍能取回原始細節。重啟時由最後一次切換的 `to_seq + 1` 重建段狀態。
+所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）共用 `compactOnWorkTypeSwitch()` 無狀態重建目前段：每次 user message 前，若新分類不同、達到 `segmentMinConfidence`，且前段達到 `segmentMinEvents`／`segmentMinTokens`，就 append `compaction`：`reason: work_type_switch`、from/to、`from_seq`／`to_seq`／`trigger_seq`、來源 event IDs、事件數、tokens 前後、ratio、summary、key points、files、commands 與 errors。CJK 段落的字元預算會確定性縮減，摘要 token 未下降就不寫入；dedupe 重播不重複觸發。`buildContext` 與 hybrid transcript 以摘要加上切換後事件取代切換前事件；archived pages 與 search 仍能取回原始細節。
 
 ### 介面與共用核心
 
@@ -977,7 +980,7 @@ Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone ma
 
 ## 搜尋關鍵字
 
-Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、coding agent 對話記憶、**MCP memory server**、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、context 壓縮、**時間 × 工作類型記憶 catalog**、工作類型切換摘要、prompt cache 友善記憶、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史，以及免向量資料庫的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
+Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、AI agent 持久記憶、chat 與 coding session 記憶、**MCP memory server**、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、**context 壓縮**、**記憶壓縮**、省 token 記憶、對話摘要、**時間 × 工作類型記憶 catalog**、依時間檢索記憶、工作類型分類、工作類型切換摘要、prompt cache 友善記憶、context window 管理、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史、來源追溯與證據把關檢索，以及免向量資料庫（不需 SQLite、不需託管向量庫）的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
 
 ---
 

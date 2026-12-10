@@ -1,7 +1,7 @@
 {
   "name": "fons-mnemosyne",
   "version": "0.2.0",
-  "description": "Fons-Mnemosyne's: local-first AI agent memory for coding agents — event-sourced LLM long-term memory with a verifiable ledger, hybrid BM25 retrieval, context compression, MCP server, recovery, and time-range forget/restore.",
+  "description": "Fons-Mnemosyne's: local-first AI agent memory for coding agents — event-sourced LLM long-term memory with a verifiable ledger, time × work-type catalog, reversible context compression, hybrid BM25 retrieval, MCP server, recovery, and time-range forget/restore.",
   "license": "AGPL-3.0-only",
   "author": "OLITHM",
   "homepage": "https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne",
@@ -42,7 +42,21 @@
     "nodejs",
     "document-search",
     "session-recovery",
-    "time-travel"
+    "time-travel",
+    "ai-agent-memory",
+    "persistent-memory",
+    "chat-memory",
+    "session-memory",
+    "memory-compression",
+    "conversation-summarization",
+    "token-efficiency",
+    "work-type",
+    "time-based-retrieval",
+    "memory-catalog",
+    "code-history",
+    "provenance",
+    "vector-database-alternative",
+    "sqlite-free"
   ],
   "type": "module",
   "bin": {
