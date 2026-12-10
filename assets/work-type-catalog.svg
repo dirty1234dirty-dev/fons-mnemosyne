@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" role="img" aria-labelledby="title desc">
+  <title id="title">Work-type switch compression and time catalog flow</title>
+  <desc id="desc">Write path: classify each user message, gate the open segment, write a reversible work_type_switch compaction only when the summary shrinks tokens, then append the message. Read path: verify the ledger, build pages, bucket them by time and work type, assemble context with the summary replacing the pre-switch segment, and cite event IDs.</desc>
+  <rect width="1600" height="960" fill="#F6F8FB"/>
+  <text x="48" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#14212E">Work-Type Switch Compression and Time Catalog</text>
+  <text x="48" y="84" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#4A5A6A">Deterministic, reversible, and token-decreasing by construction · context stays bounded while the ledger keeps every original event</text>
+
+  <!-- Write path -->
+  <rect x="40" y="108" width="736" height="812" rx="14" fill="#EDF3FA" stroke="#A9C0D6" stroke-width="1.5"/>
+  <text x="64" y="148" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#1E3A5F">WRITE PATH</text>
+  <text x="64" y="174" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#4A5A6A">recorder · CLI record · POST /v1/records</text>
+
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <rect x="64" y="196" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <circle cx="86" cy="222" r="13" fill="#2F5D8A"/>
+    <text x="86" y="227" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+    <text x="110" y="227" font-size="16.5" font-weight="700" fill="#1F2937">user.message</text>
+    <text x="88" y="254" font-size="13.2" fill="#3E4C59">Recorder, CLI record, or POST /v1/records.</text>
+    <text x="88" y="274" font-size="13.2" fill="#3E4C59">Secrets are redacted before classification.</text>
+
+    <rect x="64" y="306" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <circle cx="86" cy="332" r="13" fill="#2F5D8A"/>
+    <text x="86" y="337" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="110" y="337" font-size="16.5" font-weight="700" fill="#1F2937">Deterministic work-type classifier</text>
+    <text x="88" y="364" font-size="13.2" fill="#3E4C59">Bilingual weighted signals; confidence ≥ 0.55.</text>
+    <text x="88" y="384" font-size="13.2" fill="#3E4C59">general fallback or low confidence → no compaction.</text>
+
+    <rect x="64" y="416" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <circle cx="86" cy="442" r="13" fill="#2F5D8A"/>
+    <text x="86" y="447" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+    <text x="110" y="447" font-size="16.5" font-weight="700" fill="#1F2937">Same work type as the open segment?</text>
+    <text x="88" y="474" font-size="13.2" fill="#3E4C59">Yes → append the message and keep the segment.</text>
+    <text x="88" y="494" font-size="13.2" fill="#3E4C59">No → evaluate the closing segment below.</text>
+
+    <rect x="64" y="526" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <circle cx="86" cy="552" r="13" fill="#2F5D8A"/>
+    <text x="86" y="557" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+    <text x="110" y="557" font-size="16.5" font-weight="700" fill="#1F2937">Segment gate</text>
+    <text x="88" y="584" font-size="13.2" fill="#3E4C59">≥ 6 events and ≥ 300 tokens; extractive summary</text>
+    <text x="88" y="604" font-size="13.2" fill="#3E4C59">starts at a character budget and shrinks until tokens drop.</text>
+
+    <rect x="64" y="636" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <circle cx="86" cy="662" r="13" fill="#2F5D8A"/>
+    <text x="86" y="667" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+    <text x="110" y="667" font-size="16.5" font-weight="700" fill="#1F2937">Append work_type_switch compaction</text>
+    <text x="88" y="694" font-size="13.2" fill="#3E4C59">from/to type, from_seq/to_seq, source event IDs,</text>
+    <text x="88" y="714" font-size="13.2" fill="#3E4C59">tokens before/after, ratio. Deduped replays are no-ops.</text>
+
+    <rect x="64" y="752" width="688" height="140" rx="10" fill="#FFF6E0" stroke="#D9B468" stroke-width="1.5"/>
+    <text x="88" y="782" font-size="15" font-weight="700" fill="#7A4F00">NO-EXPANSION GATE</text>
+    <text x="88" y="810" font-size="13.2" fill="#5B4415">If tokens_after ≥ tokens_before after deterministic shrinking,</text>
+    <text x="88" y="832" font-size="13.2" fill="#5B4415">nothing is written. The original segment is never discarded;</text>
+    <text x="88" y="854" font-size="13.2" fill="#5B4415">the summary is only a pointer into the hash-chained ledger.</text>
+    <text x="88" y="876" font-size="13.2" fill="#5B4415">CJK budgets shrink deterministically, so dense text cannot expand.</text>
+  </g>
+
+  <!-- Read path -->
+  <rect x="824" y="108" width="736" height="812" rx="14" fill="#EDF6EE" stroke="#A9C7A0" stroke-width="1.5"/>
+  <text x="848" y="148" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#24452E">READ PATH</text>
+  <text x="848" y="174" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#4A5A6A">catalog · context · hybrid memory · search</text>
+
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <rect x="848" y="196" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <circle cx="870" cy="222" r="13" fill="#2E6B4F"/>
+    <text x="870" y="227" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">1</text>
+    <text x="894" y="227" font-size="16.5" font-weight="700" fill="#1F2937">Verify before rendering</text>
+    <text x="872" y="254" font-size="13.2" fill="#3E4C59">Hash chain, meta tip and blob hashes are rechecked.</text>
+    <text x="872" y="274" font-size="13.2" fill="#3E4C59">A broken session is skipped and reported, not repaired.</text>
+
+    <rect x="848" y="306" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <circle cx="870" cy="332" r="13" fill="#2E6B4F"/>
+    <text x="870" y="337" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="894" y="337" font-size="16.5" font-weight="700" fill="#1F2937">Pages and key points</text>
+    <text x="872" y="364" font-size="13.2" fill="#3E4C59">Deterministic turns → pages with work-type labels.</text>
+    <text x="872" y="384" font-size="13.2" fill="#3E4C59">Every key point keeps its source event IDs.</text>
+
+    <rect x="848" y="416" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <circle cx="870" cy="442" r="13" fill="#2E6B4F"/>
+    <text x="870" y="447" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">3</text>
+    <text x="894" y="447" font-size="16.5" font-weight="700" fill="#1F2937">Time × work-type catalog</text>
+    <text x="872" y="474" font-size="13.2" fill="#3E4C59">hour / day / week / month, newest first; filters:</text>
+    <text x="872" y="494" font-size="13.2" fill="#3E4C59">time range, session, work type, keyword.</text>
+
+    <rect x="848" y="526" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <circle cx="870" cy="552" r="13" fill="#2E6B4F"/>
+    <text x="870" y="557" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">4</text>
+    <text x="894" y="557" font-size="16.5" font-weight="700" fill="#1F2937">Context assembly</text>
+    <text x="872" y="584" font-size="13.2" fill="#3E4C59">Pre-switch segment → compaction summary.</text>
+    <text x="872" y="604" font-size="13.2" fill="#3E4C59">Post-switch events → verified raw transcript.</text>
+
+    <rect x="848" y="636" width="688" height="92" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <circle cx="870" cy="662" r="13" fill="#2E6B4F"/>
+    <text x="870" y="667" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+    <text x="894" y="667" font-size="16.5" font-weight="700" fill="#1F2937">Bundle with citations</text>
+    <text x="872" y="694" font-size="13.2" fill="#3E4C59">Six sections, bounded tokens, event-ID anchors.</text>
+    <text x="872" y="714" font-size="13.2" fill="#3E4C59">Archived pages, search and change history still reach detail.</text>
+
+    <rect x="848" y="752" width="688" height="140" rx="10" fill="#EAF4E8" stroke="#7FA878" stroke-width="1.5"/>
+    <text x="872" y="782" font-size="15" font-weight="700" fill="#24452E">REVERSIBLE BY CONSTRUCTION</text>
+    <text x="872" y="810" font-size="13.2" fill="#2F4A33">The ledger stays append-only; no event is rewritten.</text>
+    <text x="872" y="832" font-size="13.2" fill="#2F4A33">Forget uses tombstones and is restorable; every summary</text>
+    <text x="872" y="854" font-size="13.2" fill="#2F4A33">points back to originals through its source event IDs.</text>
+    <text x="872" y="876" font-size="13.2" fill="#2F4A33">The catalog is a view, never a second source of truth.</text>
+  </g>
+</svg>

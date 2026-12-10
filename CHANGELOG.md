@@ -4,6 +4,24 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-11
+
+### Changed
+
+- MCP `fons_mnemosyne_catalog` is strictly read-only: the `ensure` argument was removed and the tool never materializes page caches, matching its `readOnlyHint`. Use page build, checkpoint, or CLI `catalog --ensure` to materialize a missing cache.
+- `work_type_switch` compaction now records `event_ids_truncated` when the source segment exceeds the 400-ID payload cap while keeping `event_count` exact.
+- `listSegmentCompactions` rejects non-positive or non-finite limits and reversed time ranges instead of silently clamping them.
+
+### Fixed
+
+- Removed a duplicate `summary` field from event search haystacks.
+
+### Docs
+
+- Added a four-layer architecture diagram and a work-type catalog / switch-compression flow diagram.
+- All four READMEs now summarize the 0.3.0 capabilities and embed the new diagrams.
+- The architecture report gains section 2.3, repaired figure references, and renumbered figures.
+
 ## [0.3.0] - 2026-12-11
 
 ### Changed
@@ -45,6 +63,7 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...main
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.1...main
+[0.3.1]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.2.0

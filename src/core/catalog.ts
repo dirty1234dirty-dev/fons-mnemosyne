@@ -369,9 +369,16 @@ export function listSegmentCompactions(
     workType?: string | readonly string[];
   } = {},
 ): CatalogCompactionEntry[] {
-  const limit = options.limit ?? 50;
+  const requestedLimit = options.limit ?? 50;
+  if (!Number.isFinite(requestedLimit) || requestedLimit < 1) {
+    throw new Error("Compaction limit must be a positive finite number");
+  }
+  const limit = Math.floor(requestedLimit);
   const fromMs = parseBound(options.from, "from");
   const toMs = parseBound(options.to, "to");
+  if (fromMs !== undefined && toMs !== undefined && fromMs > toMs) {
+    throw new Error("Compaction time range is reversed");
+  }
   const workTypes = parseWorkTypeFilter(options.workType);
   const sessions = options.sessionId
     ? listSessions(config).filter((session) => session.id === options.sessionId)
@@ -415,7 +422,7 @@ export function listSegmentCompactions(
   }
   return entries
     .sort((left, right) => Date.parse(right.ts_utc) - Date.parse(left.ts_utc))
-    .slice(0, Math.max(1, limit));
+    .slice(0, limit);
 }
 
 export function formatCatalogEntry(entry: CatalogEntry): string {

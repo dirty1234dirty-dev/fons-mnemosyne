@@ -58,6 +58,8 @@ export function compactOnWorkTypeSwitch(
       ? Number((summary.tokens_after / summary.tokens_before).toFixed(3))
       : undefined;
   const dedupeKey = `segment-switch:${ledger.meta.id}:${fromSeq}-${toSeq}:${segmentWorkType}-${detected.work_type}`;
+  const sourceEventIds = items.map((item) => item.event_id);
+  const eventIds = sourceEventIds.slice(-400);
   try {
     return ledger.append(
       "compaction",
@@ -73,7 +75,8 @@ export function compactOnWorkTypeSwitch(
         from_seq: fromSeq,
         to_seq: toSeq,
         trigger_seq: toSeq + 1,
-        event_ids: items.map((item) => item.event_id).slice(-400),
+        event_ids: eventIds,
+        event_ids_truncated: eventIds.length < sourceEventIds.length,
         event_count: items.length,
         tokens_before: summary.tokens_before,
         tokens_after: summary.tokens_after,

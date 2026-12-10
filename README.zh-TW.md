@@ -21,7 +21,15 @@
 
 **給 coding agent 與一般應用程式使用的本地優先 AI agent 記憶平台。** 以不可變、hash-chained 事件帳本承載事件溯源的 LLM 長期記憶，帳本是唯一真相；Markdown、pages、recovery view、文件索引、profile 與 context bundle 全部是衍生視圖，都能重建。不需要資料庫、不需要雲端帳號、核心不需要 LLM key。
 
-**為時間與工作類型檢索而設計。** 每個 page 與事件都帶有確定性中英雙語工作類型標籤（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`），因此「上週改了哪些程式？」、「這個月有哪些商品決策？」不需要向量資料庫就能回答。當對話切換到不同類型的工作，前一段會在 context 中以確定性、可逆的摘要取代——token 用量維持可控，原始逐字稿仍完整留在 ledger。
+**為時間與工作類型檢索而設計。** 每個 page 與事件都帶有確定性中英雙語工作類型標籤（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`，並以 `general` 作為後備），因此「上週改了哪些程式？」、「這個月有哪些商品決策？」不需要向量資料庫就能回答。當對話切換到不同類型的工作，前一段會在 context 中以確定性、可逆的摘要取代——token 用量維持可控，原始逐字稿仍完整留在 ledger。
+
+> **0.3.0 新增** — [發行說明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.3.0) · [變更記錄](CHANGELOG.md)
+>
+> - **時間 × 工作類型目錄：** 每個 page 與事件都有確定性標籤；hour/day/week/month 桶可依時間範圍、session、工作類型與關鍵字過濾，CLI、HTTP、SDK 與 MCP 結果一致。
+> - **可逆切換壓縮：** 開始不同類型的工作時，前一段在 context 中以抽取式摘要取代——但只有摘要 token 少於原文時才寫入。原始事件仍留在 ledger，並附來源 event ID。
+> - **跨 session 檔案變更帳本：** 每次編輯可依路徑、session、訊息、工具呼叫、日期或關鍵字查詢，包含前後內容、diff、superseded 狀態與磁碟落差。
+> - **商品目錄：** 穩定的 space + SKU 記錄、BM25 搜尋，以及需明確確認的自然語言新增／下架。
+> - **MCP 契約：** 46 個工具全部宣告 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`，且全部為 `openWorldHint: false`。
 
 > Fons — 泉源。Mnemosyne — 記憶。一口在自己的機器上運作、可驗證的記憶之泉。
 
@@ -59,7 +67,7 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 套件 | `fons-mnemosyne` 0.3.0，ESM，TypeScript strict |
+| 套件 | `fons-mnemosyne` 0.3.1，ESM，TypeScript strict |
 | 授權 | AGPL-3.0-only（商用授權請洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
 | 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
@@ -68,7 +76,7 @@
 | 驗證狀態 | 342 個自動化測試 · 341 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 付費對照 `not_run` |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
-| 狀態 | v0.3.0 本地優先預覽版；設計上為單使用者 |
+| 狀態 | v0.3.1 本地優先預覽版；設計上為單使用者 |
 
 ---
 
@@ -256,6 +264,10 @@ fons-mnemosyne restore --latest
 
 ### 13. 時間 × 工作類型 catalog 與切換壓縮
 
+<p align="center">
+  <img src="assets/work-type-catalog.svg" alt="工作類型流程：分類每則使用者訊息，只在 token 真的變少時寫入可逆切換壓縮，再把已驗證 page 依時間與工作類型分桶；context 使用摘要加上切換後事件" width="100%">
+</p>
+
 - 每一頁與事件都會由確定性雙語分類器標上工作類型（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`、`general`）：加權關鍵字加上 code fence、原始檔路徑、stack trace 與 build/infra 指令等結構訊號。不需要 LLM 或 embedding key。
 - `catalog` 把可見 page 分到 hour/day/week/month 桶，可依時間範圍、session、工作類型與關鍵字過濾；同一組 `work_type` 也可用於 CLI、HTTP API、SDK 與 MCP 的 `search`、`context`、hybrid `memory` 與 `consolidate`。
 - 當使用者開始不同類型的工作，所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）都會在新訊息前寫入可逆的 `work_type_switch` compaction：對前一段對話做確定性 extractive 摘要（requests、decisions、TODOs、files、commands、errors、tokens 前後），並附來源 event IDs。之後的 context 與 hybrid memory 只帶摘要加上切換後事件，不再重播舊逐字稿。
@@ -268,7 +280,7 @@ fons-mnemosyne restore --latest
 ## 架構
 
 <p align="center">
-  <img src="assets/architecture.png" alt="四層記憶架構：不可變事件帳本、抽取、session memory、檢索與注入" width="100%">
+  <img src="assets/architecture.svg" alt="四層記憶架構：不可變事件帳本、含工作類型目錄的確定性抽取、含可逆壓縮的 session memory、檢索與注入" width="100%">
 </p>
 
 ```text
@@ -487,7 +499,7 @@ Snapshot 存在 Fons 資料目錄下獨立的 Git repo，絕不寫入使用者�
 
 Page 依估算 tokens 加權投票 user turn 的分類，保留最高分 40% 以上的類型（最多三個），寫入 `work_type`、`work_types`、`work_type_confidence`；page cache 驗證會檢查值域。沒有 cache 時，`inferPageWorkTypes` 直接分類 title + summary + text，因此 catalog 與 search 不必先 materialize page。
 
-`catalog.ts` 依本地時間把可見 page 分到 hour/day/week/month 桶（週從週一開始），套用時間範圍、session、工作類型與關鍵字過濾，回傳工作類型統計與 `segment_compactions`。limit 由最新桶開始分配，`truncated` 明確標示。唯讀路徑不改寫 ledger；`ensure` 只會補建缺少的 page cache。
+`catalog.ts` 依本地時間把可見 page 分到 hour/day/week/month 桶（週從週一開始），套用時間範圍、session、工作類型與關鍵字過濾，回傳工作類型統計與 `segment_compactions`。limit 由最新桶開始分配，`truncated` 明確標示。唯讀路徑不改寫 ledger；MCP catalog 工具嚴格唯讀，缺少新鮮 page cache 時會回報警告。CLI `catalog --ensure` 可補建缺少的衍生 page cache，仍可從 ledger 重建。
 
 所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）共用 `compactOnWorkTypeSwitch()` 無狀態重建目前段：每次 user message 前，若新分類不同、達到 `segmentMinConfidence`，且前段達到 `segmentMinEvents`／`segmentMinTokens`，就 append `compaction`：`reason: work_type_switch`、from/to、`from_seq`／`to_seq`／`trigger_seq`、來源 event IDs、事件數、tokens 前後、ratio、summary、key points、files、commands 與 errors。CJK 段落的字元預算會確定性縮減，摘要 token 未下降就不寫入；dedupe 重播不重複觸發。`buildContext` 與 hybrid transcript 以摘要加上切換後事件取代切換前事件；archived pages 與 search 仍能取回原始細節。
 
@@ -971,7 +983,7 @@ Append 有鎖、fsync 與原子 metadata 替換。最後一行撕裂或 meta tip
 Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone manifest 隱藏該範圍。物理抹除尚未實作，列在 roadmap。
 
 **可以上 production 嗎？**
-目前是 v0.3.0 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
+目前是 v0.3.1 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
 
 **可以放進閉源產品嗎？**
 授權是 AGPL-3.0-only。閉源或託管商用需要另外授權，請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 聯絡 OLITHM。

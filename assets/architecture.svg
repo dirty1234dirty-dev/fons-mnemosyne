@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1230" viewBox="0 0 1600 1230" role="img" aria-labelledby="title desc">
+  <title id="title">Fons-Mnemosyne's event-sourced memory architecture, v0.3.1</title>
+  <desc id="desc">Four implemented layers: immutable hash-chained ledger, deterministic extraction with a bilingual work-type classifier and time catalog, session memory with reversible switch compression, and evidence-gated retrieval with five interfaces.</desc>
+  <rect width="1600" height="1230" fill="#F6F8FB"/>
+  <text x="48" y="58" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="34" font-weight="700" fill="#14212E">Fons-Mnemosyne's · Event-Sourced Memory Architecture</text>
+  <text x="48" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#4A5A6A">Four implemented layers · every derived view rebuilds from verified Layer 0 events · local-first, no database, no required model key</text>
+  <rect x="1292" y="30" width="260" height="34" rx="17" fill="#1E3A5F"/>
+  <text x="1422" y="52" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.3.1 · local-first</text>
+
+  <!-- Layer 3 -->
+  <rect x="40" y="120" width="1520" height="204" rx="14" fill="#E9F1FA" stroke="#A9C0D6" stroke-width="1.5"/>
+  <text x="64" y="158" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1E3A5F">LAYER 3 · RETRIEVAL AND INJECTION</text>
+  <rect x="1376" y="138" width="160" height="26" rx="13" fill="#2E6B4F"/>
+  <text x="1456" y="156" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">IMPLEMENTED</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#3E4C59" font-size="13.2">
+    <rect x="64" y="176" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="82" y="204" font-size="17" font-weight="700" fill="#1F2937">Hybrid retrieval</text>
+    <text x="82" y="230">BM25 + provenance graph + evidence claims,</text>
+    <text x="82" y="250">optional cosine rerank. Filters: time range,</text>
+    <text x="82" y="270">session, work type, keyword.</text>
+
+    <rect x="554" y="176" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="572" y="204" font-size="17" font-weight="700" fill="#1F2937">Bounded context injection</text>
+    <text x="572" y="230">Six-section bundle with a token budget and</text>
+    <text x="572" y="250">citations. Claims must resolve to ledger</text>
+    <text x="572" y="270">events; abstains instead of inventing.</text>
+
+    <rect x="1044" y="176" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="1062" y="204" font-size="17" font-weight="700" fill="#1F2937">One core, five interfaces</text>
+    <text x="1062" y="230">CLI · local HTTP API + dashboard ·</text>
+    <text x="1062" y="250">TypeScript SDK · MCP server (46 tools) ·</text>
+    <text x="1062" y="270">OpenCode recorder.</text>
+  </g>
+
+  <polygon points="790,326 810,326 800,344" fill="#2F5D8A"/>
+
+  <!-- Layer 2 -->
+  <rect x="40" y="350" width="1520" height="204" rx="14" fill="#E9F1FA" stroke="#A9C0D6" stroke-width="1.5"/>
+  <text x="64" y="388" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1E3A5F">LAYER 2 · SESSION MEMORY</text>
+  <rect x="1376" y="368" width="160" height="26" rx="13" fill="#2E6B4F"/>
+  <text x="1456" y="386" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">IMPLEMENTED</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#3E4C59" font-size="13.2">
+    <rect x="64" y="406" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="82" y="434" font-size="17" font-weight="700" fill="#1F2937">Core memory</text>
+    <text x="82" y="460">profile · project · active · rules ·</text>
+    <text x="82" y="480">adaptation.md. One-time contract injection,</text>
+    <text x="82" y="500">bounded by a token budget.</text>
+
+    <rect x="554" y="406" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="572" y="434" font-size="17" font-weight="700" fill="#1F2937">Problem-triggered adaptation</text>
+    <text x="572" y="460">pending → active only after explicit</text>
+    <text x="572" y="480">approval. No silent prompt rewriting; no</text>
+    <text x="572" y="500">unconfirmed preference is applied.</text>
+
+    <rect x="1044" y="406" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="1062" y="434" font-size="17" font-weight="700" fill="#1F2937">Reversible switch compression</text>
+    <text x="1062" y="460">Work-type change → deterministic extractive</text>
+    <text x="1062" y="480">summary that must shrink tokens. Originals</text>
+    <text x="1062" y="500">stay in the ledger with source event IDs.</text>
+  </g>
+
+  <polygon points="790,556 810,556 800,574" fill="#2F5D8A"/>
+
+  <!-- Layer 1 -->
+  <rect x="40" y="580" width="1520" height="204" rx="14" fill="#EAF4E8" stroke="#A9C7A0" stroke-width="1.5"/>
+  <text x="64" y="618" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#24452E">LAYER 1 · DETERMINISTIC EXTRACTION</text>
+  <rect x="1376" y="598" width="160" height="26" rx="13" fill="#2E6B4F"/>
+  <text x="1456" y="616" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">IMPLEMENTED</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#3E4C59" font-size="13.2">
+    <rect x="64" y="636" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <text x="82" y="664" font-size="17" font-weight="700" fill="#1F2937">Deterministic pages and key points</text>
+    <text x="82" y="690">Turns → pages; decisions, open loops, files,</text>
+    <text x="82" y="710">commands, errors with source event IDs.</text>
+    <text x="82" y="730">Checksummed cache, rebuildable at any time.</text>
+
+    <rect x="554" y="636" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <text x="572" y="664" font-size="17" font-weight="700" fill="#1F2937">Bilingual work-type classifier</text>
+    <text x="572" y="688">Weighted signals + code, path, stack-trace</text>
+    <text x="572" y="706">and infra rules. coding · debugging ·</text>
+    <text x="572" y="724">planning · research · writing · product ·</text>
+    <text x="572" y="742">operations · data · general (fallback).</text>
+
+    <rect x="1044" y="636" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C3D5C0"/>
+    <text x="1062" y="664" font-size="17" font-weight="700" fill="#1F2937">Time × work-type catalog</text>
+    <text x="1062" y="690">hour / day / week / month buckets; filter by</text>
+    <text x="1062" y="710">time range, session, work type, keyword.</text>
+    <text x="1062" y="730">Same filters in CLI, HTTP, SDK, MCP.</text>
+  </g>
+
+  <polygon points="790,786 810,786 800,804" fill="#2F5D8A"/>
+
+  <!-- Layer 0 -->
+  <rect x="40" y="810" width="1520" height="204" rx="14" fill="#E9F1FA" stroke="#A9C0D6" stroke-width="1.5"/>
+  <text x="64" y="848" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1E3A5F">LAYER 0 · IMMUTABLE EVENT LOG</text>
+  <rect x="1376" y="828" width="160" height="26" rx="13" fill="#2E6B4F"/>
+  <text x="1456" y="846" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">IMPLEMENTED</text>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#3E4C59" font-size="13.2">
+    <rect x="64" y="866" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="82" y="894" font-size="17" font-weight="700" fill="#1F2937">Hash-chained JSONL ledger</text>
+    <text x="82" y="920">seq · prev_hash · hash · system timestamps.</text>
+    <text x="82" y="940">Append-only; dedupe keys; torn-tail</text>
+    <text x="82" y="960">detection; verification fails closed.</text>
+
+    <rect x="554" y="866" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="572" y="894" font-size="17" font-weight="700" fill="#1F2937">Event families</text>
+    <text x="572" y="920">session and turn · tool calls · file changes</text>
+    <text x="572" y="940">(before / after / diff) · documents ·</text>
+    <text x="572" y="960">products · shadow Git code snapshots.</text>
+
+    <rect x="1044" y="866" width="474" height="132" rx="10" fill="#FFFFFF" stroke="#C7D5E3"/>
+    <text x="1062" y="894" font-size="17" font-weight="700" fill="#1F2937">Audit, provenance and tombstones</text>
+    <text x="1062" y="920">Verify chain + meta tip + blob hashes before</text>
+    <text x="1062" y="940">rendering. Time-range forget writes a</text>
+    <text x="1062" y="960">manifest; restore replays the same events.</text>
+  </g>
+
+  <rect x="40" y="1040" width="1520" height="58" rx="12" fill="#DCE8F4" stroke="#8FAAC4" stroke-width="1.5"/>
+  <text x="800" y="1076" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#1E3A5F">FOUNDATION · every derived view can be rebuilt from verified Layer 0 events</text>
+
+  <rect x="40" y="1112" width="1520" height="84" rx="12" fill="#FFF6E0" stroke="#D9B468" stroke-width="1.5"/>
+  <text x="64" y="1142" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#7A4F00">CORE DESIGN PRINCIPLE</text>
+  <text x="64" y="1170" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#5B4415">AI handles judgment: what matters, how to compress, what to retrieve. The system handles durability: logs, timestamps, shadow Git,</text>
+  <text x="64" y="1188" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#5B4415">transcripts, indexes. Never let AI write the only copy of anything that must survive.</text>
+</svg>

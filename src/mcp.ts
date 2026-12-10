@@ -90,7 +90,7 @@ import {
   truncate,
 } from "./core/util.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 
 type ToolResult = {
   content: Array<{ type: "text"; text: string }>;
@@ -559,7 +559,7 @@ server.registerTool(
   {
     title: "Time × work-type memory catalog",
     description:
-      "Fast, deterministic catalog of memory pages bucketed by time (hour/day/week/month) and work type. Includes automatic work-type switch compression summaries with original event anchors. Pass ensure=true to rebuild missing derived page caches; the ledger remains the source of truth.",
+      "Fast, deterministic catalog of memory pages bucketed by time (hour/day/week/month) and work type. Includes automatic work-type switch compression summaries with original event anchors. Strictly read-only: it never materializes page caches; run page build or checkpoint if a warning reports a missing cache.",
     inputSchema: {
       query: z.string().max(2000).optional().describe("Optional keyword filter over titles, summaries, files, and page text"),
       granularity: z.enum(["hour", "day", "week", "month"]).optional(),
@@ -571,7 +571,6 @@ server.registerTool(
         .optional()
         .describe("Comma-separated work types: coding, debugging, planning, research, writing, product, operations, data, general"),
       limit: z.number().int().positive().max(1000).optional(),
-      ensure: z.boolean().optional().describe("Rebuild derived page caches when missing or stale (writes only derived files)"),
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
@@ -585,7 +584,7 @@ server.registerTool(
         limit: args.limit ?? 200,
         sessionId: args.session_id,
         workType: args.work_type,
-        ensurePages: args.ensure ?? false,
+        ensurePages: false,
         ...range,
       });
       return {

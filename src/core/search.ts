@@ -664,7 +664,6 @@ function eventSearchText(config: FonsConfig, event: FonsEvent): string {
     "commit",
     "files",
     "snapshot_id",
-    "summary",
     "from_work_type",
     "to_work_type",
     "trigger",

@@ -21,7 +21,15 @@
 
 **A local-first AI agent memory platform for coding agents and ordinary applications.** Event-sourced LLM long-term memory is built on an immutable, hash-chained ledger — the only source of truth. Markdown, pages, recovery views, document indexes, profiles, and context bundles are all derived and rebuildable. No database, no cloud account, no required LLM key.
 
-**Built for retrieval by time and work type.** Every page and event carries a deterministic bilingual work-type label (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`), so questions like “what did I change last week?” or “which product decisions happened this month?” resolve without a vector database. When a conversation switches to a different kind of work, the previous segment is replaced in context by a deterministic, reversible summary — token usage stays bounded and the original transcript remains in the ledger.
+**Built for retrieval by time and work type.** Every page and event carries a deterministic bilingual work-type label (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, with `general` as the fallback), so questions like “what did I change last week?” or “which product decisions happened this month?” resolve without a vector database. When a conversation switches to a different kind of work, the previous segment is replaced in context by a deterministic, reversible summary — token usage stays bounded and the original transcript remains in the ledger.
+
+> **New in 0.3.0** — [release notes](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.3.0) · [changelog](CHANGELOG.md)
+>
+> - **Time × work-type catalog:** every page and event gets a deterministic label; hour/day/week/month buckets filter by time range, session, work type, and keyword across CLI, HTTP, SDK, and MCP.
+> - **Reversible switch compression:** starting a different kind of work replaces the prior segment in context with an extractive summary — but only when the summary uses fewer tokens. Originals stay in the ledger with source event IDs.
+> - **Cross-session file-change ledger:** edits are queryable by path, session, message, call, date, or keyword, with before/after content, diff, superseded status, and on-disk drift.
+> - **Product catalog:** stable space + SKU records, BM25 search, and confirmation-gated natural-language upserts and archives.
+> - **MCP contract:** all 46 tools declare `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`; every tool sets `openWorldHint: false`.
 
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
 
@@ -59,7 +67,7 @@
 
 | Item | Value |
 | --- | --- |
-| Package | `fons-mnemosyne` 0.3.0, ESM, TypeScript strict |
+| Package | `fons-mnemosyne` 0.3.1, ESM, TypeScript strict |
 | Licence | AGPL-3.0-only (commercial licensing via [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
@@ -68,7 +76,7 @@
 | Verification | 342 automated tests · 341 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
-| Status | v0.3.0 local-first preview; single-user by design |
+| Status | v0.3.1 local-first preview; single-user by design |
 
 ---
 
@@ -268,7 +276,7 @@ Most memory systems either ask onboarding questions or scan every message. This 
 ## Architecture
 
 <p align="center">
-  <img src="assets/architecture.png" alt="Four-layer memory architecture: immutable event log, extraction, session memory, retrieval and injection" width="100%">
+  <img src="assets/architecture.svg" alt="Four-layer memory architecture: immutable event log, deterministic extraction with work-type catalog, session memory with reversible compression, retrieval and injection" width="100%">
 </p>
 
 ```text
@@ -483,11 +491,15 @@ Natural-language detection is deterministic: it splits sentences, matches known 
 
 ### Work-type catalog and switch compression
 
+<p align="center">
+  <img src="assets/work-type-catalog.svg" alt="Work-type flow: classify each user message, write a reversible switch compaction only when tokens shrink, then bucket verified pages by time and work type; context uses the summary plus post-switch events" width="100%">
+</p>
+
 `src/core/worktypes.ts` classifies text with weighted bilingual keywords plus structural signals (code fences, source-file extensions, stack traces, build/test/infra commands). NFKC + lowercase normalization, CJK substring counting, and word-boundary matching for English. Scores below 3, compact inputs under 8 characters, ambiguous top-two scores, or short low-score inputs return `general`. Confidence is `top / (top + second + 1.5)`, and each result carries `reason` and `signals` for debugging.
 
 Pages vote user-turn classifications weighted by estimated tokens, keep types within 40% of the top score (at most three), and store `work_type`, `work_types`, and `work_type_confidence`. Page-cache validation checks the value domain. When no cache exists, `inferPageWorkTypes` classifies title + summary + text, so catalog and search can filter without materializing pages.
 
-`catalog.ts` buckets visible pages by local-time hour/day/week/month (weeks start Monday), applies time-range, session, work-type, and keyword filters, and returns work-type totals plus `segment_compactions`. The limit is distributed newest-first and `truncated` is explicit. Read-only paths never rewrite the ledger; `ensure` only builds a missing page cache.
+`catalog.ts` buckets visible pages by local-time hour/day/week/month (weeks start Monday), applies time-range, session, work-type, and keyword filters, and returns work-type totals plus `segment_compactions`. The limit is distributed newest-first and `truncated` is explicit. Read paths never rewrite the ledger; the MCP catalog tool is strictly read-only and warns when no fresh page cache exists. CLI `catalog --ensure` may materialize a missing derived page cache, which is still rebuildable from the ledger.
 
 All `user.message` write paths (recorder, CLI `record`, HTTP `POST /v1/records`) share `compactOnWorkTypeSwitch()`, which rebuilds the current segment without state. Before a user message, if the new classification differs, meets `segmentMinConfidence`, and the prior segment meets `segmentMinEvents`/`segmentMinTokens`, it appends a `compaction` event with `reason: work_type_switch`, from/to types, `from_seq`/`to_seq`/`trigger_seq`, source event IDs, counts, tokens before/after, ratio, summary, key points, files, commands, and errors. Character budgets shrink deterministically for CJK text; if the summary would not reduce tokens it is not written, and deduped replays never trigger it twice. `buildContext` and the hybrid transcript replace the pre-switch events with that summary plus post-switch events; archived pages and search still reach the original detail.
 
@@ -971,7 +983,7 @@ The append is locked, fsynced, and committed with an atomic metadata replace. A 
 Forget is soft deletion: the ledger stays append-only and the derived views hide the range through a tombstone manifest. Physical erasure is not implemented and is listed as roadmap work.
 
 **Is it production-ready?**
-It is a v0.3.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
+It is a v0.3.1 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
 
 **Can I use it in a closed-source product?**
 The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a separate licence; contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

@@ -106,7 +106,7 @@ a { word-break: break-all; color: #2c5282; }
 <p><strong>核心組件</strong>　不可變事件日誌 + 本機混合檢索 + 上下文壓縮 + 時間範圍復原</p>
 <p><strong>目標能力</strong>　對標商業產品的記憶管理能力，並以同條件基準驗證實際差距</p>
 <p><strong>設計原則</strong>　AI 負責判斷力，系統負責持久性</p>
-<p><strong>版本</strong>　v0.3.0　|　<strong>日期</strong>　2026-12-11</p>
+<p><strong>版本</strong>　v0.3.1　|　<strong>日期</strong>　2026-12-11</p>
 </div>
 </div>
 </div>
@@ -119,6 +119,7 @@ a { word-break: break-all; color: #2c5282; }
 <li class="toc-h1"><a href="#sec2">二、架构总览</a></li>
 <li class="toc-h2"><a href="#sec2-1">2.1 四层架构模型</a></li>
 <li class="toc-h2"><a href="#sec2-2">2.2 核心设计原则</a></li>
+<li class="toc-h2"><a href="#sec2-3">2.3 工作類型目錄與可逆切換壓縮</a></li>
 <li class="toc-h1"><a href="#sec3">三、分层详解</a></li>
 <li class="toc-h2"><a href="#sec3-1">3.1 Layer 0：不可变事件日志层</a></li>
 <li class="toc-h2"><a href="#sec3-2">3.2 Layer 1：记忆抽取层</a></li>
@@ -163,8 +164,8 @@ a { word-break: break-all; color: #2c5282; }
 <p>整个系统由四个严格分层的子系统构成，自底向上依次为：</p>
 
 <figure id="fig-1">
-<img src="architecture_diagram.png" alt="四层架构图">
-<figcaption data-label="图 1">目前本地 core 的事件溯源混合记忆架构；未來整合選項已明確標記</figcaption>
+<img src="assets/architecture.svg" alt="v0.3.1 四层架构图：不可变事件日志、确定性抽取与工作类型目录、可逆切换压缩、检索注入">
+<figcaption data-label="图 1">v0.3.1 本地 core 的四层事件溯源记忆架构；所有列出的能力均已实作</figcaption>
 </figure>
 
 <table>
@@ -176,20 +177,20 @@ a { word-break: break-all; color: #2c5282; }
 <tr>
 <td>Layer 0</td>
 <td>不可變事件日誌層</td>
-<td>保證所有原始事件的完整、有序、可驗證儲存</td>
-<td>Hash-chained JSONL + 系統時間戳 + 原子 metadata + 跨程序鎖</td>
+<td>保證所有原始事件（含檔案變更、文件與商品）的完整、有序、可驗證儲存</td>
+<td>Hash-chained JSONL + 系統時間戳 + 原子 metadata + 跨程序鎖 + tombstones</td>
 </tr>
 <tr>
 <td>Layer 1</td>
 <td>記憶抽取與壓縮層</td>
-<td>從事件日誌抽取決策、open loop、檔案與 key points，並依 token 預算壓縮</td>
-<td>決定性規則抽取 + pages/key points + consolidation；Zep/Graphiti 為選配未來整合</td>
+<td>從事件日誌抽取決策、open loop、檔案與 key points，標註工作類型並依 token 預算壓縮</td>
+<td>決定性規則抽取 + 雙語工作類型分類 + pages/key points + 時間目錄 + consolidation</td>
 </tr>
 <tr>
 <td>Layer 2</td>
 <td>會話內記憶層</td>
 <td>管理 core memory、問題觸發適配與目前工作上下文</td>
-<td>Markdown core files + pending/active adaptation + bounded context bundle</td>
+<td>Markdown core files + pending/active adaptation + reversible work_type_switch compression + bounded context bundle</td>
 </tr>
 <tr>
 <td>Layer 3</td>
@@ -238,6 +239,17 @@ a { word-break: break-all; color: #2c5282; }
 </tbody>
 </table>
 
+<h2 id="sec2-3">2.3 工作類型目錄與可逆切換壓縮</h2>
+
+<p>0.3.0 把「時間 × 工作類型」做成 Layer 1/2 的正式能力。分類器是確定性、雙語、無需模型或 embedding key：加權關鍵字加上 code fence、原始檔路徑、stack trace 與 build/infra 指令等結構訊號；信心不足、輸入過短或前兩名分數接近時回退為 <code>general</code>。每個 page 與事件都保留工作類型標籤，<code>catalog</code> 依本地時間分桶，並可用時間範圍、session、工作類型與關鍵字過濾。</p>
+
+<p>寫入端在每個 <code>user.message</code> 之前檢查是否切換工作類型；只有前一段達到事件數與 token 門檻、且抽取式摘要的 token 嚴格少於原文時，才追加一個可逆的 <code>work_type_switch</code> compaction。原始事件從未被刪除，摘要只是指向 ledger 的指標。讀取端先驗證 hash chain 與 blob，再從可見事件重建 page；context 與 hybrid memory 以摘要取代切換前的段落，切換後事件仍以原文進入。</p>
+
+<figure id="fig-2">
+<img src="assets/work-type-catalog.svg" alt="工作類型目錄與切換壓縮流程">
+<figcaption data-label="图 2">寫入路徑只在摘要 token 真的變少時才寫入可逆壓縮；讀取路徑以驗證後的 page 建立時間目錄與 context</figcaption>
+</figure>
+
 <h1 id="sec3">三、分层详解</h1>
 
 <h2 id="sec3-1">3.1 Layer 0：不可变事件日志层</h2>
@@ -282,9 +294,9 @@ a { word-break: break-all; color: #2c5282; }
 
 <h3>3.1.2 中断恢复的正确方式</h3>
 
-<figure id="fig-2">
-<img src="crash_recovery.png" alt="中断恢复对比">
-<figcaption data-label="图 2">用户原方案与修复后方案的中断恢复流程对比</figcaption>
+<figure id="fig-3">
+<img src="assets/crash-recovery.png" alt="中断恢复对比">
+<figcaption data-label="图 3">用户原方案与修复后方案的中断恢复流程对比</figcaption>
 </figure>
 
 <p>修复后的恢复流程如下：</p>
@@ -307,6 +319,7 @@ a { word-break: break-all; color: #2c5282; }
 <li><strong>分頁</strong>：依輪次、token 或時間間隔分割為 pages；快取帶有序列、hash、checksum 與 schema revision。</li>
 <li><strong>壓縮</strong>：priority-extractive 與決定性 consolidation 在 token 預算內保留重點，原始事件仍可回放。</li>
 <li><strong>衝突</strong>：evidence bundle 標示 current/historical/superseded 關係；規則可能漏判或誤判，不保證語意正確。</li>
+<li><strong>工作類型與時間目錄（0.3.0）</strong>：雙語分類器為事件與 page 標註九種類型；<code>catalog</code> 依本地時間分桶，並可按時間範圍、session、工作類型與關鍵字過濾。</li>
 </ul>
 
 <h3>3.2.2 Zep / Graphiti 與 Dreaming Engine（未來選項，未接入）</h3>
@@ -332,6 +345,7 @@ a { word-break: break-all; color: #2c5282; }
 <li><strong>觸發</strong>：依呼叫端指定 token budget 建立 context bundle。</li>
 <li><strong>方式</strong>：決定性 key-point 抽取、priority-extractive 選擇與 citation-bounded evidence。</li>
 <li><strong>安全保證</strong>：原始對話已在 Layer 0 落盤；壓縮只是派生的線上視圖，可重新產生。</li>
+<li><strong>可逆切換壓縮（0.3.0）</strong>：使用者切換工作類型時，系統在寫入新訊息前追加 <code>work_type_switch</code> compaction；摘要必須少於原文 token，否則不寫入，原始事件保留在 ledger 並以 event ID 回溯。</li>
 </ul>
 
 <h2 id="sec3-4">3.4 Layer 3：检索注入层</h2>
@@ -480,9 +494,9 @@ a { word-break: break-all; color: #2c5282; }
 
 <p>当用户要求"删除 11 月 20 日至 11 月 24 日的记忆"时，系统执行以下四阶段流程：</p>
 
-<figure id="fig-3">
-<img src="time_range_flow.png" alt="时间段操作流程">
-<figcaption data-label="图 3">时间段删除与恢复的四阶段操作流程</figcaption>
+<figure id="fig-4">
+<img src="assets/time-range-flow.png" alt="时间段操作流程">
+<figcaption data-label="图 4">时间段删除与恢复的四阶段操作流程</figcaption>
 </figure>
 
 <h3>Phase 1：影響預覽與確認（確定性）</h3>

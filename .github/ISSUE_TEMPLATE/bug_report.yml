@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version or commit
       description: Output of `fons-mnemosyne --version`, or the package version and commit SHA.
-      placeholder: 0.3.0 / e124228
+      placeholder: 0.3.1 / <commit SHA>
     validations:
       required: true
   - type: input
