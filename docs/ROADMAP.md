@@ -19,7 +19,7 @@
 - [x] 時間範圍 forget/restore：dry-run、impact report、tombstone，Markdown/recovery/export/stats/CLI 統一可見性並保留可還原 summary。
 - [x] 陰影 Git snapshot、精確 as-of restore（含 rename 兩側與移除後新增檔案、失敗 rollback）、range undo、安全快照；沒有可回復的安全狀態、safety tree 不可讀或含 links 時拒絕動檔；預設排除 `READMe` 匯出檔、OpenCode 設定與 `.env*`。還原前拒絕含 symlink/junction 的 tree、拒絕目錄佔用 tracked file 路徑、以 NUL 分隔 diff 取得精確檔名（含前導空白）、`:(literal)` pathspec 避免 glob 擴張且拒絕空字串／非字串 path scope、`--no-renames` 處理 rename 兩側、只逐檔刪除不遞迴目錄；`YYYY-MM-DD` 視為本地當日結束，ISO 形狀的不可能日期／超範圍時間與 `from > to` 直接拒絕。還原直接使用 shadow Git blob bytes 與固定 cwd 子程序，不使用 `checkout`／`git apply`／`--3way`，不會碰真實 Git index；preflight 驗證 safety blob 一致性，失敗時以 safety blob 回滾 affected files。
 - [x] `code.snapshot` ledger 事件與 `meta.git_head` 連結。
-- [x] CLI、MCP stdio server（46 工具）與可嵌入 `createMcpServer(getConfig?)` factory；OpenCode V1 plugin/skill/installer 為可選薄 adapter，不依賴外部 OpenCode SDK。
+- [x] CLI、MCP stdio server（46 工具）與可嵌入 `createMcpServer(getConfig?)` factory；所有工具顯式標示 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`（本機工具 `openWorldHint` 固定 false），OpenCode V1 plugin/skill/installer 為可選薄 adapter，不依賴外部 OpenCode SDK。
 - [x] `fons-mnemosyne doctor` 通用核心健康檢查；ledger 驗證走唯讀路徑，不修復 torn tail、不改寫 meta；OpenCode 安裝檢查需明確 `--opencode`。
 - [x] 文件庫：`document.ingest`/`document.delete` ledger 事件、content-addressed blob、確定性 chunk、space、version/rev、delete/revive、未設 10k 上限、離線無 LLM/embedding key；衍生索引以 session tips + tombstones revision 重建，tamper/壞鏈 fail-closed；`document.*` 為保留型別，一般 record 不能偽造。
 - [x] Profile bundle 與 provenance graph（session ↔ file/decision/document，尊重 forget/delete，附來源 event IDs）。

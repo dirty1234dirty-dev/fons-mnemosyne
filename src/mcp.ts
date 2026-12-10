@@ -164,7 +164,7 @@ server.registerTool(
     description:
       "Show the workspace, data directory, current session, page/snapshot counts, and deletion summary.",
     inputSchema: {},
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async () =>
     guard(() => {
@@ -191,7 +191,7 @@ server.registerTool(
     inputSchema: {
       opencode: z.boolean().optional().describe("Also check the optional OpenCode plugin/skill/MCP installation"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -220,7 +220,7 @@ server.registerTool(
       model: z.string().optional(),
       parent_id: z.string().optional(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -253,7 +253,7 @@ server.registerTool(
       open_only: z.boolean().optional().describe("Only return open sessions"),
       limit: z.number().int().positive().max(200).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -286,7 +286,7 @@ server.registerTool(
       reason: z.string().optional(),
       interrupted: z.boolean().optional().describe("Mark the session as interrupted instead of closed"),
     },
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -341,7 +341,7 @@ server.registerTool(
       session_id: z.string().optional(),
       dedupe_key: z.string().optional().describe("Idempotency key; repeat calls with the same key are ignored"),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -391,7 +391,7 @@ server.registerTool(
       summary: z.string().optional().describe("Optional longer summary; do not invent facts"),
       session_id: z.string().optional(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -442,7 +442,7 @@ server.registerTool(
         .optional()
         .describe("Filter by work type: coding, debugging, planning, research, writing, product, operations, data, general"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -474,7 +474,7 @@ server.registerTool(
       to: z.string().optional(),
       work_type: z.string().optional().describe("Filter pages/transcript by work type"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -506,7 +506,7 @@ server.registerTool(
       to: z.string().optional(),
       work_type: z.string().optional().describe("Filter by work type"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -537,7 +537,7 @@ server.registerTool(
       to: z.string().optional(),
       work_type: z.string().optional().describe("Filter consolidated pages by work type"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -573,7 +573,7 @@ server.registerTool(
       limit: z.number().int().positive().max(1000).optional(),
       ensure: z.boolean().optional().describe("Rebuild derived page caches when missing or stale (writes only derived files)"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -616,7 +616,7 @@ server.registerTool(
       expand_query: z.boolean().optional(),
       include_conflicts: z.boolean().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -644,7 +644,7 @@ server.registerTool(
       session_id: z.string().optional(),
       limit: z.number().int().positive().max(200).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -677,7 +677,7 @@ server.registerTool(
     inputSchema: {
       page_id: z.string(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -697,7 +697,7 @@ server.registerTool(
     inputSchema: {
       session_id: z.string().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -721,7 +721,7 @@ server.registerTool(
     inputSchema: {
       name: z.string().optional().describe("File name; omit to return all core files"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -744,7 +744,7 @@ server.registerTool(
       name: z.string(),
       content: z.string(),
     },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -764,7 +764,7 @@ server.registerTool(
       name: z.string(),
       content: z.string(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -800,7 +800,7 @@ server.registerTool(
     description:
       "Show problem-triggered adaptation mode, pending candidate count, and confirmed preference count. Read-only; do not call proactively.",
     inputSchema: {},
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async () =>
     guard(() => {
@@ -816,7 +816,7 @@ server.registerTool(
     description:
       "List visible problem-triggered adaptation candidates and confirmed preferences. Read-only; do not scan during normal work.",
     inputSchema: {},
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async () =>
     guard(() => {
@@ -838,7 +838,7 @@ server.registerTool(
       source_event_id: adaptationSourceIdSchema.describe("Recorded user.message event that exposed the problem"),
       source_session_id: adaptationSourceSessionIdSchema.describe("Optional source session id"),
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -865,7 +865,7 @@ server.registerTool(
       confirm: z.literal(true).describe("Explicit user approval is required"),
       value: adaptationValueSchema.optional().describe("Optional approved value override"),
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -886,7 +886,7 @@ server.registerTool(
     inputSchema: {
       candidate_id: z.string(),
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -907,7 +907,7 @@ server.registerTool(
       source_event_id: adaptationSourceIdSchema.optional(),
       source_session_id: adaptationSourceSessionIdSchema,
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -929,7 +929,7 @@ server.registerTool(
     inputSchema: {
       preference_id: z.string(),
     },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -957,7 +957,7 @@ server.registerTool(
       hard: z.boolean().optional().describe("Record intent for hard deletion; raw ledger is retained in v0.1"),
       session_id: z.string().optional(),
     },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -994,7 +994,7 @@ server.registerTool(
       manifest_id: z.string().optional(),
       latest: z.boolean().optional(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1015,7 +1015,7 @@ server.registerTool(
     title: "List deletion manifests",
     description: "List time-range deletion manifests and their status.",
     inputSchema: {},
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async () =>
     guard(() => {
@@ -1039,7 +1039,7 @@ server.registerTool(
       latest: z.boolean().optional(),
       force: z.boolean().optional(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1078,7 +1078,7 @@ server.registerTool(
       message: z.string().optional(),
       session_id: z.string().optional(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1114,7 +1114,7 @@ server.registerTool(
       to: z.string().optional(),
       limit: z.number().int().positive().max(500).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1139,7 +1139,7 @@ server.registerTool(
       to: z.string().optional().describe("For undo: range end"),
       paths: z.array(z.string()).optional().describe("Optional workspace-relative paths"),
     },
-    annotations: { readOnlyHint: false, destructiveHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1193,7 +1193,7 @@ server.registerTool(
       include_content: z.boolean().optional().describe("Include full before/after content"),
       verify: z.boolean().optional().describe("Compare the latest change with the current file (default true)"),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() =>
@@ -1226,7 +1226,7 @@ server.registerTool(
       include_content: z.boolean().optional().describe("Include full before/after content (default true)"),
       verify: z.boolean().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1255,7 +1255,7 @@ server.registerTool(
       limit: z.number().int().positive().max(500).optional(),
       include_content: z.boolean().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() =>
@@ -1287,7 +1287,7 @@ server.registerTool(
       media_type: z.string().optional(),
       session_id: z.string().optional().describe("Open session to record the ingest event in"),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1328,7 +1328,7 @@ server.registerTool(
       from: z.string().optional(),
       to: z.string().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1358,7 +1358,7 @@ server.registerTool(
       include_deleted: z.boolean().optional(),
       limit: z.number().int().min(1).max(200).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1383,7 +1383,7 @@ server.registerTool(
       default_currency: z.string().optional().describe("Currency for bare amounts, e.g. TWD"),
       min_confidence: z.number().min(0).max(1).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1409,7 +1409,7 @@ server.registerTool(
       default_currency: z.string().optional(),
       session_id: z.string().optional().describe("Open session to record the change in"),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1470,7 +1470,7 @@ server.registerTool(
       ref: z.string().describe("Product id (prd_...) or sku"),
       space: z.string().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1489,7 +1489,7 @@ server.registerTool(
       include_archived: z.boolean().optional(),
       limit: z.number().int().min(1).max(500).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1514,7 +1514,7 @@ server.registerTool(
       limit: z.number().int().min(1).max(100).optional(),
       include_archived: z.boolean().optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1541,7 +1541,7 @@ server.registerTool(
       reason: z.string().optional(),
       session_id: z.string().optional(),
     },
-    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {
@@ -1565,7 +1565,7 @@ server.registerTool(
       session_id: z.string().optional(),
       format: z.enum(["md", "json"]).optional(),
     },
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async (args) =>
     guard(() => {

@@ -736,7 +736,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Importing the module does not start a transport or exit the process. The standalone server exposes 46 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, cross-session file changes, time × work-type catalog, export, documents, products, and adaptation.
+Importing the module does not start a transport or exit the process. The standalone server exposes 46 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, cross-session file changes, time × work-type catalog, export, documents, products, and adaptation. Every tool declares all four MCP annotations explicitly — `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` — with `openWorldHint: false` because tools only touch the local workspace.
 
 ---
 
@@ -980,7 +980,7 @@ The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a s
 
 ## Search terms
 
-Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, persistent memory for AI agents, chat and coding-session memory, **MCP memory server**, local-first RAG, hybrid BM25 search, event-sourced audit log, **context compression**, **memory compaction**, token-efficient memory, conversation summarization, **time × work-type memory catalog**, time-based memory retrieval, work-type classification, work-type switch summarization, prompt-cache-friendly memory, context window management, session recovery, time-range forget/restore, shadow Git code history, provenance and evidence-gated retrieval, and offline search without a required vector database (no SQLite, no hosted vector store). It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
+Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, persistent memory for AI agents, chat and coding-session memory, **MCP memory server**, explicit MCP tool annotations, local-first RAG, hybrid BM25 search, event-sourced audit log, **context compression**, **memory compaction**, token-efficient memory, conversation summarization, **time × work-type memory catalog**, time-based memory retrieval, work-type classification, work-type switch summarization, prompt-cache-friendly memory, context window management, session recovery, time-range forget/restore, shadow Git code history, provenance and evidence-gated retrieval, and offline search without a required vector database (no SQLite, no hosted vector store). It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
 
 ---
 

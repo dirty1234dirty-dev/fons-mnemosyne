@@ -85,6 +85,27 @@ test("MCP stdio session lifecycle uses the direct meta id and regenerates views"
     assert.equal(tools.get("fons_mnemosyne_adaptation_confirm")?.annotations?.readOnlyHint, false);
     assert.equal(tools.get("fons_mnemosyne_adaptation_delete")?.annotations?.destructiveHint, true);
 
+    assert.equal(listed.tools.length, 46);
+    for (const tool of listed.tools) {
+      const annotations = tool.annotations;
+      assert.ok(annotations, `${tool.name} annotations`);
+      for (const key of [
+        "readOnlyHint",
+        "destructiveHint",
+        "idempotentHint",
+        "openWorldHint",
+      ] as const) {
+        assert.equal(typeof annotations[key], "boolean", `${tool.name} ${key}`);
+      }
+      assert.equal(annotations.openWorldHint, false, `${tool.name} openWorldHint`);
+      if (annotations.readOnlyHint) {
+        assert.equal(annotations.destructiveHint, false, `${tool.name} destructive read-only`);
+      }
+      if (annotations.destructiveHint) {
+        assert.equal(annotations.readOnlyHint, false, `${tool.name} destructive read-only`);
+      }
+    }
+
     const initialStatus = (await call("fons_mnemosyne_status")) as JsonObject;
     assert.equal(initialStatus.sessions, 0);
     const idleAdaptation = (await call("fons_mnemosyne_adaptation_status")) as JsonObject;

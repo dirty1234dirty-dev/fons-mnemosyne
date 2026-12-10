@@ -736,7 +736,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-匯入模組不會啟動 transport 或結束 process。獨立 server 提供 46 個工具，涵蓋 status、doctor、session、record、checkpoint、search、context、evidence、hybrid memory、consolidation、pages、Markdown、core memory、forget/restore、recovery、code history、跨會話檔案改動、時間 × 工作類型 catalog、export、documents、products 與 adaptation。
+匯入模組不會啟動 transport 或結束 process。獨立 server 提供 46 個工具，涵蓋 status、doctor、session、record、checkpoint、search、context、evidence、hybrid memory、consolidation、pages、Markdown、core memory、forget/restore、recovery、code history、跨會話檔案改動、時間 × 工作類型 catalog、export、documents、products 與 adaptation。所有工具都顯式宣告四個 boolean MCP annotations：`readOnlyHint`、`destructiveHint`、`idempotentHint` 與 `openWorldHint`；`openWorldHint` 一律為 `false`，因為工具只存取本機 workspace。
 
 ---
 
@@ -980,7 +980,7 @@ Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone ma
 
 ## 搜尋關鍵字
 
-Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、AI agent 持久記憶、chat 與 coding session 記憶、**MCP memory server**、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、**context 壓縮**、**記憶壓縮**、省 token 記憶、對話摘要、**時間 × 工作類型記憶 catalog**、依時間檢索記憶、工作類型分類、工作類型切換摘要、prompt cache 友善記憶、context window 管理、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史、來源追溯與證據把關檢索，以及免向量資料庫（不需 SQLite、不需託管向量庫）的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
+Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、AI agent 持久記憶、chat 與 coding session 記憶、**MCP memory server**、明確的 MCP tool annotations、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、**context 壓縮**、**記憶壓縮**、省 token 記憶、對話摘要、**時間 × 工作類型記憶 catalog**、依時間檢索記憶、工作類型分類、工作類型切換摘要、prompt cache 友善記憶、context window 管理、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史、來源追溯與證據把關檢索，以及免向量資料庫（不需 SQLite、不需託管向量庫）的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
 
 ---
 

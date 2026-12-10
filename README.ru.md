@@ -736,7 +736,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 46 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, межсессионные изменения файлов, каталог по времени × типу работы, export, documents, products и adaptation.
+Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 46 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, межсессионные изменения файлов, каталог по времени × типу работы, export, documents, products и adaptation. Каждый инструмент явно объявляет все четыре MCP-аннотации — `readOnlyHint`, `destructiveHint`, `idempotentHint` и `openWorldHint`; `openWorldHint` всегда `false`, потому что инструменты работают только с локальным workspace.
 
 ---
 
@@ -980,7 +980,7 @@ Forget — мягкое удаление: журнал остаётся append-o
 
 ## Поисковые термины
 
-Fons-Mnemosyne's также находят по запросам: **память AI-агента**, **долговременная память LLM**, постоянная память для AI-агентов, память чатов и кодирующих сессий, **MCP memory server**, local-first RAG, гибридный поиск BM25, журнал аудита на основе событий, **сжатие контекста**, **сжатие памяти**, экономия токенов, суммаризация диалога, **каталог памяти по времени × типу работы**, поиск памяти по времени, классификация типа работы, сводка при смене типа работы, память, дружественная к prompt cache, управление context window, восстановление сессии, forget/restore диапазона времени, история кода в теневом Git, прослеживаемость и поиск с проверкой доказательств, а также офлайн-поиск без обязательной векторной базы (без SQLite и без облачного векторного хранилища). Используется через MCP-сервер или CLI в OpenCode, Claude Code, Codex, Cursor и других host с поддержкой MCP.
+Fons-Mnemosyne's также находят по запросам: **память AI-агента**, **долговременная память LLM**, постоянная память для AI-агентов, память чатов и кодирующих сессий, **MCP memory server**, явные аннотации MCP-инструментов, local-first RAG, гибридный поиск BM25, журнал аудита на основе событий, **сжатие контекста**, **сжатие памяти**, экономия токенов, суммаризация диалога, **каталог памяти по времени × типу работы**, поиск памяти по времени, классификация типа работы, сводка при смене типа работы, память, дружественная к prompt cache, управление context window, восстановление сессии, forget/restore диапазона времени, история кода в теневом Git, прослеживаемость и поиск с проверкой доказательств, а также офлайн-поиск без обязательной векторной базы (без SQLite и без облачного векторного хранилища). Используется через MCP-сервер или CLI в OpenCode, Claude Code, Codex, Cursor и других host с поддержкой MCP.
 
 ---
 

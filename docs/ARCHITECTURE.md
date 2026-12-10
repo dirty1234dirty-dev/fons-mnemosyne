@@ -433,7 +433,7 @@ Page 建置時把 user turns 的分類依估算 tokens 加權投票，保留 ≥
 
 - 使用 `@modelcontextprotocol/sdk` 的 `McpServer` 與 `StdioServerTransport`。
 - 以 `registerTool()` 註冊 46 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。改動工具：`fons_mnemosyne_change_log`、`fons_mnemosyne_change_show`、`fons_mnemosyne_change_history`（皆唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。分類工具：`fons_mnemosyne_catalog`（唯讀，回傳時間桶、工作類型統計與 `segment_compactions`）。
-- `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。
+- `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。所有 46 個工具都顯式提供四個 boolean annotations（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）；`openWorldHint` 固定 `false`，read-only 工具的 `destructiveHint` 固定 `false`，破壞性工具不會標成 read-only，避免 MCP/OpenAI directory scanner 因缺值或非 boolean 而拒絕。
 - **stdout 只給 JSON-RPC**；所有診斷走 stderr 或 `.fons-mnemosyne/logs/`。fatal startup 錯誤輸出可讀訊息並以非零碼退出，不序列化成 `{}`。
 - 啟動時只在資料根已存在時呼叫 `recoverOpenSessions({ force: true })`；不會因啟動 MCP 而建立 absent data root。既有資料根仍走嚴格 recovery，torn/broken ledger 會 fail closed。
 - 工具回傳 JSON 或 Markdown 字串；錯誤以 `isError: true` 回傳，不讓 server 崩潰。

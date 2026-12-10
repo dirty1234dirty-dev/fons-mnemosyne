@@ -56,7 +56,8 @@
     "code-history",
     "provenance",
     "vector-database-alternative",
-    "sqlite-free"
+    "sqlite-free",
+    "mcp-tool-annotations"
   ],
   "type": "module",
   "bin": {

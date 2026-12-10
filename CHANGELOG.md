@@ -4,6 +4,10 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+### Changed
+
+- Every MCP tool now declares all four boolean annotations — `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` — with `openWorldHint: false` for the local-only server. Read-only tools are explicitly non-destructive, destructive write tools are never marked read-only, and product apply now reports its archive side effect. This matches MCP/OpenAI directory requirements that reject missing or non-boolean hints.
+
 ### Added
 
 - Time × work-type retrieval: a deterministic bilingual classifier labels pages and events with `coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, or `general`; `catalog` buckets visible pages by hour/day/week/month and filters by time range, session, work type, and keyword. Exposed through CLI `catalog`, `GET /v1/catalog`, SDK `catalog()`, and MCP `fons_mnemosyne_catalog`; `work_type` also filters search, context, hybrid memory, and consolidation.
