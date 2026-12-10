@@ -7,6 +7,11 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: contributors-wall
+  cancel-in-progress: true
 
 jobs:
   update:
@@ -21,7 +26,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/update-contributors.mjs
-      - name: Commit changes
+      - name: Open or update pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet; then
             echo "No contributor changes"
@@ -29,6 +36,24 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CONTRIBUTORS.md README.md README.zh-TW.md README.ru.md
+          git checkout -B chore/contributors-wall
+          git add CONTRIBUTORS.md README.md README.zh-TW.md README.zh-CN.md README.ru.md
           git commit -m "chore: update contributors wall"
-          git push
+          git push --force origin chore/contributors-wall
+          PR=$(gh pr list --head chore/contributors-wall --json number --jq '.[0].number')
+          if [ -z "$PR" ]; then
+            gh pr create \
+              --base main \
+              --head chore/contributors-wall \
+              --title "chore: update contributors wall" \
+              --body "Automated refresh of CONTRIBUTORS.md and the README contributor blocks."
+            PR=$(gh pr list --head chore/contributors-wall --json number --jq '.[0].number')
+          fi
+          for attempt in 1 2 3 4 5; do
+            if gh pr merge "$PR" --squash --delete-branch; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Failed to merge contributor wall PR #$PR" >&2
+          exit 1

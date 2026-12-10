@@ -5,7 +5,12 @@ const REPO = "fons-mnemosyne";
 const API = "https://api.github.com";
 const START = "<!-- contributors:start -->";
 const END = "<!-- contributors:end -->";
-const README_FILES = ["README.md", "README.zh-TW.md", "README.ru.md"];
+const README_FILES = [
+  "README.md",
+  "README.zh-TW.md",
+  "README.zh-CN.md",
+  "README.ru.md",
+];
 
 const headers = {
   accept: "application/vnd.github+json",
