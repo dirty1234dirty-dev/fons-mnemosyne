@@ -6,6 +6,7 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ### Added
 
+- Cross-session file-change ledger: `file.edit`/`file.changed` events are queryable by session, path, message, tool call, date, or keyword with before/after content, unified diff and hunk ranges; `superseded` and `current_state` expose overwritten records and on-disk drift. Exposed through CLI `changes list|show|file`, `GET /v1/changes`, SDK `changes()`/`change()`/`fileChanges()`, and three read-only MCP tools.
 - Independent product catalog for customer-service bots: `product.upsert`/`product.archive` ledger events, stable space+SKU IDs, specs, prices, aliases, tags, archive, and field-level BM25 search.
 - Deterministic natural-language product-change detection (SKU/name/alias matching, price and currency inference, spec changes, new-product and discontinue intent) exposed through CLI `product detect|apply|add|list|show|search|archive`, `/v1/products*`, SDK methods, and six MCP tools; writes require explicit confirmation.
 

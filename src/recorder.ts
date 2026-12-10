@@ -424,6 +424,7 @@ This workspace has a persistent, event-sourced memory. A provider-neutral record
 - When the user asks to end the session, call \`fons_mnemosyne_session_close\` (or \`fons-mnemosyne session close\`); it writes the final Markdown and a code snapshot.
 - At a decision, plan change, set of edits, or before compaction, call \`fons_mnemosyne_checkpoint\` with a short factual note. Do not invent facts, timestamps, IDs, file contents, or completed actions.
 - Before relying on earlier context, call \`fons_mnemosyne_status\`; if an open/stale session exists, call \`fons_mnemosyne_recover\` with \`latest: true\` and read the full Markdown/recovery view. Then use \`fons_mnemosyne_context\` or \`fons_mnemosyne_search\`.
+- Before changing code that came from an earlier conversation, call \`fons_mnemosyne_change_log\` (filter by path or topic) and \`fons_mnemosyne_change_show\` for the exact diff, before/after content, and hunk lines. Each file change carries session, message, call, and event anchors; \`superseded\` and \`current_state\` reveal stale records or unrecorded drift. Never edit from memory alone.
 - Time-range deletion: \`fons_mnemosyne_forget\` is a dry run unless \`apply: true\`; show the impact first. Undo with \`fons_mnemosyne_restore\` and the manifest id. Code restoration uses \`fons_mnemosyne_code_restore\` (as-of or undo).
 
 ### Problem-triggered adaptation

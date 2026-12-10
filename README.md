@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="License — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Tests — 325 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Tests — 329 passing" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 325 automated tests · TypeScript strict · local-first offline core</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 329 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -62,7 +62,7 @@
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
-| Verification | 325 automated tests · 324 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Verification | 329 automated tests · 328 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
 | Status | v0.2.0 local-first preview; single-user by design |
@@ -233,11 +233,12 @@ fons-mnemosyne restore --latest
 
 ### 11. Local platform, not a library-only demo
 
+- Cross-session file-change ledger: list, inspect, and trace every recorded edit by session, path, message, tool call, or keyword, with before/after content, unified diff, hunk ranges, superseded status, and on-disk drift.
 - CLI with init, doctor, sessions, records, search, context, memory, evidence, pages, documents, products, profile, graph, forget/restore, code history, adaptation, export, and serve.
 - Loopback-only HTTP API with Bearer auth, timing-safe comparison, body limits, structured errors, session lifecycle, and dedupe.
 - Token-gated read-only dashboard with HttpOnly cookie, CSP, and HTML escaping.
 - Typed TypeScript client with `AbortSignal` and structured API errors.
-- MCP stdio server with 42 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
+- MCP stdio server with 45 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
 - Subpath exports for core, types, MCP, plugin, recorder, adapters, memory, OpenCode types, server, and client.
 
 ### 12. Problem-triggered adaptation
@@ -447,6 +448,17 @@ Visibility is evaluated at read time from active manifests, not by rewriting the
 
 Snapshots live in a separate Git repository under the Fons data directory, never in the user's repository. Each snapshot stages the workspace, excludes private files (`READMe`, `opencode.json`, `.env*`) and linked paths, commits with a generated message, and appends a record to `snapshots/index.jsonl`. Snapshots are serialized with a lock and rate-limited by a minimum interval. A snapshot remains valid even if it cannot be linked to a session ledger, so bookkeeping failures do not break the safety net. `as-of` and `undo` restores take a safety snapshot first, refuse linked or conflicting paths, and change no files when the restore cannot be proven safe.
 
+### Cross-session file-change ledger
+
+Every recorded edit remains queryable after the conversation that produced it:
+
+- `file.edit` stores real `before_content` / `after_content`, a unified diff, add/delete counts, and `@@` hunk ranges; oversized bodies become content-addressed blobs.
+- `file.changed` covers watcher-observed modifications and deletions.
+- Each change links `session_id`, `message_id` (the assistant turn), and `call_id`; when the file event has no message, the query resolves the turn from the matching `tool.call`.
+- `superseded` / `superseded_by` mark older edits to the same path. The newest edit per path is compared with the file on disk: `current_state: matches_after | differs | missing | unknown`.
+- `differs` means the file changed after the record (including shell edits the recorder never saw); `missing` means the path is gone; `unknown` means no `after_hash` was stored. Redaction happens before hashing, so a secret-bearing file can report false drift; cross-check the recorded diff.
+- The layer is read-only: it verifies existing sessions and never rewrites the ledger or workspace.
+
 ### Documents
 
 Documents are UTF-8 text. Ingest splits them into 1,200-character chunks with 150 characters of overlap, and refuses documents that would exceed 5,000 chunks, recording each revision as a `document.ingest` event. Deleting records `document.delete`. The index carries a revision derived from the document events and an integrity hash; a mismatch, missing event file, or unparseable record makes the index fail closed and rebuild instead of returning partial results.
@@ -650,6 +662,13 @@ curl -s http://127.0.0.1:7437/v1/search \
   -d '{"query":"ledger","scope":"all","limit":5}'
 ```
 
+### File changes API
+
+```bash
+curl -s "http://127.0.0.1:7437/v1/changes?path=src/server.ts&include_content=1" \
+  -H "Authorization: Bearer $FONS_MNEMOSYNE_API_TOKEN"
+```
+
 ### TypeScript SDK
 
 ```ts
@@ -668,6 +687,16 @@ const result = await client.search(
 console.log(result.memory);
 ```
 
+### File changes
+
+```ts
+const changes = await client.changes({ path: "src/server.ts", includeContent: true });
+if (changes.changes[0]) {
+  const exact = await client.change(changes.changes[0].event_id);
+  console.log(exact.diff, exact.current_state);
+}
+```
+
 ### MCP server
 
 ```ts
@@ -677,7 +706,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Importing the module does not start a transport or exit the process. The standalone server exposes 36 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, export, documents, and adaptation.
+Importing the module does not start a transport or exit the process. The standalone server exposes 45 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, cross-session file changes, export, documents, products, and adaptation.
 
 ---
 
@@ -726,6 +755,11 @@ fons-mnemosyne restore --latest
 fons-mnemosyne code snapshot --message "before refactor"
 fons-mnemosyne code restore --mode as-of --at 2026-11-24T12:00:00Z
 fons-mnemosyne code restore --mode undo --from 2026-11-24T12:00:00Z --to 2026-11-24T13:00:00Z
+
+# File changes across conversations
+fons-mnemosyne changes list --path src/server.ts --query catalog --full
+fons-mnemosyne changes show <event-id> --full
+fons-mnemosyne changes file src/server.ts --from 2026-11-20 --to 2026-11-30
 
 # Export
 fons-mnemosyne export <session-id> --format md --out session.md
@@ -827,7 +861,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # optional OpenCode types
-│   ├── tests/           # 325 node:test cases
+│   ├── tests/           # 329 node:test cases
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # typed TypeScript client
@@ -853,7 +887,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 325 tests (324 pass, 1 skipped on Windows symlink EPERM)
+npm test                 # 329 tests (328 pass, 1 skipped on Windows symlink EPERM)
 npm run test:package     # pack, install in a clean consumer, verify CLI/API/MCP/SDK
 npm run demo             # full flow in a temporary workspace; -- --keep keeps it
 npm run bench            # exact fixture
@@ -889,7 +923,7 @@ No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use th
 **Where is my data stored?**
 In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
 
-**Why do you say 325 tests when 324 pass?**
+**Why do you say 329 tests when 328 pass?**
 One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
 
 **What happens if the process crashes during a write?**

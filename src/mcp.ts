@@ -72,6 +72,11 @@ import {
   snapshot,
   undoRange,
 } from "./core/code.js";
+import {
+  fileChangeHistory,
+  getFileChange,
+  listFileChanges,
+} from "./core/changes.js";
 import { runDoctor } from "./core/doctor.js";
 import { SessionClosedError, assertValidEventType } from "./core/ledger.js";
 import { exportSession } from "./core/export.js";
@@ -1105,6 +1110,105 @@ server.registerTool(
       }
       return result;
     }),
+);
+
+// ---------------------------------------------------------------------------
+// File change retrieval (cross-session before/after)
+// ---------------------------------------------------------------------------
+
+server.registerTool(
+  "fons_mnemosyne_change_log",
+  {
+    title: "List recorded file changes",
+    description:
+      "Read-only cross-session change ledger. Returns every recorded file add/modify/delete with its session, message, tool call, diff, hunk line ranges, before/after hashes, whether a later change superseded it, and whether the current file still matches the recorded after state. Use this before editing code that came from an earlier conversation. Filter by session_id, path, message_id, call_id, time range, or a text query over paths and diffs.",
+    inputSchema: {
+      session_id: z.string().optional(),
+      path: z.string().optional().describe("Workspace-relative path, exact or directory prefix ending in /"),
+      message_id: z.string().optional().describe("Turn-anchor message ID"),
+      call_id: z.string().optional().describe("Tool call ID"),
+      query: z.string().max(2000).optional().describe("Keyword search over path and diff text"),
+      from: z.string().optional(),
+      to: z.string().optional(),
+      limit: z.number().int().positive().max(500).optional(),
+      max_diff_chars: z.number().int().min(0).max(500_000).optional(),
+      include_content: z.boolean().optional().describe("Include full before/after content"),
+      verify: z.boolean().optional().describe("Compare the latest change with the current file (default true)"),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() =>
+      listFileChanges(getConfig(), {
+        sessionId: args.session_id,
+        path: args.path,
+        messageId: args.message_id,
+        callId: args.call_id,
+        query: args.query,
+        from: args.from,
+        to: args.to,
+        limit: args.limit,
+        maxDiffChars: args.max_diff_chars,
+        includeContent: args.include_content === true,
+        verify: args.verify !== false,
+      }),
+    ),
+);
+
+server.registerTool(
+  "fons_mnemosyne_change_show",
+  {
+    title: "Show one recorded file change",
+    description:
+      "Read-only exact retrieval of one file.change / file.edit event by event_id. Returns the real diff, hunk line ranges, before/after content, session/message/tool anchors, and current-file state. Use the event_id from fons_mnemosyne_change_log, search results, or session Markdown.",
+    inputSchema: {
+      event_id: z.string().min(1).describe("Ledger event ID of the change"),
+      session_id: z.string().optional().describe("Narrows the lookup when the origin session is known"),
+      max_diff_chars: z.number().int().min(0).max(500_000).optional(),
+      include_content: z.boolean().optional().describe("Include full before/after content (default true)"),
+      verify: z.boolean().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const change = getFileChange(getConfig(), args.event_id, {
+        sessionId: args.session_id,
+        maxDiffChars: args.max_diff_chars,
+        includeContent: args.include_content !== false,
+        verify: args.verify !== false,
+      });
+      if (!change) throw new Error(`Change not found: ${args.event_id}`);
+      return change;
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_change_history",
+  {
+    title: "History of one file",
+    description:
+      "Read-only chronological history of every recorded change to one workspace file, across all sessions. Use this to see what earlier conversations did to a file, in order, with before/after diffs.",
+    inputSchema: {
+      path: z.string().min(1).describe("Workspace-relative path"),
+      session_id: z.string().optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+      limit: z.number().int().positive().max(500).optional(),
+      include_content: z.boolean().optional(),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() =>
+      fileChangeHistory(getConfig(), args.path, {
+        sessionId: args.session_id,
+        from: args.from,
+        to: args.to,
+        limit: args.limit,
+        includeContent: args.include_content === true,
+      }),
+    ),
 );
 
 // ---------------------------------------------------------------------------

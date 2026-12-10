@@ -8,6 +8,7 @@ import type {
   ProductSearchHit,
   ProductUpsertResult,
 } from "./core/products.js";
+import type { ChangeHunk, ChangeListResult, ChangeQuery, FileChange } from "./core/changes.js";
 import type { ProfileBundle } from "./core/profile.js";
 import type { GraphBundle } from "./core/graph.js";
 import type { EvidenceBundle } from "./core/evidence.js";
@@ -425,6 +426,48 @@ export class FonsMnemosyneClient {
     return this.request("GET", `/v1/products/search?${params.toString()}`, undefined, { signal });
   }
 
+  changes(options: RequestOptions & ChangeQuery = {}): Promise<ChangeListResult> {
+    const { signal, sessionId, messageId, callId, includeContent, maxDiffChars, query, ...rest } = options;
+    const params = new URLSearchParams();
+    if (sessionId) params.set("session_id", sessionId);
+    if (messageId) params.set("message_id", messageId);
+    if (callId) params.set("call_id", callId);
+    if (query) params.set("q", query);
+    if (includeContent) params.set("include_content", "1");
+    if (maxDiffChars !== undefined) params.set("max_diff_chars", String(maxDiffChars));
+    for (const [key, value] of Object.entries(rest)) {
+      if (value === undefined || value === null) continue;
+      params.set(key, String(value));
+    }
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/changes${suffix}`, undefined, { signal });
+  }
+
+  change(eventId: string, options: RequestOptions & { sessionId?: string; includeContent?: boolean } = {}): Promise<FileChange> {
+    const { signal, sessionId, includeContent } = options;
+    const params = new URLSearchParams();
+    if (sessionId) params.set("session_id", sessionId);
+    if (includeContent === false) params.set("include_content", "0");
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request(
+      "GET",
+      `/v1/changes/${encodeURIComponent(eventId)}${suffix}`,
+      undefined,
+      { signal },
+    ).then((result) => (result as { change: FileChange }).change);
+  }
+
+  fileChanges(file: string, options: RequestOptions & Omit<ChangeQuery, "path" | "query"> = {}): Promise<ChangeListResult> {
+    const { signal, sessionId, from, to, limit, includeContent } = options;
+    const params = new URLSearchParams({ path: file });
+    if (sessionId) params.set("session_id", sessionId);
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    if (limit !== undefined) params.set("limit", String(limit));
+    if (includeContent) params.set("include_content", "1");
+    return this.request("GET", `/v1/changes?${params.toString()}`, undefined, { signal });
+  }
+
   profile(options: RequestOptions = {}): Promise<ProfileBundle> {
     return this.request("GET", "/v1/profile", undefined, options);
   }
@@ -508,6 +551,10 @@ export type {
   AdaptationStatusView,
   AdaptationUpdateInput,
   AdaptationView,
+  ChangeHunk,
+  ChangeListResult,
+  ChangeQuery,
+  FileChange,
   DocumentRecord,
   DocumentHit,
   IngestResult,

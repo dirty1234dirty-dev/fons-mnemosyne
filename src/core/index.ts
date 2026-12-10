@@ -104,6 +104,24 @@ export {
   shadowGitDir,
 } from "./code.js";
 export {
+  listFileChanges,
+  getFileChange,
+  fileChangeHistory,
+  changesStats,
+  renderChange,
+} from "./changes.js";
+export type {
+  ChangeCurrentState,
+  ChangeHunk,
+  ChangeListResult,
+  ChangeQuery,
+  ChangeShowOptions,
+  FileChange,
+  FileChangeKind,
+  FileChangeSource,
+  RenderChangeOptions,
+} from "./changes.js";
+export {
   chunkDocumentText,
   deleteDocument,
   documentIdFor,

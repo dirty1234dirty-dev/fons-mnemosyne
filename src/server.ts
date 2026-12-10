@@ -42,6 +42,7 @@ import type { ProductDetectionCandidate, ProductInput } from "./core/products.js
 import { buildProfile } from "./core/profile.js";
 import { buildGraph } from "./core/graph.js";
 import { codeSnapshotStats } from "./core/code.js";
+import { getFileChange, listFileChanges } from "./core/changes.js";
 import { tombstoneSummary } from "./core/visibility.js";
 import { visibleSessionView } from "./core/visibility.js";
 import { dirExists, readTextFile, resolveTimeRangeInputs } from "./core/util.js";
@@ -556,6 +557,58 @@ async function handleRequest(
       status,
     });
     sendJson(res, 200, result);
+    return;
+  }
+  if (method === "GET" && pathname === "/v1/changes") {
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam === null ? 50 : Number(limitParam);
+    if (!Number.isFinite(limit)) throw new HttpError(400, "limit must be a number");
+    const flag = (key: string): boolean | undefined => {
+      const value = url.searchParams.get(key);
+      if (value === null) return undefined;
+      return value === "1" || value.toLowerCase() === "true";
+    };
+    const maxDiffParam = url.searchParams.get("max_diff_chars");
+    const maxDiffChars = maxDiffParam === null ? undefined : Number(maxDiffParam);
+    if (maxDiffChars !== undefined && !Number.isFinite(maxDiffChars)) {
+      throw new HttpError(400, "max_diff_chars must be a number");
+    }
+    const result = listFileChanges(config, {
+      sessionId: url.searchParams.get("session_id") ?? undefined,
+      path: url.searchParams.get("path") ?? undefined,
+      query: url.searchParams.get("q") ?? url.searchParams.get("query") ?? undefined,
+      from: url.searchParams.get("from") ?? undefined,
+      to: url.searchParams.get("to") ?? undefined,
+      messageId: url.searchParams.get("message_id") ?? undefined,
+      callId: url.searchParams.get("call_id") ?? undefined,
+      limit,
+      includeContent: flag("include_content") === true,
+      verify: flag("verify") !== false,
+      maxDiffChars,
+    });
+    sendJson(res, 200, result);
+    return;
+  }
+  const changeMatch = pathname.match(/^\/v1\/changes\/([^/]+)$/);
+  if (method === "GET" && changeMatch) {
+    let eventId: string;
+    try {
+      eventId = decodeURIComponent(changeMatch[1]);
+    } catch {
+      throw new HttpError(400, "Invalid path encoding");
+    }
+    const flag = (key: string): boolean | undefined => {
+      const value = url.searchParams.get(key);
+      if (value === null) return undefined;
+      return value === "1" || value.toLowerCase() === "true";
+    };
+    const change = getFileChange(config, eventId, {
+      sessionId: url.searchParams.get("session_id") ?? undefined,
+      includeContent: flag("include_content") !== false,
+      verify: flag("verify") !== false,
+    });
+    if (!change) throw new HttpError(404, "Change not found");
+    sendJson(res, 200, { change });
     return;
   }
   if (method === "POST" && pathname === "/v1/search") {

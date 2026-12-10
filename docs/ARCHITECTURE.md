@@ -11,7 +11,7 @@
 - 中斷後能從帳本產生完整 Markdown 與 recovery view。
 - 能依時間範圍軟刪除記憶，也能還原。
 - 能輸出先驗證 ledger/blob、再附 citation 的 bounded evidence bundle，並區分目前與歷史決策。
-- 能在同一個工作區內保存程式碼歷史，支援 as-of restore 與範圍 undo。
+- 能在同一個工作區內保存程式碼歷史，支援 as-of restore 與範圍 undo，並可依 session／turn／檔案跨會話取回每次改動的 before/after 與 diff。
 - 能以框架中立的 recorder 記錄使用者訊息、助理輸出／推理、工具輸入輸出、檔案實際內容與 diff，並以系統時間建立完整 session Markdown。
 - 能以 BM25、provenance graph、evidence 與可選 runtime cosine rerank 組成本地 hybrid memory，並以優先式抽取壓縮上下文。
 - 能在明確問題／糾正時做低 token 的問題觸發適配；未核准偏好不寫入 core，idle 不注入空的 adaptation 區塊。
@@ -405,12 +405,24 @@ CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST 
 
 排除清單包含 `.fons-mnemosyne/`、`.git/`、`node_modules/`、`dist/`、build/cache、log/tmp、SQLite 檔等；可用 `FONS_MNEMOSYNE_SNAPSHOT_EXCLUDES` 追加。
 
+### 10.1 跨會話檔案改動帳本
+
+`src/core/changes.ts` 是唯讀查詢層，不新增事件類型：
+
+- 來源事件：`file.edit`（工具前後內容）與 `file.changed`（watcher）。兩者都可能帶 `before_content`／`after_content`（大型內容為 blob）、`diff`、`additions`／`deletions`、`before_hash`／`after_hash`、`tool`、`call_id` 與 `message_id`。
+- 掃描：`listSessions()` → `maybeGetVerifiedSessionReadOnly(..., { checkMeta: false })` → `filterEvents()`。壞鏈或無法驗證的 session 直接跳過，不為查詢放寬驗證，也不改寫任何檔案。
+- Turn 錨點：若檔案事件沒有 `message_id`，以同 session 的 `tool.call` 建立 `call_id → message_id` 映射後補上，因此可依「某個對話」過濾。
+- 覆蓋判定：對每條路徑記錄全域最新的可見改動；較早者標 `superseded: true` 與 `superseded_by`（event ID）。
+- 漂移判定：每條路徑的最新改動才與磁碟現況比對 `after_hash`，輸出 `matches_after`／`differs`／`missing`／`unknown`。內容寫帳前會遮蔽敏感資料，含密鑰的檔案可能假性 `differs`。
+- 查詢：session、path（精確或 `dir/` 前綴）、message、call、時間範圍、path+diff 關鍵字；結果可附完整 before/after 與依 `maxDiffChars` 截斷的 diff。`@@` header 會解析成 hunk 行號。
+- 介面：CLI `changes list|show|file`、`GET /v1/changes`、SDK `changes()`／`change()`／`fileChanges()`、MCP `fons_mnemosyne_change_log`／`change_show`／`change_history`。全部唯讀。
+
 ## 11. MCP Server
 
 `src/mcp.ts`：
 
 - 使用 `@modelcontextprotocol/sdk` 的 `McpServer` 與 `StdioServerTransport`。
-- 以 `registerTool()` 註冊 42 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。
+- 以 `registerTool()` 註冊 45 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。改動工具：`fons_mnemosyne_change_log`、`fons_mnemosyne_change_show`、`fons_mnemosyne_change_history`（皆唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。
 - `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。
 - **stdout 只給 JSON-RPC**；所有診斷走 stderr 或 `.fons-mnemosyne/logs/`。fatal startup 錯誤輸出可讀訊息並以非零碼退出，不序列化成 `{}`。
 - 啟動時只在資料根已存在時呼叫 `recoverOpenSessions({ force: true })`；不會因啟動 MCP 而建立 absent data root。既有資料根仍走嚴格 recovery，torn/broken ledger 會 fail closed。

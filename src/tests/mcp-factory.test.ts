@@ -36,6 +36,9 @@ test("MCP module is import-safe and factory tools use the injected workspace", a
       "fons_mnemosyne_adaptation_propose",
       "fons_mnemosyne_adaptation_status",
       "fons_mnemosyne_adaptation_update",
+      "fons_mnemosyne_change_history",
+      "fons_mnemosyne_change_log",
+      "fons_mnemosyne_change_show",
       "fons_mnemosyne_checkpoint",
       "fons_mnemosyne_code_history",
       "fons_mnemosyne_code_restore",
@@ -98,6 +101,12 @@ test("MCP module is import-safe and factory tools use the injected workspace", a
       textResult(await client.callTool({ name: "fons_mnemosyne_session_list", arguments: { open_only: true } })),
     ) as Array<{ id: string }>;
     assert.deepEqual(listed.map((session) => session.id), [started.id]);
+
+    const emptyChanges = JSON.parse(
+      textResult(await client.callTool({ name: "fons_mnemosyne_change_log", arguments: {} })),
+    ) as { total: number; changes: unknown[] };
+    assert.equal(emptyChanges.total, 0);
+    assert.deepEqual(emptyChanges.changes, []);
 
     const detection = JSON.parse(
       textResult(

@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 325 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 329 passing" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 325 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 329 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -62,7 +62,7 @@
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
-| Проверка | 325 автоматических тестов · 324 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 329 автоматических тестов · 328 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · платный baseline `not_run` |
 | Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
 | Статус | v0.2.0 local-first preview; по design — один пользователь |
@@ -233,11 +233,12 @@ fons-mnemosyne restore --latest
 
 ### 11. Локальная платформа, а не только библиотека
 
+- Межсессионный реестр изменений файлов: список, просмотр и трассировка каждой записанной правки по сессии, пути, сообщению, tool call или ключевому слову — с before/after, unified diff, диапазонами hunk, статусом superseded и дрейфом на диске.
 - CLI: init, doctor, session, record, search, context, memory, evidence, page, documents, products, profile, graph, forget/restore, code history, adaptation, export, serve.
 - HTTP API только на loopback: Bearer, timing-safe сравнение, лимит тела, структурированные ошибки, жизненный цикл сессий, дедупликация.
 - Read-only dashboard с токеном: HttpOnly cookie, CSP, экранирование HTML.
 - Типизированный TypeScript-клиент с `AbortSignal` и структурированными ошибками API.
-- MCP stdio server с 42 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
+- MCP stdio server с 45 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
 - Subpath-экспорты: core, types, mcp, plugin, recorder, adapters, memory, opencode types, server, client.
 
 ### 12. Адаптация по триггеру проблемы
@@ -447,6 +448,17 @@ Compaction использует тот же hybrid builder с бюджетом 1
 
 Snapshot-ы живут в отдельном Git-репозитории в каталоге данных Fons и никогда — в репозитории пользователя. Каждый snapshot индексирует workspace, исключает приватные файлы (`READMe`, `opencode.json`, `.env*`) и linked-пути, коммитит с сгенерированным сообщением и добавляет запись в `snapshots/index.jsonl`. Snapshot-ы сериализуются блокировкой и ограничены минимальным интервалом. Snapshot остаётся валидным, даже если его не удалось связать с журналом сессии, поэтому сбой учёта не ломает страховку. `as-of` и `undo` сначала делают safety snapshot, отказываются от linked или конфликтующих путей и не меняют файлы, если безопасность восстановления не доказана.
 
+### Межсессионный реестр изменений файлов
+
+Каждое записанное изменение остаётся доступным после завершения породившей его беседы:
+
+- `file.edit` хранит реальные `before_content` / `after_content`, unified diff, число добавленных/удалённых строк и диапазоны `@@`; крупные тела выносятся в content-addressed blob.
+- `file.changed` покрывает изменения и удаления, замеченные watcher.
+- Изменение связано с `session_id`, `message_id` (ход ассистента) и `call_id`; если у события файла нет message, слой запроса берёт ход из соответствующего `tool.call`.
+- `superseded` / `superseded_by` отмечают более старые правки того же пути. Самая новая правка сверяется с файлом на диске: `current_state: matches_after | differs | missing | unknown`.
+- `differs` означает, что файл изменился после записи (включая правки через shell); `missing` — файла нет; `unknown` — `after_hash` не сохранён. Редакция секретов выполняется до хеширования, поэтому файл с секретом может дать ложный дрейф — сверяйте записанный diff.
+- Слой только читает: проверяет существующие сессии и никогда не переписывает ledger или рабочее дерево.
+
 ### Документы
 
 Документы — только текст UTF-8. Ingest делит их на фрагменты по 1 200 символов с перекрытием 150, документы, превышающие 5 000 фрагментов, отклоняются; каждая revision записывается как событие `document.ingest`; удаление — `document.delete`. Индекс несёт revision, выведенную из событий документов, и integrity hash; несовпадение, отсутствие файла событий или неразбираемая запись переводят индекс в fail closed и пересборку вместо частичных результатов.
@@ -650,6 +662,13 @@ curl -s http://127.0.0.1:7437/v1/search \
   -d '{"query":"ledger","scope":"all","limit":5}'
 ```
 
+### API изменений файлов
+
+```bash
+curl -s "http://127.0.0.1:7437/v1/changes?path=src/server.ts&include_content=1" \
+  -H "Authorization: Bearer $FONS_MNEMOSYNE_API_TOKEN"
+```
+
 ### TypeScript SDK
 
 ```ts
@@ -668,6 +687,16 @@ const result = await client.search(
 console.log(result.memory);
 ```
 
+### Изменения файлов
+
+```ts
+const changes = await client.changes({ path: "src/server.ts", includeContent: true });
+if (changes.changes[0]) {
+  const exact = await client.change(changes.changes[0].event_id);
+  console.log(exact.diff, exact.current_state);
+}
+```
+
 ### MCP server
 
 ```ts
@@ -677,7 +706,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 36 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, export, documents и adaptation.
+Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 45 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, межсессионные изменения файлов, export, documents, products и adaptation.
 
 ---
 
@@ -726,6 +755,11 @@ fons-mnemosyne restore --latest
 fons-mnemosyne code snapshot --message "before refactor"
 fons-mnemosyne code restore --mode as-of --at 2026-11-24T12:00:00Z
 fons-mnemosyne code restore --mode undo --from 2026-11-24T12:00:00Z --to 2026-11-24T13:00:00Z
+
+# Изменения файлов между беседами
+fons-mnemosyne changes list --path src/server.ts --query catalog --full
+fons-mnemosyne changes show <event-id> --full
+fons-mnemosyne changes file src/server.ts --from 2026-11-20 --to 2026-11-30
 
 # Экспорт
 fons-mnemosyne export <session-id> --format md --out session.md
@@ -827,7 +861,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 325 тестов node:test
+│   ├── tests/           # 329 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -853,7 +887,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 325 тестов (324 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 329 тестов (328 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -889,7 +923,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 325 тестов, а проходят 324?**
+**Почему сказано 329 тестов, а проходят 328?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**

@@ -34,6 +34,12 @@ import {
   snapshot,
   undoRange,
 } from "./core/code.js";
+import {
+  fileChangeHistory,
+  getFileChange,
+  listFileChanges,
+  renderChange,
+} from "./core/changes.js";
 import { runDoctor } from "./core/doctor.js";
 import { assertRecordingEnabled, assertValidEventType } from "./core/ledger.js";
 import { exportSession } from "./core/export.js";
@@ -123,6 +129,8 @@ const OPTION_DEFS = {
   out: { type: "string" as const },
   mode: { type: "string" as const },
   paths: { type: "string" as const, multiple: true },
+  path: { type: "string" as const },
+  query: { type: "string" as const },
   message: { type: "string" as const },
   port: { type: "string" as const },
   host: { type: "string" as const },
@@ -155,7 +163,7 @@ async function main(): Promise<void> {
     return;
   }
   const cmd = argv[0];
-  const subcommandCommands = new Set(["session", "sessions", "page", "pages", "core", "code", "documents", "product", "products", "memory", "adaptation"]);
+  const subcommandCommands = new Set(["session", "sessions", "page", "pages", "core", "code", "changes", "change", "documents", "product", "products", "memory", "adaptation"]);
   const maybeSub =
     subcommandCommands.has(cmd) && argv[1] && !argv[1].startsWith("-") ? argv[1] : undefined;
   const sub = maybeSub;
@@ -233,6 +241,10 @@ async function main(): Promise<void> {
       return;
     case "code":
       cmdCode(config, sub, values, positionals, json);
+      return;
+    case "changes":
+    case "change":
+      cmdChanges(config, sub, values, positionals, json);
       return;
     case "export":
       cmdExport(config, values, positionals, json);
@@ -1186,6 +1198,98 @@ function cmdCode(
   }
 }
 
+function cmdChanges(
+  config: FonsConfig,
+  sub: string | undefined,
+  values: CliValues,
+  positionals: string[],
+  json: boolean,
+): void {
+  const sessionId = str(values.session);
+  const from = str(values.from);
+  const to = str(values.to);
+  const limit = numberOr(values.limit, 50);
+  const includeContent = Boolean(values.full);
+  switch (sub ?? "list") {
+    case "list": {
+      const result = listFileChanges(config, {
+        sessionId,
+        from,
+        to,
+        path: str(values.path),
+        query: str(values.query),
+        limit,
+        includeContent,
+      });
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      if (!result.changes.length) {
+        console.log("No file changes recorded for this filter.");
+        return;
+      }
+      for (const change of result.changes) {
+        console.log(
+          `${change.event_id.slice(0, 14)}  ${change.ts_utc}  ${change.change.padEnd(8)}  ${change.path}  +${change.additions}/-${change.deletions}${change.superseded ? "  (superseded)" : ""}${change.current_state ? `  (${change.current_state})` : ""}`,
+        );
+        if (includeContent) {
+          console.log(renderChange(change, { includeContent: true }));
+        } else if (change.hunks.length) {
+          console.log(`  hunks: ${change.hunks.map((hunk) => `-${hunk.before_start},${hunk.before_lines} +${hunk.after_start},${hunk.after_lines}`).join("; ")}`);
+        }
+      }
+      if (result.truncated) {
+        console.log(`Showing ${result.returned} of ${result.total}; raise --limit to see more.`);
+      }
+      return;
+    }
+    case "show": {
+      const eventId = positionals[0] ?? str(values.id);
+      if (!eventId) throw new Error("changes show requires an event ID");
+      const change = getFileChange(config, eventId, { sessionId });
+      if (!change) throw new Error(`Change not found: ${eventId}${sessionId ? ` in session ${sessionId}` : ""}`);
+      if (json) {
+        outputJson(change);
+        return;
+      }
+      console.log(renderChange(change, { includeContent: true }));
+      return;
+    }
+    case "file": {
+      const file = positionals[0] ?? str(values.path);
+      if (!file) throw new Error("changes file requires a workspace-relative path");
+      const result = fileChangeHistory(config, file, {
+        sessionId,
+        from,
+        to,
+        limit,
+        includeContent,
+      });
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      if (!result.changes.length) {
+        console.log(`No recorded changes for ${file}.`);
+        return;
+      }
+      for (const change of result.changes) {
+        console.log(
+          `${change.event_id.slice(0, 14)}  ${change.ts_utc}  ${change.change.padEnd(8)}  +${change.additions}/-${change.deletions}  session=${change.session_id}${change.message_id ? `  message=${change.message_id}` : ""}`,
+        );
+        if (includeContent) console.log(renderChange(change, { includeContent: true }));
+      }
+      if (result.truncated) {
+        console.log(`Showing ${result.returned} of ${result.total}; raise --limit to see more.`);
+      }
+      return;
+    }
+    default:
+      throw new Error(`Unknown changes command: ${sub ?? "(none)"}`);
+  }
+}
+
 function cmdExport(
   config: FonsConfig,
   values: CliValues,
@@ -2063,6 +2167,11 @@ Code:
   code restore --mode as-of --at DATE [--paths PATH...]
   code restore --mode undo --from DATE --to DATE [--paths PATH...]
   code head
+
+File changes (per-turn before/after, linked to sessions and events):
+  changes list [--session ID] [--path PATH] [--query TEXT] [--from DATE] [--to DATE] [--limit N] [--full] [--json]
+  changes show <event-id> [--session ID] [--json]
+  changes file <path> [--session ID] [--from DATE] [--to DATE] [--limit N] [--full] [--json]
 
 Export:
   export [ID] [--format md|json] [--out FILE]

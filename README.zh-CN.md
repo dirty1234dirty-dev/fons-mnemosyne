@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授权 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="测试 — 325 个通过" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="测试 — 329 个通过" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 325 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 329 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a></p>
 
@@ -62,7 +62,7 @@
 | 运行环境 | Node.js ≥ 22.5；不需要数据库、云端帐号、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帐本，加上 content-addressed blob 保存 |
 | 衍生视图 | `session.md`、recovery Markdown、pages、summary、文档索引、context bundle |
-| 验证状态 | 325 个自动化测试 · 324 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
+| 验证状态 | 329 个自动化测试 · 328 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
 | 基准测试 | CodeLedgerBench exact / natural · 10,001 份文档 ingest · 付费对照 `not_run` |
 | 接口 | CLI、本地 HTTP API 与 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
 | 状态 | v0.2.0 本地优先预览版；设计上为单用户 |
@@ -233,11 +233,12 @@ fons-mnemosyne restore --latest
 
 ### 11. 本机平台，不只是 library demo
 
+- 跨会话文件改动账本：按 session、path、message、tool call 或关键词列出、查看并追踪每次已记录的改动，含 before/after、unified diff、hunk 行号、superseded 状态与磁盘漂移。
 - CLI：init、doctor、session、record、search、context、memory、evidence、page、documents、products、profile、graph、forget/restore、code history、adaptation、export、serve。
 - Loopback-only HTTP API：Bearer、timing-safe 比较、body limit、结构化错误、session lifecycle、dedupe。
 - Token-gated 唯读 dashboard：HttpOnly cookie、CSP、HTML escaping。
 - 类型化 TypeScript client：`AbortSignal` 与结构化 API error。
-- MCP stdio server 42 个工具；`createMcpServer(getConfig?)` 可嵌入既有 Node 进程。
+- MCP stdio server 45 个工具；`createMcpServer(getConfig?)` 可嵌入既有 Node 进程。
 - Subpath exports：core、types、mcp、plugin、recorder、adapters、memory、opencode types、server、client。
 
 ### 12. 问题触发适配
@@ -447,6 +448,17 @@ Compaction 使用同一个 hybrid builder，budget 1,800 tokens 并关闭 page g
 
 Snapshot 存在 Fons 数据目录下独立的 Git repo，绝不写入用户自己的 repo。每次 snapshot 会 stage workspace、排除 private 文件（`READMe`、`opencode.json`、`.env*`）与 linked path、以产生的消息 commit，并在 `snapshots/index.jsonl` 追加一笔记录。Snapshot 以锁串行化，并受最小间隔限制。即使 snapshot 无法链接到 session ledger，snapshot 本身仍有效，bookkeeping 失败不会破坏安全网。`as-of` 与 `undo` restore 会先做 safety snapshot，拒绝 linked 或冲突路径；无法证明安全时不改动任何文件。
 
+### 跨会话文件改动账本
+
+除了整棵工作区的 snapshot，recorder 会把每次文件改动写成独立事件：
+
+- `file.edit`：可从工具参数与执行前后文件内容取得真实 `before_content`／`after_content`，并计算 unified diff、增删行数与 `@@` hunk 行号；大型内容由 ledger 转为 content-addressed blob，事件只留引用。
+- `file.changed`：watcher 观察到的变更或删除；能取得前后内容时同样附 diff。
+- 事件会关联 `session_id`、`message_id`（该 turn 的 assistant message）与 `call_id`；若文件改动事件本身没有 message，查询层会用同一个 `call_id` 的 `tool.call` 补上 turn 锚点。
+- `changes` 查询会标注 `superseded`（同一路径已有更晚改动）与 `superseded_by`；每条路径最新的一笔改动再与磁盘现状比对，给出 `current_state: matches_after | differs | missing | unknown`。
+- `differs` 代表记录之后文件又被改过（含未经 recorder 的 shell 修改）；`missing` 代表文件不存在；`unknown` 代表当时没有 `after_hash`。因为内容在写账前会先做敏感数据脱敏，含密钥的文件可能出现假性漂移，应以事件内的 diff 与实际内容交叉核对。
+- 这层只读取既有 ledger，不会重建或改写历史；找不到 session、事件或无法验证 chain 时会跳过该 session，不会为了查询而放宽验证。
+
 ### 文档
 
 文档只接受 UTF-8 文本。Ingest 以 1,200 字符切块、重叠 150 字符，超过 5,000 块即拒绝 ingest，并将每个 revision 记录成 `document.ingest` 事件；删除记录 `document.delete`。索引带有由文档事件推导的 revision 与 integrity hash；revision 不符、事件档缺失或记录无法解析时，索引 fail closed 并重建，而不是回传部分结果。
@@ -650,6 +662,13 @@ curl -s http://127.0.0.1:7437/v1/search \
   -d '{"query":"ledger","scope":"all","limit":5}'
 ```
 
+### 文件改动 API
+
+```bash
+curl -s "http://127.0.0.1:7437/v1/changes?path=src/server.ts&include_content=1" \
+  -H "Authorization: Bearer $FONS_MNEMOSYNE_API_TOKEN"
+```
+
 ### TypeScript SDK
 
 ```ts
@@ -668,6 +687,16 @@ const result = await client.search(
 console.log(result.memory);
 ```
 
+### 文件改动
+
+```ts
+const changes = await client.changes({ path: "src/server.ts", includeContent: true });
+if (changes.changes[0]) {
+  const exact = await client.change(changes.changes[0].event_id);
+  console.log(exact.diff, exact.current_state);
+}
+```
+
 ### MCP server
 
 ```ts
@@ -677,7 +706,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-导入模块不会启动 transport 或结束 process。独立 server 提供 36 个工具，涵盖 status、doctor、session、record、checkpoint、search、context、evidence、hybrid memory、consolidation、pages、Markdown、core memory、forget/restore、recovery、code history、export、documents 与 adaptation。
+导入模块不会启动 transport 或结束 process。独立 server 提供 45 个工具，涵盖 status、doctor、session、record、checkpoint、search、context、evidence、hybrid memory、consolidation、pages、Markdown、core memory、forget/restore、recovery、code history、跨会话文件改动、export、documents、products 与 adaptation。
 
 ---
 
@@ -726,6 +755,11 @@ fons-mnemosyne restore --latest
 fons-mnemosyne code snapshot --message "before refactor"
 fons-mnemosyne code restore --mode as-of --at 2026-11-24T12:00:00Z
 fons-mnemosyne code restore --mode undo --from 2026-11-24T12:00:00Z --to 2026-11-24T13:00:00Z
+
+# 跨会话文件改动
+fons-mnemosyne changes list --path src/server.ts --query catalog --full
+fons-mnemosyne changes show <event-id> --full
+fons-mnemosyne changes file src/server.ts --from 2026-11-20 --to 2026-11-30
 
 # 导出
 fons-mnemosyne export <session-id> --format md --out session.md
@@ -827,7 +861,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可选 OpenCode types
-│   ├── tests/           # 325 个 node:test
+│   ├── tests/           # 329 个 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 类型化 TypeScript client
@@ -853,7 +887,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 325 个测试（324 pass、1 个 Windows symlink EPERM skip）
+npm test                 # 329 个测试（328 pass、1 个 Windows symlink EPERM skip）
 npm run test:package     # pack 后在干净 consumer 安装并验证 CLI/API/MCP/SDK
 npm run demo             # 暂存工作区跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -889,7 +923,7 @@ node dist/cli.js doctor
 **数据存在哪里？**
 缺省在工作区的 `.fons-mnemosyne/`；设置 `FONS_MNEMOSYNE_HOME` 时则放在该路径下。帐本是 `sessions/<id>/events.jsonl`，其余都是衍生文件。
 
-**为什么说 325 个测试，却只有 324 通过？**
+**为什么说 329 个测试，却只有 328 通过？**
 有一个测试在 Windows 上被略过，因为创建 symlink 需要测试运行器不假设具备的权限。Skip 不是 pass，也不是 fail；数字照实呈现。
 
 **写入途中程序崩溃会怎样？**
