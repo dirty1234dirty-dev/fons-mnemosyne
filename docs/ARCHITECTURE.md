@@ -202,6 +202,7 @@ closeSession()
 - **System contract**：OpenCode adapter 在 `experimental.chat.system.transform` 注入一次 `MEMORY_CONTRACT` 與 core memory。contract 明定系統時間、完整內容記錄、會話尾與中斷恢復規則；通用 caller 可自行注入 `prompts/system-contract.md`，不依賴 OpenCode。
 - **恢復邊界**：公開的 `startHttpServer()` 與 `createMcpServer()` 在監聽／連線前恢復開放會話，ledger 損壞時直接失敗；可選 OpenCode adapter 則 fail-open、記錄錯誤並稍後重試，但不宣稱恢復成功。
 - **Compaction**：OpenCode adapter 以 `buildHybridMemory(..., { budget: 1800, ensurePages: false })` 產生 context，append 一筆 `compaction` 事件，並把 context 放進 compaction output。
+- **工作類型切換壓縮（segment compaction）**：共用的 `compactOnWorkTypeSwitch(config, ledger, nextText)`（`src/core/segment.ts`）由 `SessionRecorder`、CLI `record` 與 HTTP `POST /v1/records` 在寫入 `user.message` 前呼叫；它從最後一個 switch compaction 的 `to_seq + 1` 與 `to_work_type`、再加上其後的使用者訊息，無狀態重建目前段。新訊息分類信心 ≥ `segmentMinConfidence`、類型不同，且前段事件數／tokens 達 `segmentMinEvents`／`segmentMinTokens` 時，就產生 `summarizeWorkSegment()` 摘要並 append `compaction`（`trigger`／`reason: work_type_switch`、from/to、from_seq/to_seq/trigger_seq、event_ids、event_count、tokens before/after、ratio、summary、key_points、requests、files、commands、errors、`reversible: true`）。字元預算會依 CJK 逐字成本確定性縮減，若摘要 token 未少於原文就不寫入，避免「壓縮反而變大」；compaction 本身有 deterministic dedupe key，重播的訊息（CLI `--dedupe`／HTTP `dedupe_key`）不會重複觸發。原始事件不刪除；`FONS_MNEMOSYNE_SEGMENT_COMPACTION=0` 可停用。
 - **錯誤隔離**：OpenCode hooks 都包在 `safe()`；記憶失敗只寫 `.fons-mnemosyne/logs/recorder.log`，不讓 OpenCode 崩潰。通用 recorder 本身不吞掉核心錯誤。
 - **停用模式**：recorder manager 在建立工作區、Git snapshot 或 ledger 之前檢查 disabled 狀態，不回報虛假 dedupe 成功。
 
@@ -222,6 +223,7 @@ closeSession()
    - `files`、`commands`、`errors`、`entities`。
    - `tokens`（CJK 以字計，其他以 4 字元約 1 token）。
    - `importance`：決策、TODO、錯誤、檔案數量與文字長度的加權分數。
+   - `work_type`／`work_types`／`work_type_confidence`：由 user turns 的分類投票產生（見 7.7），供時間 × 工作類型檢索。
 
 ### 為什麼不是固定 token 切塊
 
@@ -257,7 +259,7 @@ core 的 `getPage()`／`listPagesForSession()` 預設仍會確保 cache 最新�
 - 相關 pages：50%
 - 最近 transcript：剩餘（至少 200 tokens）
 
-輸出包含 `Core memory`、`Relevant pages`、`Open loops`、`Decisions`、`Recent transcript`，每個 page 都附 page ID 與 source event IDs。超過預算時以 block 為單位跳過，不切斷單一頁面。
+輸出包含 `Core memory`、`Relevant pages`、`Open loops`、`Decisions`、`Recent transcript`，每個 page 都附 page ID 與 source event IDs。超過預算時以 block 為單位跳過，不切斷單一頁面。帶 `work_type` 時，recent pages/events 先過濾；若最近有 `work_type_switch` compaction，Recent transcript 以該摘要加上切換後事件取代切換前逐字稿，摘要區塊保留來源 event IDs 與 token 前後。
 
 ### 7.3 可見性
 
@@ -301,6 +303,14 @@ Cosine rerank 是 optional runtime adapter：provider 必須通過 health check�
 `consolidateMemory()` 是本機「dreaming」等價層：正規化 key-point 文字後合併重複點，保留所有 page/event sources，並用 evidence conflict 回報 explicit update candidates。它只回傳 `ConsolidationReport`（`writes_ledger: false`、`rebuildable: true`），不把合併結果、embedding 或 adapter 內容寫回 ledger；真正的事實更新仍須由一般事件進入帳本。
 
 CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST /v1/memory/consolidate`；MCP：`fons_mnemosyne_memory`／`fons_mnemosyne_consolidate`；SDK：`client.memory()`／`client.consolidateMemory()`。
+
+### 7.7 工作類型與時間 catalog
+
+`src/core/worktypes.ts` 是確定性雙語分類器：NFKC + lowercase；CJK 用子字串計數，英語以 `\p{L}` 邊界比對，權重 1–4。結構訊號（code fence、`src/`/`lib/` 路徑、原始檔副檔名、stack trace、`npm`/`pytest`/`cargo`、`docker`/`kubectl`）額外加分。空字串、compact 長度 <8、長度 <16 且分數 <6、最高分 <3、或前兩名差距 <1 且最高分 <6，都會回 `general`；confidence = top / (top + second + 1.5)，並附 `reason`（empty/short/mixed/scored/fallback）與 signals。
+
+Page 建置時把 user turns 的分類依估算 tokens 加權投票，保留 ≥ 最高分 40% 的類型（最多 3 個），寫入 `work_type`／`work_types`／`work_type_confidence`；page cache validator 會檢查值域。沒有 page cache 時，`inferPageWorkTypes()` 以 title + summary + text 推斷，因此 catalog 與 search 不需要先 materialize 也能過濾。
+
+`src/core/catalog.ts` 的 `buildCatalog()` 依本地時區把 visible pages 分到 hour/day/week/month 桶（week 從週一開始），支援 from/to、session、work_type、關鍵字與 limit；limit 由最新桶開始分配，並回報 `returned_pages` 與 `truncated`。`listSegmentCompactions()` 掃描 ledger 的 switch compaction，回傳 from/to、事件數、tokens 與 summary。這些路徑都只讀既有狀態；`ensure: true` 才會重建 page cache。CLI `catalog`、HTTP `GET /v1/catalog`、SDK `catalog()`、MCP `fons_mnemosyne_catalog` 共用同一 core。
 
 ## 8. Markdown 與恢復視圖
 
@@ -422,7 +432,7 @@ CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST 
 `src/mcp.ts`：
 
 - 使用 `@modelcontextprotocol/sdk` 的 `McpServer` 與 `StdioServerTransport`。
-- 以 `registerTool()` 註冊 45 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。改動工具：`fons_mnemosyne_change_log`、`fons_mnemosyne_change_show`、`fons_mnemosyne_change_history`（皆唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。
+- 以 `registerTool()` 註冊 46 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。改動工具：`fons_mnemosyne_change_log`、`fons_mnemosyne_change_show`、`fons_mnemosyne_change_history`（皆唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。分類工具：`fons_mnemosyne_catalog`（唯讀，回傳時間桶、工作類型統計與 `segment_compactions`）。
 - `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。
 - **stdout 只給 JSON-RPC**；所有診斷走 stderr 或 `.fons-mnemosyne/logs/`。fatal startup 錯誤輸出可讀訊息並以非零碼退出，不序列化成 `{}`。
 - 啟動時只在資料根已存在時呼叫 `recoverOpenSessions({ force: true })`；不會因啟動 MCP 而建立 absent data root。既有資料根仍走嚴格 recovery，torn/broken ledger 會 fail closed。
@@ -434,7 +444,7 @@ CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST 
 `src/cli.ts`：
 
 - 自製極簡 argument parser，支援 `--flag`、`--key value`、`--key=value`、重複的 `--paths`。
-- 子命令分成 core / session / record / memory / time ranges / code / export。
+- 子命令分成 core / session / record / memory / time ranges / code / export；`catalog` 提供時間 × 工作類型分桶與壓縮段列表，`search`／`context`／`memory` 支援 `--work-type`。
 - 所有輸出以人類可讀為主，重要命令支援 `--json`。
 - `fons-mnemosyne install` 由 `src/install.ts` 產生 plugin、skill、MCP config、AGENTS.md；修改既有 config 前先備份。
 

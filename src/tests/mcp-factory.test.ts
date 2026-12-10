@@ -36,6 +36,7 @@ test("MCP module is import-safe and factory tools use the injected workspace", a
       "fons_mnemosyne_adaptation_propose",
       "fons_mnemosyne_adaptation_status",
       "fons_mnemosyne_adaptation_update",
+      "fons_mnemosyne_catalog",
       "fons_mnemosyne_change_history",
       "fons_mnemosyne_change_log",
       "fons_mnemosyne_change_show",
@@ -107,6 +108,13 @@ test("MCP module is import-safe and factory tools use the injected workspace", a
     ) as { total: number; changes: unknown[] };
     assert.equal(emptyChanges.total, 0);
     assert.deepEqual(emptyChanges.changes, []);
+
+    const catalog = JSON.parse(
+      textResult(await client.callTool({ name: "fons_mnemosyne_catalog", arguments: {} })),
+    ) as { source_of_truth: string; total_pages: number; segment_compactions: unknown[] };
+    assert.equal(catalog.source_of_truth, "ledger");
+    assert.equal(catalog.total_pages, 0);
+    assert.deepEqual(catalog.segment_compactions, []);
 
     const detection = JSON.parse(
       textResult(

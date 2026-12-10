@@ -18,9 +18,12 @@ import {
 } from "./core/sessions.js";
 import { pageStats } from "./core/pages.js";
 import { RecordingDisabledError, SessionClosedError, assertValidEventType } from "./core/ledger.js";
+import { compactOnWorkTypeSwitch } from "./core/segment.js";
 import { search, buildContext } from "./core/search.js";
 import { buildEvidenceBundle } from "./core/evidence.js";
 import { buildHybridMemory, consolidateMemory } from "./core/memory.js";
+import { buildCatalog, listSegmentCompactions } from "./core/catalog.js";
+import { parseWorkTypeFilter } from "./core/worktypes.js";
 import {
   deleteDocument,
   documentsStats,
@@ -360,6 +363,16 @@ function normalizeRange(body: Record<string, unknown>): { from?: string; to?: st
   }
 }
 
+function bodyWorkType(body: Record<string, unknown>): string | undefined {
+  const workType = optionalString(body, "work_type", 200);
+  try {
+    parseWorkTypeFilter(workType);
+  } catch (error) {
+    throw new HttpError(400, error instanceof Error ? error.message : String(error));
+  }
+  return workType;
+}
+
 function statusSnapshot(config: FonsConfig): Record<string, unknown> {
   const sessions = listVisibleSessions(config);
   const currentId = getCurrentSessionId(config);
@@ -390,7 +403,14 @@ function publicMemoryHits(
   to?: string,
 ) {
   const limit = optionalNumber(body, "limit", 8, 1, 100);
-  return search(config, query, { limit, from, to, type: "all", ensurePages: false }).map((hit) => ({
+  return search(config, query, {
+    limit,
+    from,
+    to,
+    type: "all",
+    ensurePages: false,
+    workType: bodyWorkType(body),
+  }).map((hit) => ({
     kind: hit.kind,
     id: hit.id,
     session_id: hit.session_id,
@@ -399,6 +419,7 @@ function publicMemoryHits(
     score: hit.score,
     ts: hit.ts,
     event_ids: hit.event_ids,
+    work_type: hit.work_type,
   }));
 }
 
@@ -611,6 +632,46 @@ async function handleRequest(
     sendJson(res, 200, { change });
     return;
   }
+  if (method === "GET" && pathname === "/v1/catalog") {
+    let range: { from?: string; to?: string };
+    try {
+      range = resolveTimeRangeInputs(
+        url.searchParams.get("from") ?? undefined,
+        url.searchParams.get("to") ?? undefined,
+      );
+    } catch (error) {
+      throw new HttpError(400, error instanceof Error ? error.message : String(error), "invalid_time_range");
+    }
+    const workType = url.searchParams.get("work_type") ?? undefined;
+    try {
+      parseWorkTypeFilter(workType);
+    } catch (error) {
+      throw new HttpError(400, error instanceof Error ? error.message : String(error));
+    }
+    const granularity = url.searchParams.get("granularity") ?? "day";
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam === null ? 200 : Number(limitParam);
+    if (!Number.isFinite(limit)) throw new HttpError(400, "limit must be a number");
+    const ensureParam = url.searchParams.get("ensure");
+    const ensure = ensureParam === "1" || ensureParam?.toLowerCase() === "true";
+    const result = buildCatalog(config, {
+      ...range,
+      sessionId: url.searchParams.get("session_id") ?? undefined,
+      workType,
+      granularity: granularity as "hour" | "day" | "week" | "month",
+      limit,
+      ensurePages: ensure,
+      query: url.searchParams.get("q") ?? url.searchParams.get("query") ?? undefined,
+    });
+    const segmentCompactions = listSegmentCompactions(config, {
+      ...range,
+      sessionId: url.searchParams.get("session_id") ?? undefined,
+      limit,
+      workType,
+    });
+    sendJson(res, 200, { ...result, segment_compactions: segmentCompactions });
+    return;
+  }
   if (method === "POST" && pathname === "/v1/search") {
     const body = asObject(await readJsonBody(req, bodyLimit));
     const query = optionalString(body, "query", 2000)?.trim() ?? "";
@@ -647,7 +708,12 @@ async function handleRequest(
     const query = optionalString(body, "query", 2000)?.trim() ?? "";
     const budget = optionalNumber(body, "budget", 3000, 128, 100000);
     const range = normalizeRange(body);
-    sendJson(res, 200, buildContext(config, query, { budget, ...range, ensurePages: false }));
+    sendJson(res, 200, buildContext(config, query, {
+      budget,
+      ...range,
+      ensurePages: false,
+      workType: bodyWorkType(body),
+    }));
     return;
   }
   if (method === "POST" && pathname === "/v1/memory") {
@@ -662,6 +728,7 @@ async function handleRequest(
       sessionId: optionalString(body, "session_id", 128),
       ...range,
       ensurePages: false,
+      workType: bodyWorkType(body),
     }));
     return;
   }
@@ -675,6 +742,7 @@ async function handleRequest(
       sessionId: optionalString(body, "session_id", 128),
       ...range,
       ensurePages: false,
+      workType: bodyWorkType(body),
     }));
     return;
   }
@@ -722,6 +790,9 @@ async function handleRequest(
     }
     const dedupeKey = optionalString(body, "dedupe_key", 512);
     const ledger = getSession(config, sessionId);
+    if (type === "user.message" && content !== undefined && !ledger.hasDedupeKey(dedupeKey)) {
+      compactOnWorkTypeSwitch(config, ledger, content);
+    }
     const event = ledger.append(
       type,
       content !== undefined ? { text: content, source: "api" } : payload,

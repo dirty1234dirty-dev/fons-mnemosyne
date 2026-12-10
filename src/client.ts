@@ -13,6 +13,7 @@ import type { ProfileBundle } from "./core/profile.js";
 import type { GraphBundle } from "./core/graph.js";
 import type { EvidenceBundle } from "./core/evidence.js";
 import type { ConsolidationReport, HybridMemoryBundle } from "./core/memory.js";
+import type { CatalogCompactionEntry, CatalogResult } from "./core/catalog.js";
 import type {
   AdaptationCandidate,
   AdaptationCandidateStatus,
@@ -248,27 +249,73 @@ export class FonsMnemosyneClient {
 
   search(
     query: string,
-    options: RequestOptions & { limit?: number; scope?: "memory" | "documents" | "all"; space?: string; from?: string; to?: string } = {},
+    options: RequestOptions & {
+      limit?: number;
+      scope?: "memory" | "documents" | "all";
+      space?: string;
+      from?: string;
+      to?: string;
+      work_type?: string;
+    } = {},
   ): Promise<ApiSearchResult> {
     const { signal, ...body } = options;
     return this.request("POST", "/v1/search", { query, ...body }, { signal });
   }
 
-  context(query = "", options: RequestOptions & { budget?: number; from?: string; to?: string } = {}): Promise<ContextBundle> {
+  context(
+    query = "",
+    options: RequestOptions & { budget?: number; from?: string; to?: string; work_type?: string } = {},
+  ): Promise<ContextBundle> {
     const { signal, ...body } = options;
     return this.request("POST", "/v1/context", { query, ...body }, { signal });
   }
 
+  catalog(
+    options: RequestOptions & {
+      from?: string;
+      to?: string;
+      session_id?: string;
+      work_type?: string;
+      granularity?: "hour" | "day" | "week" | "month";
+      limit?: number;
+      ensure?: boolean;
+      query?: string;
+    } = {},
+  ): Promise<CatalogResult & { segment_compactions: CatalogCompactionEntry[] }> {
+    const { signal, ...query } = options;
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined) continue;
+      params.set(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+    }
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/catalog${suffix}`, undefined, { signal });
+  }
+
   memory(
     query = "",
-    options: RequestOptions & { budget?: number; limit?: number; session_id?: string; from?: string; to?: string } = {},
+    options: RequestOptions & {
+      budget?: number;
+      limit?: number;
+      session_id?: string;
+      from?: string;
+      to?: string;
+      work_type?: string;
+    } = {},
   ): Promise<HybridMemoryBundle> {
     const { signal, ...body } = options;
     return this.request("POST", "/v1/memory", { query, ...body }, { signal });
   }
 
   consolidateMemory(
-    options: RequestOptions & { query?: string; limit?: number; session_id?: string; from?: string; to?: string } = {},
+    options: RequestOptions & {
+      query?: string;
+      limit?: number;
+      session_id?: string;
+      from?: string;
+      to?: string;
+      work_type?: string;
+    } = {},
   ): Promise<ConsolidationReport> {
     const { signal, ...body } = options;
     return this.request("POST", "/v1/memory/consolidate", body, { signal });

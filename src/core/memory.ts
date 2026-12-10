@@ -16,6 +16,7 @@ import type {
   PageKeyPoint,
   SearchHit,
   SessionMeta,
+  WorkType,
 } from "./types.js";
 import {
   cosineSimilarity,
@@ -42,6 +43,13 @@ import {
   visibleSessionView,
 } from "./visibility.js";
 import { isBlobRef, resolveBlob } from "./blob.js";
+import {
+  WORK_TYPES,
+  eventMatchesWorkTypes,
+  pageMatchesWorkTypes,
+  parseWorkTypeFilter,
+  workTypeLabel,
+} from "./worktypes.js";
 
 export interface HybridMemoryOptions {
   budget?: number;
@@ -51,6 +59,7 @@ export interface HybridMemoryOptions {
   to?: string;
   ensurePages?: boolean;
   limit?: number;
+  workType?: string | readonly string[];
   embeddingProvider?: EmbeddingProvider;
 }
 
@@ -200,6 +209,7 @@ export interface ConsolidationOptions {
   to?: string;
   ensurePages?: boolean;
   limit?: number;
+  workType?: string | readonly string[];
 }
 
 export interface ConsolidatedSource {
@@ -256,6 +266,7 @@ interface NormalizedOptions {
   fromMs?: number;
   toMs?: number;
   ensurePages: boolean;
+  workTypes?: WorkType[];
 }
 
 interface CollectedLocal {
@@ -355,6 +366,7 @@ function normalizeOptions(options: HybridMemoryOptions): NormalizedOptions {
     fromMs,
     toMs,
     ensurePages: options.ensurePages ?? true,
+    workTypes: parseWorkTypeFilter(options.workType),
   };
 }
 
@@ -364,6 +376,7 @@ function resolveQuery(query: string, options: HybridMemoryOptions): string {
 
 function pageInRange(page: Page, options: NormalizedOptions): boolean {
   if (options.sessionId && page.session_id !== options.sessionId) return false;
+  if (!pageMatchesWorkTypes(page, options.workTypes)) return false;
   if (options.fromMs !== undefined && Date.parse(page.end_ts) < options.fromMs) return false;
   if (options.toMs !== undefined && Date.parse(page.end_ts) > options.toMs) return false;
   return true;
@@ -493,7 +506,14 @@ function transcriptText(config: FonsConfig, event: FonsEvent): string {
     add("tool", payload.tool);
     add("", payload.input ?? payload.output);
   } else if (event.type === "document.ingest") add("document", payload.name);
-  else {
+  else if (event.type === "compaction") {
+    add("", payload.summary ?? payload.reason);
+    add("events", payload.event_count);
+    if (payload.tokens_before !== undefined && payload.tokens_after !== undefined) {
+      add("tokens", `${payload.tokens_before} → ${payload.tokens_after}`);
+    }
+    add("transition", `${payload.from_work_type ?? "?"} → ${payload.to_work_type ?? "?"}`);
+  } else {
     for (const key of ["text", "note", "message", "summary", "path", "tool", "output", "content"]) {
       add(key === "text" || key === "note" || key === "message" ? "" : key, payload[key]);
     }
@@ -515,18 +535,56 @@ function loadTranscript(
     const ts = Date.parse(event.ts_utc);
     if (options.fromMs !== undefined && ts < options.fromMs) return false;
     if (options.toMs !== undefined && ts > options.toMs) return false;
+    if (!transcriptEventMatches(config, event, options.workTypes)) return false;
     return true;
   });
+  const switchEvent = [...events].reverse().find((event) => {
+    if (event.type !== "compaction") return false;
+    const payload = eventPayloadRecord(config, event);
+    return payload.trigger === "work_type_switch" || payload.reason === "work_type_switch";
+  });
+  const cutoff = switchEvent ? workTypeSwitchToSeq(config, switchEvent) : undefined;
+  const after =
+    cutoff === undefined
+      ? []
+      : events.filter(
+          (event) => event.seq > cutoff && event.event_id !== switchEvent?.event_id,
+        );
+  const base = switchEvent ? after : events;
+  const compressed = switchEvent ? [switchEvent] : [];
   const contextIds = new Set(contextEventIds);
-  const contextual = contextIds.size ? events.filter((event) => contextIds.has(event.event_id)) : [];
-  const selected = (contextual.length ? contextual : events).slice(-Math.max(4, options.limit));
-  return selected.map((event) => ({
+  const contextual = contextIds.size ? base.filter((event) => contextIds.has(event.event_id)) : [];
+  const selected = (contextual.length ? contextual : base).slice(-Math.max(4, options.limit));
+  return [...compressed, ...selected].map((event) => ({
     event_id: event.event_id,
     session_id: event.session_id,
     ts_utc: event.ts_utc,
     type: event.type,
     text: transcriptText(config, event),
   }));
+}
+
+function workTypeSwitchToSeq(config: FonsConfig, event: FonsEvent): number | undefined {
+  const value = eventPayloadRecord(config, event).to_seq;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+function transcriptEventMatches(
+  config: FonsConfig,
+  event: FonsEvent,
+  filter: WorkType[] | undefined,
+): boolean {
+  if (!filter?.length) return true;
+  if (event.type === "compaction") {
+    const payload = eventPayloadRecord(config, event);
+    const explicit = [payload.from_work_type, payload.to_work_type, payload.work_type]
+      .filter(
+        (value): value is WorkType =>
+          typeof value === "string" && WORK_TYPES.includes(value as WorkType),
+      );
+    if (explicit.length) return explicit.some((type) => filter.includes(type));
+  }
+  return eventMatchesWorkTypes(transcriptText(config, event), filter);
 }
 
 function collectLocal(config: FonsConfig, query: string, options: NormalizedOptions): CollectedLocal {
@@ -544,6 +602,7 @@ function collectLocal(config: FonsConfig, query: string, options: NormalizedOpti
     from: options.fromMs === undefined ? undefined : new Date(options.fromMs).toISOString(),
     to: options.toMs === undefined ? undefined : new Date(options.toMs).toISOString(),
     ensurePages: options.ensurePages,
+    workType: options.workTypes,
   });
   const pageHits = searchPages(config, query, {
     limit: options.candidateLimit,
@@ -551,12 +610,14 @@ function collectLocal(config: FonsConfig, query: string, options: NormalizedOpti
     toMs: options.toMs,
     sessionId: options.sessionId,
     ensure: options.ensurePages,
+    workType: options.workTypes,
   });
   const eventHits = searchEvents(config, query, {
     limit: options.candidateLimit,
     fromMs: options.fromMs,
     toMs: options.toMs,
     sessionId: options.sessionId,
+    workType: options.workTypes,
   });
   const documentHits = searchDocuments(config, query, {
     limit: options.candidateLimit,
@@ -1190,6 +1251,9 @@ function renderBundle(
     `- Workspace: \`${clip(collected.workspaceRoot, 200)}\``,
     `- Query: ${collected.query ? "_provided_" : "_recent work_"}`,
     `- Budget: ${collected.options.budget} tokens (estimated)`,
+    ...(collected.options.workTypes?.length
+      ? [`- Work type: ${collected.options.workTypes.map((type) => workTypeLabel(type)).join(", ")}`]
+      : []),
     "- Source of truth: verified ledger; adapters are rebuildable indexes.",
   ].join("\n");
   const emptySections: Record<keyof HybridMemorySections, string> = {
@@ -1441,6 +1505,7 @@ export function consolidateMemory(
     fromMs,
     toMs,
     ensurePages: options.ensurePages ?? true,
+    workTypes: parseWorkTypeFilter(options.workType),
   };
   const pages = loadAllPages(config, {
     ensure: normalized.ensurePages,

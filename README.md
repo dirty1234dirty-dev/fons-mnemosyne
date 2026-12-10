@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="License — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Tests — 329 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Tests — 342 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 329 automated tests · TypeScript strict · local-first offline core</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 342 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -62,7 +62,7 @@
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
-| Verification | 329 automated tests · 328 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Verification | 342 automated tests · 341 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
 | Status | v0.2.0 local-first preview; single-user by design |
@@ -238,7 +238,7 @@ fons-mnemosyne restore --latest
 - Loopback-only HTTP API with Bearer auth, timing-safe comparison, body limits, structured errors, session lifecycle, and dedupe.
 - Token-gated read-only dashboard with HttpOnly cookie, CSP, and HTML escaping.
 - Typed TypeScript client with `AbortSignal` and structured API errors.
-- MCP stdio server with 45 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
+- MCP stdio server with 46 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
 - Subpath exports for core, types, MCP, plugin, recorder, adapters, memory, OpenCode types, server, and client.
 
 ### 12. Problem-triggered adaptation
@@ -250,6 +250,15 @@ Most memory systems either ask onboarding questions or scan every message. This 
 - The candidate must cite the recorded source event; the user must confirm explicitly.
 - Nothing enters the normal context before confirmation.
 - Confirmed preferences live in a compact, managed `adaptation.md` and respect forget/restore.
+
+### 13. Time × work-type catalog and switch compression
+
+- Every page and event is labeled with a work type (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, `general`) by a deterministic bilingual classifier: weighted keywords plus code fences, source-file paths, stack traces, and build/infra commands. No LLM or embedding key.
+- `catalog` groups visible pages into hour/day/week/month buckets with filters for time range, session, work type, and keywords. The same `work_type` filter is accepted by `search`, `context`, hybrid `memory`, and `consolidate` across CLI, HTTP API, SDK, and MCP.
+- When the user starts a different kind of work, every `user.message` write path (recorder, CLI `record`, HTTP `POST /v1/records`) writes a reversible `work_type_switch` compaction before the new message: a deterministic extractive summary of the previous segment (requests, decisions, TODOs, files, commands, errors, tokens before/after) with its source event IDs. Context and hybrid memory then carry that summary plus post-switch events instead of replaying the old transcript.
+- The summary is guaranteed to use fewer tokens than the segment it replaces (the character budget shrinks deterministically for CJK text); if it would not shrink, no compaction is written. Deduped message replays never trigger it twice.
+- Originals are never deleted. The summary is a pointer: every detail can be traced back through its event IDs in the hash-chained ledger. Disable with `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0`.
+- The direction is inspired by local reversible compression in [Headroom](https://github.com/headroomlabs-ai/headroom); no Headroom code is copied, and work-type segmentation plus per-event anchors are added on top.
 
 ---
 
@@ -469,6 +478,16 @@ The product catalog is an independent logical store inside the same ledger. `pro
 
 Natural-language detection is deterministic: it splits sentences, matches known products by SKU, name, or alias, extracts prices (with currency inference), spec assignments and changes, new-product wording, and discontinue intent. It returns a classification, per-change candidates, confidence, `should_store`, and `requires_confirmation`. Detection never writes on its own; the CLI `product apply`, `POST /v1/products/detect` with `apply: true`, and MCP `product_apply` with `confirm: true` are the only write paths.
 
+### Work-type catalog and switch compression
+
+`src/core/worktypes.ts` classifies text with weighted bilingual keywords plus structural signals (code fences, source-file extensions, stack traces, build/test/infra commands). NFKC + lowercase normalization, CJK substring counting, and word-boundary matching for English. Scores below 3, compact inputs under 8 characters, ambiguous top-two scores, or short low-score inputs return `general`. Confidence is `top / (top + second + 1.5)`, and each result carries `reason` and `signals` for debugging.
+
+Pages vote user-turn classifications weighted by estimated tokens, keep types within 40% of the top score (at most three), and store `work_type`, `work_types`, and `work_type_confidence`. Page-cache validation checks the value domain. When no cache exists, `inferPageWorkTypes` classifies title + summary + text, so catalog and search can filter without materializing pages.
+
+`catalog.ts` buckets visible pages by local-time hour/day/week/month (weeks start Monday), applies time-range, session, work-type, and keyword filters, and returns work-type totals plus `segment_compactions`. The limit is distributed newest-first and `truncated` is explicit. Read-only paths never rewrite the ledger; `ensure` only builds a missing page cache.
+
+The recorder keeps a current segment type and start sequence. Before a user message, if the new classification differs, meets `segmentMinConfidence`, and the prior segment meets `segmentMinEvents`/`segmentMinTokens`, it appends a `compaction` event with `reason: work_type_switch`, from/to types, `from_seq`/`to_seq`/`trigger_seq`, source event IDs, counts, tokens before/after, ratio, summary, key points, files, commands, and errors. `buildContext` and the hybrid transcript replace the pre-switch events with that summary plus post-switch events; archived pages and search still reach the original detail. On restart, the segment state rehydrates from the last switch's `to_seq + 1`.
+
 ### Interfaces and the shared core
 
 | Interface | Entry point | Uses |
@@ -519,6 +538,7 @@ The goal is not "use fewer tokens by knowing less". The goal is **the same suppo
 | Hard budget | Core memory is capped at 1,200 estimated tokens and clipped deterministically; hybrid bundles default to 1,200 tokens (1,800 for compaction). |
 | Revision-keyed page cache | Pages are reused while ledger sequence/hash revisions are unchanged; indexes are rebuilt only when session tips or tombstones change. |
 | Six-section compression | Working, episodic, archival, graph, evidence, and recent transcript each get a bounded share; decisions, open loops, errors, and cited facts are retained first. |
+| Work-type switch compression | When the user changes work type, the prior segment is replaced in context by a bounded extractive summary; originals remain addressable by event ID, so the saving does not depend on dropping evidence. |
 | No hidden model calls | The core needs no LLM or embedding key. Optional cosine reranking runs only if the caller injects a provider; failures fall back locally. |
 | Evidence instead of bulk context | Measured on the exact fixture: 7,075 evidence tokens vs 23,237 BM25-event tokens (≈70% fewer) with supported accuracy 1.00 in both. Natural fixture: 12,079 vs 23,298 (≈48% fewer), again 1.00 vs 1.00. |
 
@@ -697,6 +717,13 @@ if (changes.changes[0]) {
 }
 ```
 
+### Work-type catalog
+
+```ts
+const week = await client.catalog({ work_type: "coding", granularity: "week", limit: 50 });
+console.log(week.buckets, week.segment_compactions);
+```
+
 ### MCP server
 
 ```ts
@@ -706,7 +733,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Importing the module does not start a transport or exit the process. The standalone server exposes 45 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, cross-session file changes, export, documents, products, and adaptation.
+Importing the module does not start a transport or exit the process. The standalone server exposes 46 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, cross-session file changes, time × work-type catalog, export, documents, products, and adaptation.
 
 ---
 
@@ -726,6 +753,13 @@ fons-mnemosyne context "current task" --budget 3000
 fons-mnemosyne memory hybrid "current task" --budget 3000 --limit 8
 fons-mnemosyne evidence "current cache policy" --budget 1200 --limit 12
 fons-mnemosyne page build --session <session-id> --force
+
+# Time × work-type catalog
+fons-mnemosyne catalog --granularity day --from 2026-12-01 --to 2026-12-11
+fons-mnemosyne catalog --work-type coding --granularity week
+fons-mnemosyne catalog "earbuds" --work-type product
+fons-mnemosyne search "refactor" --work-type coding
+fons-mnemosyne context "current task" --work-type planning --budget 3000
 
 # Documents
 fons-mnemosyne ingest README.md docs/ --space project
@@ -830,7 +864,8 @@ This table compares only local/self-hosted capabilities. Cloud-only features (ho
 | Namespace isolation | Namespaces | Spaces (1–64 chars, no control chars or slashes) | Same |
 | Profiles | Yes | `profile` CLI / `GET /v1/profile` with page/document/event sources | `src/tests/profile.test.ts` |
 | Temporal / relations | Temporal graph in the engine | Provenance graph + evidence conflict timeline; not a semantic KG | `src/tests/graph.test.ts`, `memory.test.ts` |
-| Context compression | Engine-internal | Six-section token budget + priority extraction + deterministic consolidation | `src/tests/memory.test.ts` |
+| Context compression | Engine-internal | Six-section token budget + priority extraction + deterministic consolidation + reversible work-type switch compaction | `src/tests/memory.test.ts`, `segment-compaction.test.ts` |
+| Time × work-type retrieval | Not exposed | Deterministic bilingual classifier, hour/day/week/month catalog, `work_type` filters on search/context/memory/consolidate | `src/tests/catalog.test.ts`, `worktypes.test.ts` |
 | API / SDK | Cloud API/SDK; no self-host OSS dashboard | Local HTTP API, TypeScript client, MCP, CLI | `src/tests/server.test.ts` |
 | Dashboard | Cloud console; no self-host OSS dashboard | Token-gated read-only dashboard (HttpOnly cookie, CSP, escaping) | Same |
 | Auditability | Closed engine internals | Hash-chained ledger, `doctor`, fail-closed verification, rebuildable indexes | `src/tests/ledger.test.ts`, `documents.test.ts` |
@@ -861,7 +896,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # optional OpenCode types
-│   ├── tests/           # 329 node:test cases
+│   ├── tests/           # 342 node:test cases
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # typed TypeScript client
@@ -887,7 +922,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 329 tests (328 pass, 1 skipped on Windows symlink EPERM)
+npm test                 # 342 tests (341 pass, 1 skipped on Windows symlink EPERM)
 npm run test:package     # pack, install in a clean consumer, verify CLI/API/MCP/SDK
 npm run demo             # full flow in a temporary workspace; -- --keep keeps it
 npm run bench            # exact fixture
@@ -923,7 +958,7 @@ No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use th
 **Where is my data stored?**
 In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
 
-**Why do you say 329 tests when 328 pass?**
+**Why do you say 342 tests when 341 pass?**
 One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
 
 **What happens if the process crashes during a write?**
@@ -942,7 +977,7 @@ The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a s
 
 ## Search terms
 
-Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, conversational memory for coding agents, **MCP memory server**, local-first RAG, hybrid BM25 search, event-sourced audit log, context compression, prompt-cache-friendly memory, session recovery, time-range forget/restore, shadow Git code history, and offline retrieval without a required vector database. It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
+Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **LLM long-term memory**, conversational memory for coding agents, **MCP memory server**, local-first RAG, hybrid BM25 search, event-sourced audit log, context compression, **time × work-type memory catalog**, work-type switch summarization, prompt-cache-friendly memory, session recovery, time-range forget/restore, shadow Git code history, and offline retrieval without a required vector database. It is usable from OpenCode, Claude Code, Codex, Cursor, and any MCP-capable host through the MCP server or CLI.
 
 ---
 

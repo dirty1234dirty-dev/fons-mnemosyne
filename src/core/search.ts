@@ -8,6 +8,7 @@ import type {
   SessionMeta,
   FonsConfig,
   FonsEvent,
+  WorkType,
 } from "./types.js";
 import { coreFile, isEmptyAdaptationCore } from "./config.js";
 import { loadAllPages } from "./pages.js";
@@ -36,6 +37,14 @@ import {
   unique,
 } from "./util.js";
 import { keywordTokens } from "./insights.js";
+import {
+  WORK_TYPES,
+  detectWorkType,
+  inferPageWorkTypes,
+  pageMatchesWorkTypes,
+  parseWorkTypeFilter,
+  workTypeLabel,
+} from "./worktypes.js";
 
 export interface SearchOptions {
   limit?: number;
@@ -44,6 +53,7 @@ export interface SearchOptions {
   sessionId?: string;
   type?: "page" | "event" | "all";
   ensurePages?: boolean;
+  workType?: string | readonly string[];
 }
 
 interface Doc {
@@ -63,12 +73,21 @@ interface Doc {
 export function searchPages(
   config: FonsConfig,
   query: string,
-  options: { limit?: number; fromMs?: number; toMs?: number; sessionId?: string; ensure?: boolean } = {},
+  options: {
+    limit?: number;
+    fromMs?: number;
+    toMs?: number;
+    sessionId?: string;
+    ensure?: boolean;
+    workType?: string | readonly string[];
+  } = {},
 ): SearchHit[] {
   const limit = options.limit ?? 8;
+  const workTypes = parseWorkTypeFilter(options.workType);
   const pages = loadAllPages(config, { ensure: options.ensure ?? true, sessionId: options.sessionId }).filter(
     (page) => {
       if (!isPageVisible(config, page)) return false;
+      if (!pageMatchesWorkTypes(page, workTypes)) return false;
       if (options.fromMs !== undefined && Date.parse(page.end_ts) < options.fromMs) return false;
       if (options.toMs !== undefined && Date.parse(page.end_ts) > options.toMs) return false;
       return true;
@@ -95,6 +114,7 @@ export function searchPages(
     score: Number(score.toFixed(4)),
     ts: doc.ts,
     event_ids: doc.page?.event_ids,
+    work_type: doc.page ? inferPageWorkTypes(doc.page)[0] : undefined,
     page: doc.page,
   }));
 }
@@ -102,9 +122,17 @@ export function searchPages(
 export function searchEvents(
   config: FonsConfig,
   query: string,
-  options: { limit?: number; fromMs?: number; toMs?: number; sessionId?: string; snippetChars?: number } = {},
+  options: {
+    limit?: number;
+    fromMs?: number;
+    toMs?: number;
+    sessionId?: string;
+    snippetChars?: number;
+    workType?: string | readonly string[];
+  } = {},
 ): SearchHit[] {
   const limit = options.limit ?? 8;
+  const workTypes = parseWorkTypeFilter(options.workType);
   const sessions = options.sessionId
     ? listSessions(config).filter((s) => s.id === options.sessionId)
     : listSessions(config);
@@ -118,6 +146,8 @@ export function searchEvents(
       if (options.toMs !== undefined && Date.parse(event.ts_utc) > options.toMs) continue;
       const text = eventSearchText(config, event);
       if (!text) continue;
+      const explicit = eventWorkType(config, event);
+      if (workTypes && !explicit.some((type) => workTypes.includes(type))) continue;
       docs.push({
         id: event.event_id,
         text,
@@ -142,6 +172,7 @@ export function searchEvents(
     score: Number(score.toFixed(4)),
     ts: doc.ts,
     event_ids: doc.event ? [doc.event.event_id] : undefined,
+    work_type: doc.event ? eventWorkType(config, doc.event)[0] : undefined,
   }));
 }
 
@@ -162,6 +193,7 @@ export function search(
       toMs,
       sessionId: options.sessionId,
       ensure: options.ensurePages ?? true,
+      workType: options.workType,
     }));
   }
   if (type === "event" || type === "all") {
@@ -171,6 +203,7 @@ export function search(
         fromMs,
         toMs,
         sessionId: options.sessionId,
+        workType: options.workType,
       }),
     );
   }
@@ -180,11 +213,19 @@ export function search(
 export function buildContext(
   config: FonsConfig,
   query = "",
-  options: { budget?: number; sessionId?: string; from?: string; to?: string; ensurePages?: boolean } = {},
+  options: {
+    budget?: number;
+    sessionId?: string;
+    from?: string;
+    to?: string;
+    ensurePages?: boolean;
+    workType?: string | readonly string[];
+  } = {},
 ): ContextBundle {
   const budget = options.budget ?? 3000;
   const fromMs = options.from ? Date.parse(options.from) : undefined;
   const toMs = options.to ? Date.parse(options.to) : undefined;
+  const workTypes = parseWorkTypeFilter(options.workType);
   const coreBudget = Math.floor(budget * 0.25);
   const pageBudget = Math.floor(budget * 0.5);
   const recentBudget = Math.max(200, budget - coreBudget - pageBudget);
@@ -213,8 +254,9 @@ export function buildContext(
           toMs,
           sessionId: options.sessionId,
           ensure: options.ensurePages ?? true,
+          workType: options.workType,
         })
-      : recentPages(config, 10, fromMs, toMs, options.sessionId, options.ensurePages ?? true);
+      : recentPages(config, 10, fromMs, toMs, options.sessionId, options.ensurePages ?? true, workTypes);
   const pageSections: string[] = [];
   let usedPages = 0;
   for (const hit of pageHits) {
@@ -228,7 +270,7 @@ export function buildContext(
     if (usedPages >= pageBudget) break;
   }
 
-  const recent = recentEvents(config, options.sessionId, 10, fromMs, toMs);
+  const recent = recentEvents(config, options.sessionId, 10, fromMs, toMs, workTypes);
   const recentSections: string[] = [];
   let usedRecent = 0;
   for (const event of recent) {
@@ -249,6 +291,9 @@ export function buildContext(
   lines.push(`- Generated: \`${new Date().toISOString()}\``);
   lines.push(`- Workspace: \`${config.workspaceRoot}\``);
   lines.push(`- Query: ${query ? `\`${query}\`` : "_recent work_"}`);
+  if (workTypes?.length) {
+    lines.push(`- Work type: ${workTypes.map((type) => workTypeLabel(type)).join(", ")}`);
+  }
   lines.push(`- Budget: ${budget} tokens (estimated)`);
   lines.push("");
   lines.push("## Core memory");
@@ -396,9 +441,11 @@ function recentPages(
   toMs?: number,
   sessionId?: string,
   ensure = true,
+  workTypes?: WorkType[],
 ): SearchHit[] {
   const pages = loadAllPages(config, { ensure, sessionId })
     .filter((page) => isPageVisible(config, page))
+    .filter((page) => pageMatchesWorkTypes(page, workTypes))
     .filter((page) => {
       if (fromMs !== undefined && Date.parse(page.end_ts) < fromMs) return false;
       if (toMs !== undefined && Date.parse(page.end_ts) > toMs) return false;
@@ -414,6 +461,7 @@ function recentPages(
     score: page.importance,
     ts: page.start_ts,
     event_ids: page.event_ids,
+    work_type: inferPageWorkTypes(page)[0],
     page,
   }));
 }
@@ -424,6 +472,7 @@ function recentEvents(
   limit: number,
   fromMs?: number,
   toMs?: number,
+  workTypes?: WorkType[],
 ): FonsEvent[] {
   const sessions = sessionId
     ? listSessions(config).filter((s) => s.id === sessionId)
@@ -432,14 +481,26 @@ function recentEvents(
   if (!target) return [];
   const ledger = maybeGetVerifiedSessionReadOnly(config, target.id, { checkMeta: false });
   if (!ledger) return [];
-  return filterEvents(config, ledger.events)
-    .filter((e) => {
-      if (e.type === "heartbeat") return false;
-      if (fromMs !== undefined && Date.parse(e.ts_utc) < fromMs) return false;
-      if (toMs !== undefined && Date.parse(e.ts_utc) > toMs) return false;
-      return true;
-    })
-    .slice(-limit);
+  const events = filterEvents(config, ledger.events).filter((e) => {
+    if (e.type === "heartbeat") return false;
+    if (workTypes && !eventWorkType(config, e).some((type) => workTypes.includes(type))) return false;
+    if (fromMs !== undefined && Date.parse(e.ts_utc) < fromMs) return false;
+    if (toMs !== undefined && Date.parse(e.ts_utc) > toMs) return false;
+    return true;
+  });
+  const compactions = events.filter((event) => isWorkTypeSwitch(config, event)).slice(-3);
+  const latest = compactions[compactions.length - 1];
+  const cutoff = latest ? workTypeSwitchCutoff(config, latest) : undefined;
+  if (cutoff !== undefined) {
+    const after = events.filter(
+      (event) => event.seq > cutoff && !isWorkTypeSwitch(config, event),
+    );
+    if (after.length >= 1) {
+      const room = Math.max(2, limit - compactions.length);
+      return [...compactions, ...after.slice(-room)];
+    }
+  }
+  return events.slice(-limit);
 }
 
 function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
@@ -526,6 +587,7 @@ function renderPageBlock(page: Page): string {
   lines.push(
     `- Page: \`${page.id}\` · Session: \`${page.session_id}\` · ${page.start_ts} → ${page.end_ts} · importance ${page.importance}`,
   );
+  lines.push(`- Work type: ${workTypeLabel(inferPageWorkTypes(page)[0])}`);
   lines.push(`- Summary: ${page.summary}`);
   if (points.length) {
     lines.push("- Key points:");
@@ -544,6 +606,18 @@ function renderPageBlock(page: Page): string {
 function renderEventBlock(config: FonsConfig, event: FonsEvent): string {
   const p = eventPayload(config, event);
   const time = event.ts_utc;
+  if (event.type === "compaction" && (p.trigger === "work_type_switch" || p.reason === "work_type_switch")) {
+    const from = workTypeOf(p.from_work_type);
+    const to = workTypeOf(p.to_work_type);
+    const summary = textValue(config, p.summary);
+    const before = typeof p.tokens_before === "number" ? p.tokens_before : undefined;
+    const after = typeof p.tokens_after === "number" ? p.tokens_after : undefined;
+    return `### ${time} · Compressed prior segment\n\n${truncate(summary, 1600)}\n\n- Transition: ${workTypeLabel(
+      from,
+    )} → ${workTypeLabel(to)}\n- Events: ${String(p.event_count ?? "?")}${
+      before !== undefined && after !== undefined ? ` · tokens ${before} → ${after}` : ""
+    }\n- Source: \`${event.event_id}\`\n\n<!-- ${event.event_id} -->`;
+  }
   if (event.type === "user.message" || event.type === "assistant.message") {
     return `### ${time} · ${event.type === "user.message" ? "User" : "Assistant"}\n\n${truncate(
       textValue(config, p.text),
@@ -590,6 +664,10 @@ function eventSearchText(config: FonsConfig, event: FonsEvent): string {
     "commit",
     "files",
     "snapshot_id",
+    "summary",
+    "from_work_type",
+    "to_work_type",
+    "trigger",
   ]) {
     const value = p[key];
     if (value === undefined) continue;
@@ -597,6 +675,38 @@ function eventSearchText(config: FonsConfig, event: FonsEvent): string {
   }
   if (p.input !== undefined) parts.push(truncate(textValue(config, p.input), 2_000));
   return parts.join("\n").trim();
+}
+
+function workTypeOf(value: unknown): WorkType | undefined {
+  return typeof value === "string" && WORK_TYPES.includes(value as WorkType)
+    ? (value as WorkType)
+    : undefined;
+}
+
+function isWorkTypeSwitch(config: FonsConfig, event: FonsEvent): boolean {
+  if (event.type !== "compaction") return false;
+  const p = eventPayload(config, event);
+  return p.trigger === "work_type_switch" || p.reason === "work_type_switch";
+}
+
+function workTypeSwitchCutoff(config: FonsConfig, event: FonsEvent): number | undefined {
+  const value = eventPayload(config, event).to_seq;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+function eventWorkType(config: FonsConfig, event: FonsEvent): WorkType[] {
+  const p = eventPayload(config, event);
+  if (event.type === "compaction") {
+    const explicit = unique(
+      [p.from_work_type, p.to_work_type, p.work_type]
+        .map(workTypeOf)
+        .filter((type): type is WorkType => type !== undefined),
+    );
+    if (explicit.length) return explicit;
+  }
+  const text = eventSearchText(config, event);
+  const detected = detectWorkType(text).work_type;
+  return [detected];
 }
 
 function eventPayload(config: FonsConfig, event: FonsEvent): Record<string, unknown> {

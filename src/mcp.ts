@@ -44,6 +44,7 @@ import {
 } from "./core/adaptation.js";
 import { buildEvidenceBundle } from "./core/evidence.js";
 import { buildHybridMemory, consolidateMemory } from "./core/memory.js";
+import { buildCatalog, listSegmentCompactions } from "./core/catalog.js";
 import {
   documentsStats,
   ingestDocuments,
@@ -436,6 +437,10 @@ server.registerTool(
       to: z.string().optional().describe("End date/time (date-only means local 23:59:59)"),
       session_id: z.string().optional(),
       type: z.enum(["page", "event", "all"]).optional(),
+      work_type: z
+        .string()
+        .optional()
+        .describe("Filter by work type: coding, debugging, planning, research, writing, product, operations, data, general"),
     },
     annotations: { readOnlyHint: true, idempotentHint: true },
   },
@@ -450,6 +455,7 @@ server.registerTool(
         sessionId: args.session_id,
         type: args.type ?? "all",
         ensurePages: false,
+        workType: args.work_type,
       });
     }),
 );
@@ -466,6 +472,7 @@ server.registerTool(
       session_id: z.string().optional(),
       from: z.string().optional(),
       to: z.string().optional(),
+      work_type: z.string().optional().describe("Filter pages/transcript by work type"),
     },
     annotations: { readOnlyHint: true, idempotentHint: true },
   },
@@ -479,6 +486,7 @@ server.registerTool(
         from: range.from,
         to: range.to,
         ensurePages: false,
+        workType: args.work_type,
       });
     }),
 );
@@ -496,6 +504,7 @@ server.registerTool(
       session_id: z.string().optional(),
       from: z.string().optional(),
       to: z.string().optional(),
+      work_type: z.string().optional().describe("Filter by work type"),
     },
     annotations: { readOnlyHint: true, idempotentHint: true },
   },
@@ -509,6 +518,7 @@ server.registerTool(
         sessionId: args.session_id,
         ...range,
         ensurePages: false,
+        workType: args.work_type,
       });
     }),
 );
@@ -525,6 +535,7 @@ server.registerTool(
       session_id: z.string().optional(),
       from: z.string().optional(),
       to: z.string().optional(),
+      work_type: z.string().optional().describe("Filter consolidated pages by work type"),
     },
     annotations: { readOnlyHint: true, idempotentHint: true },
   },
@@ -538,7 +549,54 @@ server.registerTool(
         sessionId: args.session_id,
         ...range,
         ensurePages: false,
+        workType: args.work_type,
       });
+    }),
+);
+
+server.registerTool(
+  "fons_mnemosyne_catalog",
+  {
+    title: "Time × work-type memory catalog",
+    description:
+      "Fast, deterministic catalog of memory pages bucketed by time (hour/day/week/month) and work type. Includes automatic work-type switch compression summaries with original event anchors. Pass ensure=true to rebuild missing derived page caches; the ledger remains the source of truth.",
+    inputSchema: {
+      query: z.string().max(2000).optional().describe("Optional keyword filter over titles, summaries, files, and page text"),
+      granularity: z.enum(["hour", "day", "week", "month"]).optional(),
+      from: z.string().optional().describe("Start date/time (date-only means local 00:00)"),
+      to: z.string().optional().describe("End date/time (date-only means local 23:59:59)"),
+      session_id: z.string().optional(),
+      work_type: z
+        .string()
+        .optional()
+        .describe("Comma-separated work types: coding, debugging, planning, research, writing, product, operations, data, general"),
+      limit: z.number().int().positive().max(1000).optional(),
+      ensure: z.boolean().optional().describe("Rebuild derived page caches when missing or stale (writes only derived files)"),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  async (args) =>
+    guard(() => {
+      const config = getConfig();
+      const range = resolveTimeRangeInputs(args.from, args.to);
+      const result = buildCatalog(config, {
+        query: args.query,
+        granularity: args.granularity,
+        limit: args.limit ?? 200,
+        sessionId: args.session_id,
+        workType: args.work_type,
+        ensurePages: args.ensure ?? false,
+        ...range,
+      });
+      return {
+        ...result,
+        segment_compactions: listSegmentCompactions(config, {
+          ...range,
+          sessionId: args.session_id,
+          workType: args.work_type,
+          limit: args.limit ?? 200,
+        }),
+      };
     }),
 );
 

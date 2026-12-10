@@ -66,7 +66,13 @@ This workspace has a local, event-sourced memory. A plugin records user/assistan
    - Show the impact to the user. Only set \`apply: true\` after the user confirms.
    - The result includes a manifest id. Undo with \`fons_mnemosyne_restore\` and that id.
 
-5. **Code history**
+5. **Finding work by time and work type**
+   - \`fons_mnemosyne_catalog\` groups visible pages into hour/day/week/month buckets with work-type summaries and lists \`work_type_switch\` compaction segments.
+   - Pass \`work_type\` (coding, debugging, planning, research, writing, product, operations, data) together with \`from\`/\`to\` when the user asks what happened in a field or period.
+   - \`fons_mnemosyne_search\`, \`context\`, \`memory\`, and \`consolidate\` also accept \`work_type\`.
+   - When a switch compaction appears, treat its summary as a pointer: confirm details through the listed source event IDs before relying on them.
+
+6. **Code history**
    - \`fons_mnemosyne_code_history\` lists shadow Git snapshots.
    - \`fons_mnemosyne_code_restore\` with \`mode: "as-of"\` and \`at\` restores files as of a time.
    - \`mode: "undo"\` with \`from\`/\`to\` reverse-applies the changes in that range.
@@ -92,6 +98,7 @@ fons-mnemosyne session list
 fons-mnemosyne session recover --latest
 fons-mnemosyne search "query"
 fons-mnemosyne context "task" --budget 3000
+fons-mnemosyne catalog --granularity week --work-type coding
 fons-mnemosyne checkpoint "note" --summary "summary"
 fons-mnemosyne forget --from 2026-11-20 --to 2026-11-24
 fons-mnemosyne forget --from 2026-11-20 --to 2026-11-24 --apply
@@ -114,6 +121,8 @@ This project uses Fons-Mnemosyne's for persistent, event-sourced memory. The plu
 - At every turn end and session end the system regenerates \`session.md\`. If a session is interrupted, core CLI/HTTP/MCP startup regenerates its full \`session.md\` and recovery view before accepting new work and fails closed. The optional OpenCode adapter fails open, reports the error, retries later, and never claims recovery succeeded.
 - When the user asks to end the session, call \`fons_mnemosyne_session_close\`; it writes the final Markdown and a code snapshot.
 - Before continuing earlier work: \`fons_mnemosyne_status\`, then \`fons_mnemosyne_recover { latest: true }\` if a session is open, then \`fons_mnemosyne_context\` or \`fons_mnemosyne_search\`.
+- To find work by period or field: \`fons_mnemosyne_catalog\` with \`from\`/\`to\`, \`work_type\`, and \`granularity\`; \`search\`/\`context\`/\`memory\` also accept \`work_type\`.
+- A \`work_type_switch\` compaction is a derived, reversible summary. Treat it as a pointer to its source event IDs; verify details before relying on them, and never fabricate or backdate one.
 - At decisions, plan changes, and before compaction, call \`fons_mnemosyne_checkpoint\` with a short factual note.
 - Time-range deletion is a dry run unless \`apply: true\` is passed; show the impact report first. Restore with the manifest id. Code restore uses \`fons_mnemosyne_code_restore\`.
 - Never claim a file changed or a task completed unless the ledger or tool result confirms it.

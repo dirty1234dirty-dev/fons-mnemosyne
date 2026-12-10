@@ -78,6 +78,10 @@ export function getConfig(overrides: Partial<FonsConfig> = {}): FonsConfig {
     minSnapshotIntervalMs: envNumber("MIN_SNAPSHOT_INTERVAL_MS", 120_000),
     recoveryGapMs: envNumber("RECOVERY_GAP_MS", 60_000),
     blobThresholdBytes: envNumber("BLOB_THRESHOLD_BYTES", 64 * 1024),
+    segmentCompaction: envValue("SEGMENT_COMPACTION") !== "0",
+    segmentMinEvents: envNumber("SEGMENT_MIN_EVENTS", 6),
+    segmentMinTokens: envNumber("SEGMENT_MIN_TOKENS", 300),
+    segmentMinConfidence: Math.min(1, envNumber("SEGMENT_MIN_CONFIDENCE", 0.55)),
   };
   // Do not let an explicit `undefined` in a Partial<FonsConfig> clobber a
   // computed default (e.g. the plugin passes dataRoot: undefined).

@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 329 passing" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 342 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 329 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 342 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -62,7 +62,7 @@
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
-| Проверка | 329 автоматических тестов · 328 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 342 автоматических тестов · 341 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · платный baseline `not_run` |
 | Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
 | Статус | v0.2.0 local-first preview; по design — один пользователь |
@@ -238,7 +238,7 @@ fons-mnemosyne restore --latest
 - HTTP API только на loopback: Bearer, timing-safe сравнение, лимит тела, структурированные ошибки, жизненный цикл сессий, дедупликация.
 - Read-only dashboard с токеном: HttpOnly cookie, CSP, экранирование HTML.
 - Типизированный TypeScript-клиент с `AbortSignal` и структурированными ошибками API.
-- MCP stdio server с 45 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
+- MCP stdio server с 46 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
 - Subpath-экспорты: core, types, mcp, plugin, recorder, adapters, memory, opencode types, server, client.
 
 ### 12. Адаптация по триггеру проблемы
@@ -250,6 +250,15 @@ fons-mnemosyne restore --latest
 - Кандидат обязан ссылаться на записанное исходное событие; пользователь должен явно подтвердить.
 - До подтверждения ничего не попадает в обычный контекст.
 - Подтверждённые предпочтения хранятся в компактном управляемом `adaptation.md` и соблюдают forget/restore.
+
+### 13. Каталог по времени × типу работы и сжатие при переключении
+
+- Каждая страница и событие получают тип работы (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, `general`) от детерминированного двуязычного классификатора: взвешенные ключевые слова плюс code fence, пути исходных файлов, stack trace и команды build/infra. LLM или embedding-ключ не нужны.
+- `catalog` группирует видимые страницы в бакеты hour/day/week/month и фильтрует по диапазону времени, сессии, типу работы и ключевым словам. Тот же `work_type` принимают `search`, `context`, hybrid `memory` и `consolidate` в CLI, HTTP API, SDK и MCP.
+- Когда пользователь начинает другой тип работы, все пути записи `user.message` (recorder, CLI `record`, HTTP `POST /v1/records`) перед новым сообщением пишут обратимую `work_type_switch` compaction: детерминированную extractive-сводку прошлого сегмента (requests, decisions, TODOs, files, commands, errors, tokens до/после) с исходными event IDs. Дальше context и hybrid memory несут эту сводку плюс события после переключения вместо повторного проигрывания старого транскрипта.
+- Сводка гарантированно использует меньше токенов, чем заменяемый сегмент (для CJK бюджет символов детерминированно уменьшается); если сокращения нет, compaction не пишется. Повторные dedupe-сообщения не запускают её дважды.
+- Оригиналы никогда не удаляются. Сводка — указатель: каждая деталь находится по event ID в hash-chained ledger. Отключается через `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0`.
+- Направление вдохновлено локальным обратимым сжатием [Headroom](https://github.com/headroomlabs-ai/headroom); код Headroom не копируется, а сегментация по типу работы и привязка к событиям добавлены сверху.
 
 ---
 
@@ -469,6 +478,16 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 
 Определение на естественном языке детерминировано: разбивает предложения, сопоставляет известные товары по SKU, названию или псевдониму, извлекает цены (с выводом валюты), назначения и изменения характеристик, формулировки нового товара и снятия с продажи. Возвращает classification, кандидатов по каждому изменению, confidence, `should_store` и `requires_confirmation`. Само определение не пишет; единственные пути записи — CLI `product apply`, `POST /v1/products/detect` с `apply: true` и MCP `product_apply` с `confirm: true`.
 
+### Каталог типов работы и сжатие при переключении
+
+`src/core/worktypes.ts` классифицирует текст взвешенными двуязычными ключевыми словами и структурными сигналами (code fence, расширения исходных файлов, stack trace, команды build/test/infra). Нормализация NFKC + lowercase, подсчёт CJK-подстрок и совпадение по границам слов для английского. Меньше 3 баллов, compact-ввод короче 8 символов, близкие два лидера или короткий ввод с низким баллом дают `general`. Уверенность — `top / (top + second + 1.5)`, результат содержит `reason` и `signals` для отладки.
+
+Страницы взвешенно голосуют классификациями user-turn по оценке токенов, сохраняют типы в пределах 40% от лидера (не более трёх) и пишут `work_type`, `work_types`, `work_type_confidence`. Валидатор page-cache проверяет домен значений. Без кеша `inferPageWorkTypes` классифицирует title + summary + text, поэтому catalog и search фильтруют без материализации страниц.
+
+`catalog.ts` раскладывает видимые страницы по локальным hour/day/week/month (неделя с понедельника), применяет фильтры диапазона времени, сессии, типа работы и ключевых слов, возвращает итоги по типам и `segment_compactions`. Лимит распределяется от новых бакетов, `truncated` указан явно. Read-only пути не переписывают ledger; `ensure` только строит отсутствующий page-cache.
+
+Recorder хранит текущий тип сегмента и стартовый seq. Перед user message, если новая классификация отличается, достигает `segmentMinConfidence`, а прошлый сегмент — `segmentMinEvents`/`segmentMinTokens`, добавляется `compaction`: `reason: work_type_switch`, from/to, `from_seq`/`to_seq`/`trigger_seq`, исходные event IDs, счётчики, tokens до/после, ratio, summary, key points, files, commands и errors. `buildContext` и hybrid transcript заменяют события до переключения этой сводкой плюс события после; archived pages и search по-прежнему достают исходные детали. При рестарте состояние сегмента восстанавливается из `to_seq + 1` последнего переключения.
+
 ### Интерфейсы и общий core
 
 | Интерфейс | Точка входа | Использует |
@@ -519,6 +538,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Жёсткий бюджет | Core memory ограничена 1 200 оценочными токенами и детерминированно обрезается; hybrid bundle по умолчанию 1 200 (1 800 для compaction). |
 | Кеш страниц по ревизии | Страницы переиспользуются, пока sequence/hash журнала не изменились; индексы пересобираются только при изменении вершин сессий или tombstone. |
 | Шесть разделов сжатия | Working, episodic, archival, graph, evidence и recent transcript получают ограниченную долю; решения, открытые задачи, ошибки и факты со ссылками сохраняются первыми. |
+| Сжатие при смене типа работы | Когда пользователь меняет тип работы, прошлый сегмент заменяется в контексте ограниченной extractive-сводкой; оригиналы доступны по event ID, поэтому экономия не зависит от выброса доказательств. |
 | Нет скрытых вызовов моделей | Ядру не нужны ключи LLM или embedding. Cosine rerank выполняется только при явном внедрении провайдера; при сбое — локальный откат. |
 | Доказательства вместо объёмного контекста | На exact fixture: 7 075 токенов evidence против 23 237 у BM25-event (примерно на 70% меньше) при supported accuracy 1.00 в обоих случаях. Natural fixture: 12 079 против 23 298 (примерно на 48% меньше), снова 1.00 против 1.00. |
 
@@ -697,6 +717,13 @@ if (changes.changes[0]) {
 }
 ```
 
+### Каталог по типу работы
+
+```ts
+const week = await client.catalog({ work_type: "coding", granularity: "week", limit: 50 });
+console.log(week.buckets, week.segment_compactions);
+```
+
 ### MCP server
 
 ```ts
@@ -706,7 +733,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 45 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, межсессионные изменения файлов, export, documents, products и adaptation.
+Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 46 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, межсессионные изменения файлов, каталог по времени × типу работы, export, documents, products и adaptation.
 
 ---
 
@@ -726,6 +753,13 @@ fons-mnemosyne context "current task" --budget 3000
 fons-mnemosyne memory hybrid "current task" --budget 3000 --limit 8
 fons-mnemosyne evidence "current cache policy" --budget 1200 --limit 12
 fons-mnemosyne page build --session <session-id> --force
+
+# Каталог по времени × типу работы
+fons-mnemosyne catalog --granularity day --from 2026-12-01 --to 2026-12-11
+fons-mnemosyne catalog --work-type coding --granularity week
+fons-mnemosyne catalog "наушники" --work-type product
+fons-mnemosyne search "refactor" --work-type coding
+fons-mnemosyne context "текущая задача" --work-type planning --budget 3000
 
 # Документы
 fons-mnemosyne ingest README.md docs/ --space project
@@ -830,7 +864,8 @@ fons-mnemosyne export <session-id> --format md --out session.md
 | Изоляция namespace | Namespaces | Spaces (1–64 символа, без control-символов и слэшей) | Там же |
 | Профили | Есть | `profile` CLI / `GET /v1/profile` с источниками | `src/tests/profile.test.ts` |
 | Temporal / связи | Temporal graph внутри движка | Граф происхождения + временная линия конфликтов evidence; не семантический KG | `src/tests/graph.test.ts`, `memory.test.ts` |
-| Сжатие контекста | Внутри движка | Шесть разделов бюджета + priority extraction + детерминированная consolidation | `src/tests/memory.test.ts` |
+| Сжатие контекста | Внутри движка | Шесть разделов бюджета + priority extraction + детерминированная consolidation + обратимое сжатие при смене типа работы | `src/tests/memory.test.ts`, `segment-compaction.test.ts` |
+| Поиск по времени × типу работы | Не публикуется | Детерминированный двуязычный классификатор, hour/day/week/month catalog, фильтр `work_type` в search/context/memory/consolidate | `src/tests/catalog.test.ts`, `worktypes.test.ts` |
 | API / SDK | Облачный API/SDK; self-host OSS dashboard нет | Локальный HTTP API, TypeScript client, MCP, CLI | `src/tests/server.test.ts` |
 | Dashboard | Облачная консоль; self-host OSS dashboard нет | Read-only dashboard с токеном (HttpOnly cookie, CSP, escaping) | Там же |
 | Аудируемость | Внутренности движка закрыты | Журнал с хеш-цепочкой, `doctor`, fail-closed проверки, пересобираемые индексы | `src/tests/ledger.test.ts`, `documents.test.ts` |
@@ -861,7 +896,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 329 тестов node:test
+│   ├── tests/           # 342 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -887,7 +922,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 329 тестов (328 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 342 тестов (341 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -923,7 +958,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 329 тестов, а проходят 328?**
+**Почему сказано 342 тестов, а проходят 341?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**
@@ -942,7 +977,7 @@ Forget — мягкое удаление: журнал остаётся append-o
 
 ## Поисковые термины
 
-Fons-Mnemosyne's также находят по запросам: **память AI-агента**, **долговременная память LLM**, память диалога кодирующего агента, **MCP memory server**, local-first RAG, гибридный поиск BM25, журнал аудита на основе событий, сжатие контекста, память, дружественная к prompt cache, восстановление сессии, forget/restore диапазона времени, история кода в теневом Git и офлайн-поиск без обязательной векторной базы. Используется через MCP-сервер или CLI в OpenCode, Claude Code, Codex, Cursor и других host с поддержкой MCP.
+Fons-Mnemosyne's также находят по запросам: **память AI-агента**, **долговременная память LLM**, память диалога кодирующего агента, **MCP memory server**, local-first RAG, гибридный поиск BM25, журнал аудита на основе событий, сжатие контекста, **каталог памяти по времени × типу работы**, сводка при смене типа работы, память, дружественная к prompt cache, восстановление сессии, forget/restore диапазона времени, история кода в теневом Git и офлайн-поиск без обязательной векторной базы. Используется через MCP-сервер или CLI в OpenCode, Claude Code, Codex, Cursor и других host с поддержкой MCP.
 
 ---
 

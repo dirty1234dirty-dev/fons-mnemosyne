@@ -83,6 +83,17 @@ export interface SessionMeta {
   close_reason?: string;
 }
 
+export type WorkType =
+  | "coding"
+  | "debugging"
+  | "planning"
+  | "research"
+  | "writing"
+  | "product"
+  | "operations"
+  | "data"
+  | "general";
+
 export type KeyPointKind =
   | "decision"
   | "todo"
@@ -122,6 +133,9 @@ export interface Page {
   importance: number;
   status: "active" | "stale" | "forgotten";
   created_at: string;
+  work_type?: WorkType;
+  work_types?: WorkType[];
+  work_type_confidence?: number;
   embedding?: number[];
   embedding_model?: string;
 }
@@ -166,6 +180,7 @@ export interface SearchHit {
   score: number;
   ts?: string;
   event_ids?: string[];
+  work_type?: WorkType;
   page?: Page;
 }
 
@@ -214,6 +229,10 @@ export interface FonsConfig {
   minSnapshotIntervalMs: number;
   recoveryGapMs: number;
   blobThresholdBytes: number;
+  segmentCompaction: boolean;
+  segmentMinEvents: number;
+  segmentMinTokens: number;
+  segmentMinConfidence: number;
 }
 
 export interface StartSessionOptions {

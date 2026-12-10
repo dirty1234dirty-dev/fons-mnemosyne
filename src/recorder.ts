@@ -16,6 +16,7 @@ import { snapshot } from "./core/code.js";
 import { diffStats, unifiedDiff } from "./core/diff.js";
 import { isBlobRef, resolveBlob } from "./core/blob.js";
 import { assertRecordingEnabled } from "./core/ledger.js";
+import { compactOnWorkTypeSwitch } from "./core/segment.js";
 import {
   ensureDir,
   estimateTokens,
@@ -593,6 +594,7 @@ export class SessionRecorder {
         if (key && this.recordedMessages.has(key)) return null;
         const text = redactSecretText(input.text ?? "");
         if (text) this.lastUserText = text;
+        compactOnWorkTypeSwitch(this.config, ledger, text);
         const event = ledger.append(
           "user.message",
           {
@@ -951,6 +953,7 @@ export class SessionRecorder {
     const text = redactSecretText(texts.join("\n\n").trim());
     if (!text && !attachments.length) return;
     if (text) this.lastUserText = text;
+    compactOnWorkTypeSwitch(this.config, ledger, text);
 
     ledger.append(
       "user.message",

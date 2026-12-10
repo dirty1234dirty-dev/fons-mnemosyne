@@ -68,6 +68,37 @@ export {
 } from "./search.js";
 export type { SearchOptions } from "./search.js";
 export {
+  WORK_TYPES,
+  WORK_TYPE_LABELS,
+  detectWorkType,
+  workTypeLabel,
+  parseWorkTypeFilter,
+  inferPageWorkTypes,
+  pageMatchesWorkTypes,
+  eventMatchesWorkTypes,
+  summarizeWorkSegment,
+} from "./worktypes.js";
+export type {
+  WorkTypeDetection,
+  WorkSegmentItem,
+  WorkSegmentSummary,
+} from "./worktypes.js";
+export {
+  buildCatalog,
+  listSegmentCompactions,
+  formatCatalogEntry,
+  catalogBucket,
+} from "./catalog.js";
+export type {
+  CatalogBucket,
+  CatalogCompactionEntry,
+  CatalogEntry,
+  CatalogGranularity,
+  CatalogOptions,
+  CatalogResult,
+  CatalogWorkTypeSummary,
+} from "./catalog.js";
+export {
   buildEvidenceBundle,
   verifyEvidenceClaims,
   expandQuery,

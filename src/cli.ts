@@ -25,6 +25,13 @@ import { ensurePagesForSession, getPage, listPagesForSession, loadAllPages, page
 import { buildContext, getCoreMemory, search, setCoreMemory, appendCoreMemory } from "./core/search.js";
 import { buildEvidenceBundle } from "./core/evidence.js";
 import { buildHybridMemory, consolidateMemory } from "./core/memory.js";
+import {
+  buildCatalog,
+  formatCatalogEntry,
+  listSegmentCompactions,
+  type CatalogGranularity,
+} from "./core/catalog.js";
+import { parseWorkTypeFilter, workTypeLabel } from "./core/worktypes.js";
 import { applyForget, listTombstones, restoreForget, tombstoneSummary } from "./core/tombstones.js";
 import {
   codeSnapshotStats,
@@ -42,6 +49,7 @@ import {
 } from "./core/changes.js";
 import { runDoctor } from "./core/doctor.js";
 import { assertRecordingEnabled, assertValidEventType } from "./core/ledger.js";
+import { compactOnWorkTypeSwitch } from "./core/segment.js";
 import { exportSession } from "./core/export.js";
 import { visibleSessionView } from "./core/visibility.js";
 import {
@@ -153,6 +161,9 @@ const OPTION_DEFS = {
   "include-deleted": { type: "boolean" as const, default: false },
   opencode: { type: "boolean" as const, default: false },
   "allow-remote": { type: "boolean" as const, default: false },
+  "work-type": { type: "string" as const },
+  granularity: { type: "string" as const },
+  ensure: { type: "boolean" as const, default: false },
 };
 
 async function main(): Promise<void> {
@@ -213,6 +224,9 @@ async function main(): Promise<void> {
       return;
     case "context":
       cmdContext(config, values, positionals, json);
+      return;
+    case "catalog":
+      cmdCatalog(config, values, positionals, json);
       return;
     case "memory":
       cmdMemory(config, sub, values, positionals, json);
@@ -585,9 +599,12 @@ function cmdRecord(
       payload = { text: content };
     }
   }
-  const event = ledger.append(type, payload, {
-    dedupeKey: str(values.dedupe),
-  });
+  const dedupeKey = str(values.dedupe);
+  if (type === "user.message" && !ledger.hasDedupeKey(dedupeKey)) {
+    const text = (payload as { text?: unknown } | null)?.text;
+    if (typeof text === "string") compactOnWorkTypeSwitch(config, ledger, text);
+  }
+  const event = ledger.append(type, payload, { dedupeKey });
   if (type === "checkpoint") {
     regenerateSessionMarkdown(config, sessionId);
   }
@@ -658,6 +675,7 @@ function cmdSearch(
       sessionId: str(values.session),
       type: "all",
       ensurePages: false,
+      workType: str(values["work-type"]),
     });
     if (json) {
       outputJson({ memory, documents });
@@ -678,6 +696,7 @@ function cmdSearch(
     sessionId: str(values.session),
     type: type as "page" | "event" | "all",
     ensurePages: false,
+    workType: str(values["work-type"]),
   });
   if (json) {
     outputJson(hits);
@@ -728,6 +747,7 @@ function cmdContext(
     from: range.from,
     to: range.to,
     ensurePages: false,
+    workType: str(values["work-type"]),
   });
   const out = str(values.out);
   if (out) {
@@ -736,6 +756,81 @@ function cmdContext(
   }
   if (json) outputJson(bundle);
   else process.stdout.write(bundle.markdown + "\n");
+}
+
+function cmdCatalog(
+  config: FonsConfig,
+  values: CliValues,
+  positionals: string[],
+  json: boolean,
+): void {
+  const range = resolveTimeRangeInputs(str(values.from), str(values.to));
+  const workType = str(values["work-type"]);
+  const workTypes = parseWorkTypeFilter(workType);
+  const result = buildCatalog(config, {
+    from: range.from,
+    to: range.to,
+    sessionId: str(values.session),
+    workType,
+    granularity: (str(values.granularity) ?? "day") as CatalogGranularity,
+    limit: numberOr(values.limit, 200),
+    ensurePages: Boolean(values.ensure),
+    query: positionals.join(" ").trim() || str(values.query),
+  });
+  const compactions = listSegmentCompactions(config, {
+    sessionId: str(values.session),
+    from: range.from,
+    to: range.to,
+    limit: numberOr(values.limit, 200),
+  }).filter((entry) => {
+    if (!workTypes?.length) return true;
+    return [entry.from_work_type, entry.to_work_type].some(
+      (type) => type !== undefined && workTypes.includes(type),
+    );
+  });
+  if (json) {
+    outputJson({ ...result, segment_compactions: compactions });
+    return;
+  }
+  console.log(
+    `Catalog · ${result.granularity} · ${result.total_pages} pages · ${result.total_events} events · ~${result.total_tokens} tokens${result.truncated ? ` · showing ${result.returned_pages}` : ""}`,
+  );
+  if (result.filters.work_types?.length) {
+    console.log(
+      `Work type filter: ${result.filters.work_types.map((type) => workTypeLabel(type)).join(", ")}`,
+    );
+  }
+  console.log("Work types:");
+  if (!result.work_types.length) console.log("  (none)");
+  for (const summary of result.work_types) {
+    console.log(
+      `  ${summary.label.padEnd(24)} ${summary.pages} pages · ${summary.events} events · ~${summary.tokens} tokens`,
+    );
+  }
+  for (const bucket of result.buckets) {
+    console.log("");
+    console.log(
+      `## ${bucket.label} · ${bucket.pages} pages · ${bucket.events} events · ~${bucket.tokens} tokens`,
+    );
+    if (!bucket.entries.length) {
+      console.log("  (entries omitted by limit)");
+      continue;
+    }
+    for (const entry of bucket.entries) {
+      console.log(`  ${formatCatalogEntry(entry)}`);
+      console.log(`    session: ${entry.session_id}${entry.files.length ? ` · files: ${entry.files.slice(0, 4).join(", ")}` : ""}`);
+    }
+  }
+  if (compactions.length) {
+    console.log("");
+    console.log("## Compressed prior segments");
+    for (const entry of compactions.slice(0, 10)) {
+      console.log(
+        `  ${formatLocal(entry.ts_utc)} · ${workTypeLabel(entry.from_work_type)} → ${workTypeLabel(entry.to_work_type)} · ${entry.event_count ?? "?"} events · ${entry.tokens_before ?? "?"} → ${entry.tokens_after ?? "?"} tokens · ${entry.event_id}`,
+      );
+      console.log(`    ${clip(entry.summary ?? "", 240)}`);
+    }
+  }
 }
 
 function cmdMemory(
@@ -753,6 +848,7 @@ function cmdMemory(
     sessionId: str(values.session),
     ...range,
     ensurePages: false,
+    workType: str(values["work-type"]),
   };
   if (mode === "hybrid") {
     const bundle = buildHybridMemory(config, query, {
@@ -2114,10 +2210,11 @@ Recording:
       types: user, assistant, tool, result, file, note, error, or a raw type
 
 Memory:
-  search <query> [--limit N] [--from DATE] [--to DATE] [--session ID] [--space S] [--type page|event|all|document|everything]
-  context [query] [--budget N] [--from DATE] [--to DATE] [--session ID] [--out FILE]
-  memory hybrid [query] [--budget N] [--limit N] [--from DATE] [--to DATE] [--session ID] [--out FILE]
-  memory consolidate [query] [--limit N] [--from DATE] [--to DATE] [--session ID] [--out FILE]
+  search <query> [--limit N] [--from DATE] [--to DATE] [--session ID] [--space S] [--type page|event|all|document|everything] [--work-type TYPE]
+  context [query] [--budget N] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--out FILE]
+  catalog [query] [--granularity hour|day|week|month] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--limit N] [--ensure] [--json]
+  memory hybrid [query] [--budget N] [--limit N] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--out FILE]
+  memory consolidate [query] [--limit N] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--out FILE]
   evidence <query> [--budget N] [--limit N] [--from DATE] [--to DATE] [--session ID] [--out FILE]
   page build [--session ID] [--max-tokens N] [--force]
   page list [--session ID] [--limit N]
@@ -2182,6 +2279,10 @@ Environment:
   FONS_MNEMOSYNE_DISABLE=1          Disable recording
   FONS_MNEMOSYNE_SNAPSHOT=0         Disable shadow Git snapshots
   FONS_MNEMOSYNE_FSYNC=0            Disable fsync on each event
+  FONS_MNEMOSYNE_SEGMENT_COMPACTION=0  Disable automatic work-type switch compression
+  FONS_MNEMOSYNE_SEGMENT_MIN_EVENTS  Minimum events before a segment is compressed (default: 6)
+  FONS_MNEMOSYNE_SEGMENT_MIN_TOKENS  Minimum estimated tokens before compression (default: 300)
+  FONS_MNEMOSYNE_SEGMENT_MIN_CONFIDENCE  Classifier confidence needed to switch (default: 0.55)
   FONS_MNEMOSYNE_API_TOKEN          API bearer token for fons-mnemosyne serve (used when --token is absent)
 `;
   console.log(help);

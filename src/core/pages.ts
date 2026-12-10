@@ -7,6 +7,7 @@ import type {
   SessionMeta,
   FonsConfig,
   FonsEvent,
+  WorkType,
 } from "./types.js";
 import { SessionLedger, assertRecordingEnabled } from "./ledger.js";
 import { listSessions, maybeGetVerifiedSessionReadOnly } from "./sessions.js";
@@ -33,6 +34,7 @@ import {
 import { sessionFile } from "./config.js";
 import { isBlobRef, resolveBlob } from "./blob.js";
 import { filterEvents, isPageVisible } from "./visibility.js";
+import { WORK_TYPES, detectWorkType } from "./worktypes.js";
 
 const DEFAULT_OPTIONS: Required<PageBuildOptions> = {
   maxPageTokens: 1400,
@@ -208,6 +210,7 @@ function buildPage(
     `${meta.id}:${start}:${index}:${events.map((event) => event.event_id).join(",")}`,
   ).slice(0, 6)}`;
   const importance = scoreImportance(deterministic, text);
+  const classification = classifyPageTurns(turns, text);
 
   return {
     schema: 2,
@@ -232,6 +235,47 @@ function buildPage(
     importance,
     status: "active",
     created_at: new Date().toISOString(),
+    work_type: classification.work_type,
+    work_types: classification.work_types,
+    work_type_confidence: classification.confidence,
+  };
+}
+
+function classifyPageTurns(
+  turns: Turn[],
+  fallbackText: string,
+): { work_type: WorkType; work_types: WorkType[]; confidence: number } {
+  const scores = new Map<WorkType, number>();
+  let confidence = 0;
+  for (const turn of turns) {
+    if (!turn.userText.trim()) continue;
+    const detection = detectWorkType(turn.userText);
+    if (detection.work_type === "general") continue;
+    const weight = Math.max(1, estimateTokens(turn.userText));
+    scores.set(detection.work_type, (scores.get(detection.work_type) ?? 0) + weight);
+    confidence = Math.max(confidence, detection.confidence);
+  }
+  if (!scores.size) {
+    const detection = detectWorkType(fallbackText);
+    if (detection.work_type === "general") {
+      return { work_type: "general", work_types: ["general"], confidence: 0 };
+    }
+    return {
+      work_type: detection.work_type,
+      work_types: [detection.work_type],
+      confidence: detection.confidence,
+    };
+  }
+  const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1]);
+  const top = ranked[0][1];
+  const workTypes = ranked
+    .filter(([, score]) => score >= Math.max(1, top * 0.4))
+    .map(([type]) => type)
+    .slice(0, 3);
+  return {
+    work_type: ranked[0][0],
+    work_types: workTypes.length ? workTypes : [ranked[0][0]],
+    confidence: Number(confidence.toFixed(3)),
   };
 }
 
@@ -330,6 +374,21 @@ export function isPageRecord(value: unknown): value is Page {
         point.event_ids.every((id) => typeof id === "string")
       );
     });
+  const workTypes =
+    page.work_types === undefined ||
+    (Array.isArray(page.work_types) &&
+      page.work_types.every(
+        (item) => typeof item === "string" && WORK_TYPES.includes(item as WorkType),
+      ));
+  const workType =
+    page.work_type === undefined ||
+    (typeof page.work_type === "string" && WORK_TYPES.includes(page.work_type as WorkType));
+  const workTypeConfidence =
+    page.work_type_confidence === undefined ||
+    (typeof page.work_type_confidence === "number" &&
+      Number.isFinite(page.work_type_confidence) &&
+      page.work_type_confidence >= 0 &&
+      page.work_type_confidence <= 1);
   return (
     page.schema === 2 &&
     typeof page.id === "string" &&
@@ -352,7 +411,10 @@ export function isPageRecord(value: unknown): value is Page {
     typeof page.tokens === "number" && Number.isFinite(page.tokens) &&
     typeof page.importance === "number" && Number.isFinite(page.importance) &&
     (page.status === "active" || page.status === "stale" || page.status === "forgotten") &&
-    typeof page.created_at === "string"
+    typeof page.created_at === "string" &&
+    workType &&
+    workTypes &&
+    workTypeConfidence
   );
 }
 
