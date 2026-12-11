@@ -19,6 +19,8 @@ export type EventType =
   | "document.delete"
   | "product.upsert"
   | "product.archive"
+  | "memory.upsert"
+  | "memory.archive"
   | "heartbeat";
 
 export interface BlobRef {
@@ -190,6 +192,7 @@ export interface ContextBundle {
   page_ids: string[];
   event_ids: string[];
   core_files: string[];
+  memory_ids: string[];
 }
 
 export interface CodeSnapshot {

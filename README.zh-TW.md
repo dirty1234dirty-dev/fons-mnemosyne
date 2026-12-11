@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授權 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="測試 — 342 個測試" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="測試 — 349 個測試" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 342 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 349 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -29,7 +29,7 @@
 > - **可逆切換壓縮：** 開始不同類型的工作時，前一段在 context 中以抽取式摘要取代——但只有摘要 token 少於原文時才寫入。原始事件仍留在 ledger，並附來源 event ID。
 > - **跨 session 檔案變更帳本：** 每次編輯可依路徑、session、訊息、工具呼叫、日期或關鍵字查詢，包含前後內容、diff、superseded 狀態與磁碟落差。
 > - **商品目錄：** 穩定的 space + SKU 記錄、BM25 搜尋，以及需明確確認的自然語言新增／下架。
-> - **MCP 契約：** 46 個工具全部宣告 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`，且全部為 `openWorldHint: false`。
+> - **MCP 契約：** 50 個工具全部宣告 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`，且全部為 `openWorldHint: false`。
 
 > Fons — 泉源。Mnemosyne — 記憶。一口在自己的機器上運作、可驗證的記憶之泉。
 
@@ -67,16 +67,16 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 套件 | `fons-mnemosyne` 0.3.1，ESM，TypeScript strict |
+| 套件 | `fons-mnemosyne` 0.4.0，ESM，TypeScript strict |
 | 授權 | AGPL-3.0-only（商用授權請洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
 | 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
 | 衍生視圖 | `session.md`、recovery Markdown、pages、summary、文件索引、context bundle |
 | 主打能力 | 時間 × 工作類型 catalog；可逆切換壓縮；證據把關的混合檢索；時間範圍 forget/restore；shadow Git 程式碼歷史 |
-| 驗證狀態 | 342 個自動化測試 · 341 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
+| 驗證狀態 | 349 個自動化測試 · 348 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 付費對照 `not_run` |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
-| 狀態 | v0.3.1 本地優先預覽版；設計上為單使用者 |
+| 狀態 | v0.4.0 本地優先預覽版；設計上為單使用者 |
 
 ---
 
@@ -249,7 +249,7 @@ fons-mnemosyne restore --latest
 - Loopback-only HTTP API：Bearer、timing-safe 比較、body limit、結構化錯誤、session lifecycle、dedupe。
 - Token-gated 唯讀 dashboard：HttpOnly cookie、CSP、HTML escaping。
 - 型別化 TypeScript client：`AbortSignal` 與結構化 API error。
-- MCP stdio server 46 個工具；`createMcpServer(getConfig?)` 可嵌入既有 Node 程序。
+- MCP stdio server 50 個工具；`createMcpServer(getConfig?)` 可嵌入既有 Node 程序。
 - Subpath exports：core、types、mcp、plugin、recorder、adapters、memory、opencode types、server、client。
 
 ### 12. 問題觸發適配
@@ -274,6 +274,19 @@ fons-mnemosyne restore --latest
 - 摘要保證比被取代的段落使用更少 token（CJK 文字會確定性縮減字元預算）；若無法縮小就不寫入，dedupe 重播也不會重複觸發。
 - 原文永不刪除。摘要是指標：每個細節都能透過 event ID 回到 hash-chained ledger。可用 `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0` 停用。
 - 方向參考 [Headroom](https://github.com/headroomlabs-ai/headroom) 的本地可逆壓縮；未複製其程式碼，另加入工作類型分段與逐事件錨點。
+
+### 14. Directed memories 與 agent memory contract
+
+- `memory.upsert` / `memory.archive` 是一級帳本事件，具備穩定的 `mem_` ID、五種類別（`preference`、`project`、`rules`、`lesson`、`decision`）、tags、source、revision 與 soft archive。
+- 修正沿用同一個 ID；矛盾時傳入 `supersedes`，舊記錄仍可稽核並標記為 `superseded`，不會被靜默覆寫。
+- 內容指紋讓重試具備冪等性；每筆記錄都帶著建立它的 event ID。
+- 可透過 CLI `memories`、HTTP `/v1/memories`、SDK 與四個 MCP 工具操作，另有 MCP prompt 說明何時 capture、recall、revise、supersede 與 archive。
+- Context 注入只在存在符合查詢的 active memory 時加入受預算限制的 `## Directed memories` 區段，因此空 workspace 的 token 足跡完全不變。
+- 方向參考公開 agent system prompts 中的 create/update/delete 與 contradiction 模式（[x1xhlol/system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools)）；未複製任何 prompt 文字或程式碼。
+
+<p align="center">
+  <img src="assets/agent-memory-loop.svg" alt="Directed memory 循環：capture 進入帳本、依 revision 折疊、受預算注入、以 ID 修正、supersede 矛盾、附理由 archive" width="100%">
+</p>
 
 ---
 
@@ -431,6 +444,25 @@ Core memory 是一組受管理的小型 Markdown 檔案，以固定順序渲染�
 
 Compaction 使用同一個 hybrid builder，budget 1,800 tokens 並關閉 page generation，因此是壓縮既有的已驗證材料，而不是發明新材料。
 
+### Directed memories 與 agent memory contract
+
+Directed memories 是 agent 或使用者刻意保留的穩定事實，不是自動挖出的逐字稿。每次寫入都是 helper session 或呼叫端指定 session 中的一般事件：
+
+| 屬性 | 行為 |
+| --- | --- |
+| 事件類型 | `memory.upsert`、`memory.archive`；保留類型，通用 record API 無法偽造 |
+| 身分 | 由帳本指派 `mem_` ID；修訂沿用 ID 並遞增 `version` 與 `rev` |
+| 類別 | `preference`、`project`、`rules`、`lesson`、`decision`；`user_preference` 等常見別名會正規化 |
+| 修正 | 以 `memory_id` 更新；矛盾時傳 `supersedes`，較舊的 active 記錄會呈現為 `superseded` |
+| Archive | 附理由的 soft delete；記錄仍可稽核，只有新的寫入能讓它復活 |
+| 重複寫入 | 對 category、title、text、tags、source、supersedes 取內容指紋，重複時回傳 `unchanged` |
+| 折疊 | 每個 session 先驗證；同一 ID 取最新可見 revision；active tombstone 會隱藏符合的事件 |
+| 讀取 | 依類別、狀態與關鍵字 list/search；預設排除 archived 與 superseded |
+| Context | 獨立且受預算限制的區段與 `memory_ids`；只在存在符合請求的 memory 時注入 |
+| Agent 契約 | `fons_mnemosyne_memory_contract` prompt 要求刻意 capture、先 recall 再假設、以修正取代重複、並驗證每次寫入 |
+
+寫入會在 state 目錄取得 `memories.lock`，且只在沒有 open session 時建立短命的 helper session。舊資料列永不修改：帳本維持 append-only，每個衍生視圖都從已驗證事件重建。
+
 ### Layer 3 — 檢索與注入
 
 檢索預設為確定性，候選來源有三：pages、events、document chunks。
@@ -581,7 +613,7 @@ Page 依估算 tokens 加權投票 user turn 的分類，保留最高分 40% 以
 | 拒答準確率 | **1.00** | 1.00 |
 | Evidence tokens | **7,075** | 23,237 |
 | TAU ratio | **4.05×** | 1.00× |
-| p50 / p95 latency | **5.80 / 7.30 ms** | 10.55 / 12.09 ms |
+| p50 / p95 latency | **5.71 / 6.80 ms** | 19.80 / 21.32 ms |
 
 32 題中有 28 題內嵌 gold dedupe selector，22 題 answerable 全部 selector-assisted。**4.05× 是 oracle-assisted 上限，不是自然語言結果。**
 
@@ -604,11 +636,11 @@ Natural fixture 是 **0/32 selector**，但仍有 24/32 提到 session、22/32 �
 | 指標 | 結果 |
 | --- | ---: |
 | 文件數 | **10,001** |
-| Ingest 吞吐 | 115 docs/s（86.7 秒） |
-| 索引重建 | 2,196 docs/s（4.55 秒） |
+| Ingest 吞吐 | 103 docs/s（96.8 秒） |
+| 索引重建 | 1,996 docs/s（5.01 秒） |
 | Recall@20 | 1.00（100 題 marker 查詢） |
-| 查詢延遲 | median 21.75 ms · p95 25.59 ms · max 152.99 ms |
-| RSS | 341 MB |
+| 查詢延遲 | median 22.95 ms · p95 24.20 ms · max 143.13 ms |
+| RSS | 357 MB |
 | LLM / embedding key | **不需要** |
 | 網路 | **不需要** |
 | 付費 side-by-side | **`not_run`** |
@@ -739,6 +771,22 @@ const week = await client.catalog({ work_type: "coding", granularity: "week", li
 console.log(week.buckets, week.segment_compactions);
 ```
 
+### Directed memories
+
+```ts
+const saved = await client.rememberMemory({
+  category: "preference",
+  title: "回覆語言",
+  text: "使用者偏好繁體中文回覆。",
+  tags: ["language"],
+});
+const revised = await client.updateMemoryRecord(saved.memory.memory_id, {
+  text: "使用者偏好精簡的繁體中文回覆。",
+});
+const hits = await client.searchMemories("繁體中文");
+await client.archiveMemoryRecord(revised.memory.memory_id, { reason: "已由團隊規範取代" });
+```
+
 ### MCP server
 
 ```ts
@@ -748,7 +796,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-匯入模組不會啟動 transport 或結束 process。獨立 server 提供 46 個工具，涵蓋 status、doctor、session、record、checkpoint、search、context、evidence、hybrid memory、consolidation、pages、Markdown、core memory、forget/restore、recovery、code history、跨會話檔案改動、時間 × 工作類型 catalog、export、documents、products 與 adaptation。所有工具都顯式宣告四個 boolean MCP annotations：`readOnlyHint`、`destructiveHint`、`idempotentHint` 與 `openWorldHint`；`openWorldHint` 一律為 `false`，因為工具只存取本機 workspace。
+匯入模組不會啟動 transport 或結束 process。獨立 server 提供 50 個工具，涵蓋 status、doctor、session、record、checkpoint、search、context、evidence、hybrid memory、consolidation、pages、Markdown、core memory、directed memories、forget/restore、recovery、code history、跨會話檔案改動、時間 × 工作類型 catalog、export、documents、products 與 adaptation。所有工具都顯式宣告四個 boolean MCP annotations：`readOnlyHint`、`destructiveHint`、`idempotentHint` 與 `openWorldHint`；`openWorldHint` 一律為 `false`，因為工具只存取本機 workspace。
 
 ---
 
@@ -775,6 +823,12 @@ fons-mnemosyne catalog --work-type coding --granularity week
 fons-mnemosyne catalog "耳機" --work-type product
 fons-mnemosyne search "refactor" --work-type coding
 fons-mnemosyne context "目前任務" --work-type planning --budget 3000
+
+# Directed memories
+fons-mnemosyne memories add --title "回覆語言" --text "繁體中文回覆" --category preference --tag language
+fons-mnemosyne memories list --category preference
+fons-mnemosyne memories update <memory-id> --text "精簡的繁體中文回覆"
+fons-mnemosyne memories archive <memory-id> --reason "已由團隊規範取代"
 
 # 文件
 fons-mnemosyne ingest README.md docs/ --space project
@@ -911,7 +965,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可選 OpenCode types
-│   ├── tests/           # 342 個 node:test
+│   ├── tests/           # 349 個 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 型別化 TypeScript client
@@ -937,7 +991,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 342 個測試（341 pass、1 個 Windows symlink EPERM skip）
+npm test                 # 349 個測試（348 pass、1 個 Windows symlink EPERM skip）
 npm run test:package     # pack 後在乾淨 consumer 安裝並驗證 CLI/API/MCP/SDK
 npm run demo             # 暫存工作區跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -973,7 +1027,7 @@ node dist/cli.js doctor
 **資料存在哪裡？**
 預設在工作區的 `.fons-mnemosyne/`；設定 `FONS_MNEMOSYNE_HOME` 時則放在該路徑下。帳本是 `sessions/<id>/events.jsonl`，其餘都是衍生檔案。
 
-**為什麼說 342 個測試，卻只有 341 通過？**
+**為什麼說 349 個測試，卻只有 348 通過？**
 有一個測試在 Windows 上被略過，因為建立 symlink 需要測試執行器不假設具備的權限。Skip 不是 pass，也不是 fail；數字照實呈現。
 
 **寫入途中程式崩潰會怎樣？**
@@ -983,7 +1037,7 @@ Append 有鎖、fsync 與原子 metadata 替換。最後一行撕裂或 meta tip
 Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone manifest 隱藏該範圍。物理抹除尚未實作，列在 roadmap。
 
 **可以上 production 嗎？**
-目前是 v0.3.1 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
+目前是 v0.4.0 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
 
 **可以放進閉源產品嗎？**
 授權是 AGPL-3.0-only。閉源或託管商用需要另外授權，請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 聯絡 OLITHM。

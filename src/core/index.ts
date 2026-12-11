@@ -207,6 +207,32 @@ export type {
   ProductStatus,
   ProductUpsertResult,
 } from "./products.js";
+export {
+  MEMORY_CATEGORIES,
+  MEMORY_EVENT_TYPES,
+  archiveMemory,
+  createMemory,
+  getMemory,
+  isMemoryId,
+  latestMemories,
+  memoryRevision,
+  memoryStats,
+  normalizeMemoryCategory,
+  searchMemories,
+  updateMemory,
+} from "./memories.js";
+export type {
+  MemoryArchiveResult,
+  MemoryCategory,
+  MemoryInput,
+  MemoryListOptions,
+  MemoryPatch,
+  MemoryRecord,
+  MemorySearchHit,
+  MemoryStats,
+  MemoryStatus,
+  MemoryWriteResult,
+} from "./memories.js";
 export { buildProfile } from "./profile.js";
 export type { ProfileBundle, ProfileDecision } from "./profile.js";
 export {

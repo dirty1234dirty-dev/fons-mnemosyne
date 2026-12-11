@@ -48,6 +48,8 @@ const RESERVED_EVENT_TYPES = new Set([
   "document.delete",
   "product.upsert",
   "product.archive",
+  "memory.upsert",
+  "memory.archive",
   "session.start",
   "session.end",
   "code.snapshot",
@@ -66,6 +68,11 @@ export function assertValidEventType(type: string, internal = false): void {
     if (type === "product.upsert" || type === "product.archive") {
       throw new Error(
         `Event type ${type} is reserved for the product catalog and is managed by /v1/products; use the product APIs.`,
+      );
+    }
+    if (type === "memory.upsert" || type === "memory.archive") {
+      throw new Error(
+        `Event type ${type} is reserved for directed memories and is managed by /v1/memories; use the memory APIs.`,
       );
     }
     if (type === "session.start" || type === "session.end") {

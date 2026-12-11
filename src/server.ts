@@ -42,6 +42,16 @@ import {
   upsertProduct,
 } from "./core/products.js";
 import type { ProductDetectionCandidate, ProductInput } from "./core/products.js";
+import {
+  archiveMemory,
+  createMemory,
+  getMemory,
+  latestMemories,
+  memoryStats,
+  searchMemories,
+  updateMemory,
+} from "./core/memories.js";
+import type { MemoryPatch, MemoryStatus } from "./core/memories.js";
 import { buildProfile } from "./core/profile.js";
 import { buildGraph } from "./core/graph.js";
 import { codeSnapshotStats } from "./core/code.js";
@@ -99,8 +109,18 @@ function toHttpError(error: unknown): HttpError {
     return new HttpError(409, error.message, "session_closed");
   }
   const message = error instanceof Error ? error.message : String(error);
-  if (/^Document not found|^Session not found|^Product not found/.test(message)) {
+  if (/^Document not found|^Session not found|^Product not found|^Memory not found/.test(message)) {
     return new HttpError(404, message);
+  }
+  if (/^Memory mem_[a-z0-9]+ is (?:archived|superseded)$/.test(message)) {
+    return new HttpError(409, message);
+  }
+  if (
+    /^(?:Memory (?:category|title|text|tags|source|limit|update)|Supersedes memory|A memory cannot supersede itself|Too many memory)/.test(
+      message,
+    )
+  ) {
+    return new HttpError(400, message);
   }
   if (
     /^(?:Product .*(?:required|too long|invalid|must|contains|ambiguous)|Product sku|Product name|Product price|Product spec|Too many product)/.test(
@@ -979,6 +999,98 @@ async function handleRequest(
     const result = archiveProduct(config, ref, {
       space,
       reason: optionalString(body, "reason", 2000),
+      sessionId,
+    });
+    sendJson(res, 200, result);
+    return;
+  }
+  if (method === "GET" && pathname === "/v1/memories") {
+    const query = url.searchParams.get("query") ?? url.searchParams.get("q") ?? "";
+    const category = url.searchParams.get("category") ?? undefined;
+    const status = (url.searchParams.get("status") ?? undefined) as MemoryStatus | "all" | undefined;
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Number(limitParam) : 50;
+    if (!Number.isFinite(limit)) throw new HttpError(400, "limit must be a number");
+    const boundedLimit = Math.max(1, Math.min(500, Math.floor(limit)));
+    if (query.trim()) {
+      const hits = searchMemories(config, query, { category, status, limit: boundedLimit });
+      sendJson(res, 200, { query, hits, stats: memoryStats(config) });
+      return;
+    }
+    sendJson(res, 200, {
+      memories: latestMemories(config, { category, status, limit: boundedLimit }),
+      stats: memoryStats(config),
+    });
+    return;
+  }
+  if (method === "POST" && pathname === "/v1/memories") {
+    requireRecording(config);
+    const body = asObject(await readJsonBody(req, bodyLimit));
+    const action = optionalString(body, "action", 20) ?? "create";
+    const sessionId = optionalString(body, "session_id", 160) || undefined;
+    if (action === "create") {
+      const result = createMemory(
+        config,
+        {
+          category: optionalString(body, "category", 64),
+          title: optionalString(body, "title", 4000) ?? "",
+          text: optionalString(body, "text", 4000) ?? "",
+          tags: optionalStringArray(body.tags, "tags"),
+          source: optionalString(body, "source", 200),
+          supersedes: optionalString(body, "supersedes", 64),
+        },
+        { sessionId },
+      );
+      sendJson(res, result.unchanged ? 200 : 201, result);
+      return;
+    }
+    if (action === "update") {
+      const memoryId = optionalString(body, "memory_id", 64);
+      if (!memoryId) throw new HttpError(400, "memory_id is required for update");
+      const patch: MemoryPatch = {};
+      if ("category" in body) patch.category = optionalString(body, "category", 64);
+      if ("title" in body) patch.title = optionalString(body, "title", 4000);
+      if ("text" in body) patch.text = optionalString(body, "text", 4000);
+      if ("tags" in body) patch.tags = optionalStringArray(body.tags, "tags");
+      if ("source" in body) patch.source = body.source === null ? null : optionalString(body, "source", 200);
+      if ("supersedes" in body) {
+        patch.supersedes = body.supersedes === null ? null : optionalString(body, "supersedes", 64);
+      }
+      const result = updateMemory(config, memoryId, patch, { sessionId });
+      sendJson(res, result.unchanged ? 200 : 201, result);
+      return;
+    }
+    if (action === "archive") {
+      const memoryId = optionalString(body, "memory_id", 64);
+      if (!memoryId) throw new HttpError(400, "memory_id is required for archive");
+      const result = archiveMemory(config, memoryId, {
+        reason: optionalString(body, "reason", 500),
+        sessionId,
+      });
+      sendJson(res, result.unchanged ? 200 : 201, result);
+      return;
+    }
+    throw new HttpError(400, "action must be create, update, or archive");
+  }
+  const memoryMatch = pathname.match(/^\/v1\/memories\/([^/]+)$/);
+  if (memoryMatch && (method === "GET" || method === "DELETE")) {
+    let memoryId: string;
+    try {
+      memoryId = decodeURIComponent(memoryMatch[1]);
+    } catch {
+      throw new HttpError(400, "Invalid path encoding");
+    }
+    if (method === "GET") {
+      sendJson(res, 200, { memory: getMemory(config, memoryId) });
+      return;
+    }
+    requireRecording(config);
+    const hasBody =
+      Number(req.headers["content-length"] ?? 0) > 0 || Boolean(req.headers["transfer-encoding"]);
+    const body = hasBody ? asObject(await readJsonBody(req, bodyLimit)) : {};
+    const sessionId = optionalString(body, "session_id", 160) || undefined;
+    const result = archiveMemory(config, memoryId, {
+      reason: optionalString(body, "reason", 500),
       sessionId,
     });
     sendJson(res, 200, result);

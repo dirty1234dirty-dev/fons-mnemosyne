@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 342 total" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 349 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 342 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 349 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -29,7 +29,7 @@
 > - **Обратимое сжатие при переключении:** при переходе к другому типу работы предыдущий сегмент заменяется в контексте extractive-сводкой — но только если сводка использует меньше токенов. Оригиналы остаются в ledger с исходными event ID.
 > - **Межсессионный журнал изменений файлов:** правки ищутся по пути, сессии, сообщению, вызову инструмента, дате или ключевому слову, с содержимым до/после, diff, статусом superseded и расхождением с диском.
 > - **Каталог товаров:** стабильные записи space + SKU, BM25-поиск и естественно-языковые добавления и архивация только после явного подтверждения.
-> - **Контракт MCP:** все 46 инструментов объявляют `readOnlyHint`, `destructiveHint`, `idempotentHint` и `openWorldHint`; у всех `openWorldHint: false`.
+> - **Контракт MCP:** все 50 инструментов объявляют `readOnlyHint`, `destructiveHint`, `idempotentHint` и `openWorldHint`; у всех `openWorldHint: false`.
 
 > Fons — источник. Mnemosyne — память. Источник проверяемой памяти, работающий на вашей машине.
 
@@ -67,16 +67,16 @@
 
 | Пункт | Значение |
 | --- | --- |
-| Пакет | `fons-mnemosyne` 0.3.1, ESM, TypeScript strict |
+| Пакет | `fons-mnemosyne` 0.4.0, ESM, TypeScript strict |
 | Лицензия | AGPL-3.0-only (коммерческая лицензия через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
 | Ключевые возможности | Каталог по времени × типу работы; обратимое сжатие при переключении; гибридный поиск с проверкой доказательств; forget/restore по диапазону времени; история кода в теневом Git |
-| Проверка | 342 автоматических тестов · 341 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 349 автоматических тестов · 348 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · платный baseline `not_run` |
 | Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
-| Статус | v0.3.1 local-first preview; по design — один пользователь |
+| Статус | v0.4.0 local-first preview; по design — один пользователь |
 
 ---
 
@@ -249,7 +249,7 @@ fons-mnemosyne restore --latest
 - HTTP API только на loopback: Bearer, timing-safe сравнение, лимит тела, структурированные ошибки, жизненный цикл сессий, дедупликация.
 - Read-only dashboard с токеном: HttpOnly cookie, CSP, экранирование HTML.
 - Типизированный TypeScript-клиент с `AbortSignal` и структурированными ошибками API.
-- MCP stdio server с 46 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
+- MCP stdio server с 50 инструментами; `createMcpServer(getConfig?)` встраивается в существующий Node-процесс.
 - Subpath-экспорты: core, types, mcp, plugin, recorder, adapters, memory, opencode types, server, client.
 
 ### 12. Адаптация по триггеру проблемы
@@ -274,6 +274,19 @@ fons-mnemosyne restore --latest
 - Сводка гарантированно использует меньше токенов, чем заменяемый сегмент (для CJK бюджет символов детерминированно уменьшается); если сокращения нет, compaction не пишется. Повторные dedupe-сообщения не запускают её дважды.
 - Оригиналы никогда не удаляются. Сводка — указатель: каждая деталь находится по event ID в hash-chained ledger. Отключается через `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0`.
 - Направление вдохновлено локальным обратимым сжатием [Headroom](https://github.com/headroomlabs-ai/headroom); код Headroom не копируется, а сегментация по типу работы и привязка к событиям добавлены сверху.
+
+### 14. Directed memories и контракт памяти агента
+
+- `memory.upsert` / `memory.archive` — полноценные события журнала со стабильными `mem_` ID, пятью категориями (`preference`, `project`, `rules`, `lesson`, `decision`), тегами, источником, ревизиями и soft archive.
+- Исправления переиспользуют тот же ID. Противоречия передают `supersedes`, поэтому старая запись остаётся проверяемой и помечается `superseded`, а не перезаписывается молча.
+- Проверка по отпечатку содержимого делает повторы идемпотентными; каждая запись несёт event ID, который её создал.
+- Доступно через CLI `memories`, HTTP `/v1/memories`, SDK и четыре MCP-инструмента, плюс MCP prompt о том, когда capture, recall, revise, supersede и archive.
+- Context injection добавляет ограниченный раздел `## Directed memories` только при наличии подходящих active-записей, поэтому пустой workspace сохраняет прежний расход токенов.
+- Направление вдохновлено явными шаблонами create/update/delete и обработки противоречий в публичных system prompts агентов ([x1xhlol/system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools)); текст prompt и код не копировались.
+
+<p align="center">
+  <img src="assets/agent-memory-loop.svg" alt="Цикл directed memory: capture в журнал, свёртка по ревизиям, внедрение с бюджетом, исправление по ID, supersede противоречий, архив с причиной" width="100%">
+</p>
 
 ---
 
@@ -431,6 +444,25 @@ Core memory — небольшой управляемый набор Markdown-ф
 
 Compaction использует тот же hybrid builder с бюджетом 1 800 токенов и отключённой генерацией страниц: он сжимает уже проверенный материал, а не изобретает новый.
 
+### Directed memories и контракт памяти агента
+
+Directed memories — это стабильные факты, которые агент или пользователь сознательно сохраняет, а не автоматически извлечённый транскрипт. Каждая запись — обычное событие в helper-сессии или сессии, указанной вызывающим кодом:
+
+| Свойство | Поведение |
+| --- | --- |
+| Типы событий | `memory.upsert`, `memory.archive`; зарезервированы, поэтому общий record API не может их подделать |
+| Идентичность | `mem_` ID выдаёт журнал; ревизии сохраняют ID и увеличивают `version` и `rev` |
+| Категории | `preference`, `project`, `rules`, `lesson`, `decision`; алиасы вроде `user_preference` нормализуются |
+| Исправления | Обновление по `memory_id`; при противоречии передаётся `supersedes`, и старая active-запись отображается как `superseded` |
+| Архив | Soft delete с причиной; запись остаётся проверяемой, вернуть её может только новая запись |
+| Повторные записи | Отпечаток category, title, text, tags, source и supersedes возвращает `unchanged` |
+| Свёртка | Каждая сессия проверяется; побеждает последняя видимая ревизия по ID; active tombstones скрывают подходящие события |
+| Чтение | List/search по категории, статусу и ключевым словам; archived и superseded по умолчанию исключены |
+| Context | Отдельный ограниченный раздел и `memory_ids`; добавляется только при наличии подходящих записей |
+| Контракт агента | Prompt `fons_mnemosyne_memory_contract` требует capture осознанно, recall до предположений, исправление вместо дублирования и проверку каждой записи |
+
+Записи берут `memories.lock` в state-каталоге и создают короткоживущую helper-сессию, только если нет открытой сессии. Старые строки не редактируются: журнал остаётся append-only, а каждое производное представление пересобирается из проверенных событий.
+
 ### Уровень 3 — поиск и внедрение
 
 Поиск по умолчанию детерминированный, с тремя источниками кандидатов: страницы, события и фрагменты документов.
@@ -581,7 +613,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Точность отказа | **1.00** | 1.00 |
 | Токены evidence | **7 075** | 23 237 |
 | TAU ratio | **4.05×** | 1.00× |
-| Задержка p50 / p95 | **5.80 / 7.30 мс** | 10.55 / 12.09 мс |
+| Задержка p50 / p95 | **5.71 / 6.80 мс** | 19.80 / 21.32 мс |
 
 В 28 из 32 запросов встроен gold dedupe selector, и все 22 answerable-запроса selector-assisted. **4.05× — это oracle-assisted верхняя граница, а не результат на естественном языке.**
 
@@ -604,11 +636,11 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Метрика | Результат |
 | --- | ---: |
 | Документов загружено | **10 001** |
-| Скорость ingest | 115 док/с (86.7 с) |
-| Пересборка индекса | 2 196 док/с (4.55 с) |
+| Скорость ingest | 103 док/с (96.8 с) |
+| Пересборка индекса | 1 996 док/с (5.01 с) |
 | Recall@20 | 1.00 (100 marker-запросов) |
-| Задержка запроса | 21.75 мс медиана · 25.59 мс p95 · 152.99 мс максимум |
-| RSS | 341 МБ |
+| Задержка запроса | 22.95 мс медиана · 24.20 мс p95 · 143.13 мс максимум |
+| RSS | 357 МБ |
 | Ключ LLM / embedding | **не требуется** |
 | Сеть | **не требуется** |
 | Платное сравнение | **`not_run`** |
@@ -739,6 +771,22 @@ const week = await client.catalog({ work_type: "coding", granularity: "week", li
 console.log(week.buckets, week.segment_compactions);
 ```
 
+### Directed memories
+
+```ts
+const saved = await client.rememberMemory({
+  category: "preference",
+  title: "Язык ответов",
+  text: "Пользователь предпочитает ответы на русском языке.",
+  tags: ["language"],
+});
+const revised = await client.updateMemoryRecord(saved.memory.memory_id, {
+  text: "Пользователь предпочитает краткие ответы на русском языке.",
+});
+const hits = await client.searchMemories("русском");
+await client.archiveMemoryRecord(revised.memory.memory_id, { reason: "Заменено правилом команды" });
+```
+
 ### MCP server
 
 ```ts
@@ -748,7 +796,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 46 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, межсессионные изменения файлов, каталог по времени × типу работы, export, documents, products и adaptation. Каждый инструмент явно объявляет все четыре MCP-аннотации — `readOnlyHint`, `destructiveHint`, `idempotentHint` и `openWorldHint`; `openWorldHint` всегда `false`, потому что инструменты работают только с локальным workspace.
+Импорт модуля не запускает transport и не завершает процесс. Автономный server предоставляет 50 инструментов: status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, directed memories, forget/restore, recovery, code history, межсессионные изменения файлов, каталог по времени × типу работы, export, documents, products и adaptation. Каждый инструмент явно объявляет все четыре MCP-аннотации — `readOnlyHint`, `destructiveHint`, `idempotentHint` и `openWorldHint`; `openWorldHint` всегда `false`, потому что инструменты работают только с локальным workspace.
 
 ---
 
@@ -775,6 +823,12 @@ fons-mnemosyne catalog --work-type coding --granularity week
 fons-mnemosyne catalog "наушники" --work-type product
 fons-mnemosyne search "refactor" --work-type coding
 fons-mnemosyne context "текущая задача" --work-type planning --budget 3000
+
+# Directed memories
+fons-mnemosyne memories add --title "Язык ответов" --text "Ответы на русском" --category preference --tag language
+fons-mnemosyne memories list --category preference
+fons-mnemosyne memories update <memory-id> --text "Краткие ответы на русском"
+fons-mnemosyne memories archive <memory-id> --reason "Заменено правилом команды"
 
 # Документы
 fons-mnemosyne ingest README.md docs/ --space project
@@ -911,7 +965,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 342 тестов node:test
+│   ├── tests/           # 349 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -937,7 +991,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 342 тестов (341 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 349 тестов (348 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -973,7 +1027,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 342 тестов, а проходят 341?**
+**Почему сказано 349 тестов, а проходят 348?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**
@@ -983,7 +1037,7 @@ Append защищён блокировкой, fsync и атомарной зам
 Forget — мягкое удаление: журнал остаётся append-only, а производные представления скрывают диапазон через tombstone-манифест. Физическое стирание не реализовано и указано в roadmap.
 
 **Готово ли это к production?**
-Это local-first preview v0.3.1 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
+Это local-first preview v0.4.0 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
 
 **Можно ли использовать в закрытом продукте?**
 Лицензия — AGPL-3.0-only. Для закрытого или облачного коммерческого использования нужна отдельная лицензия; свяжитесь с OLITHM через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

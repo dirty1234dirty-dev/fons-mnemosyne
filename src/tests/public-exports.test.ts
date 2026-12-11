@@ -6,12 +6,17 @@ import {
   buildHybridMemory,
   confirmAdaptation,
   consolidateMemory,
+  createMemory,
   deleteAdaptation,
   dismissAdaptation,
   getAdaptationStatus,
   getConfig,
+  isMemoryId,
   isSessionMeta,
+  latestMemories,
   listAdaptation,
+  memoryStats,
+  normalizeMemoryCategory,
   proposeAdaptation,
   rebuildAdaptationCore,
   runDoctor,
@@ -34,6 +39,9 @@ import type {
   AdaptationUpdateInput,
   AdaptationView,
   FonsConfig,
+  MemoryRecord,
+  MemorySearchHit,
+  MemoryWriteResult,
 } from "fons-mnemosyne";
 import { buildHybridMemory as buildHybridMemorySubpath } from "fons-mnemosyne/memory";
 import type { SessionMeta } from "fons-mnemosyne/types";
@@ -67,6 +75,9 @@ test("published subpaths expose runtime APIs and declarations", () => {
     const adaptationStatusValue: AdaptationStatus | undefined = undefined;
     const adaptationConfirm: AdaptationConfirmOptions | undefined = undefined;
     const adaptationUpdate: AdaptationUpdateInput | undefined = undefined;
+    const memoryRecord: MemoryRecord | undefined = undefined;
+    const memoryHit: MemorySearchHit | undefined = undefined;
+    const memoryWrite: MemoryWriteResult | undefined = undefined;
     const client = new FonsMnemosyneClient({ baseUrl: "http://127.0.0.1:1", token: "public-types-token" });
     assert.equal(search.limit, 2);
     assert.equal(session, undefined);
@@ -88,6 +99,15 @@ test("published subpaths expose runtime APIs and declarations", () => {
     assert.equal(adaptationStatusValue, undefined);
     assert.equal(adaptationConfirm, undefined);
     assert.equal(adaptationUpdate, undefined);
+    assert.equal(memoryRecord, undefined);
+    assert.equal(memoryHit, undefined);
+    assert.equal(memoryWrite, undefined);
+    assert.equal(typeof createMemory, "function");
+    assert.equal(typeof latestMemories, "function");
+    assert.equal(typeof memoryStats, "function");
+    assert.equal(isMemoryId("mem_abc123"), true);
+    assert.equal(isMemoryId("mem_ABC"), false);
+    assert.equal(normalizeMemoryCategory("user_preference"), "preference");
     assert.equal(ADAPTATION_MODE, "problem_triggered");
     assert.deepEqual(ADAPTATION_KINDS, ["language", "response_style", "workflow", "naming", "memory_boundary"]);
     assert.equal(typeof createRecorderManager, "function");

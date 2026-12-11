@@ -8,6 +8,16 @@ import type {
   ProductSearchHit,
   ProductUpsertResult,
 } from "./core/products.js";
+import type {
+  MemoryArchiveResult,
+  MemoryInput,
+  MemoryPatch,
+  MemoryRecord,
+  MemorySearchHit,
+  MemoryStats,
+  MemoryStatus,
+  MemoryWriteResult,
+} from "./core/memories.js";
 import type { ChangeHunk, ChangeListResult, ChangeQuery, FileChange } from "./core/changes.js";
 import type { ProfileBundle } from "./core/profile.js";
 import type { GraphBundle } from "./core/graph.js";
@@ -458,6 +468,69 @@ export class FonsMnemosyneClient {
         ...(session_id ? { session_id } : {}),
       },
       { signal },
+    );
+  }
+
+  memories(
+    options: RequestOptions & {
+      category?: string;
+      status?: MemoryStatus | "all";
+      limit?: number;
+    } = {},
+  ): Promise<{ memories: MemoryRecord[]; stats: MemoryStats }> {
+    const { signal, category, status, limit } = options;
+    const params = new URLSearchParams();
+    if (category) params.set("category", category);
+    if (status) params.set("status", status);
+    if (limit !== undefined) params.set("limit", String(limit));
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return this.request("GET", `/v1/memories${suffix}`, undefined, { signal });
+  }
+
+  searchMemories(
+    query: string,
+    options: RequestOptions & {
+      category?: string;
+      status?: MemoryStatus | "all";
+      limit?: number;
+    } = {},
+  ): Promise<{ query: string; hits: MemorySearchHit[]; stats: MemoryStats }> {
+    const { signal, category, status, limit } = options;
+    const params = new URLSearchParams({ query });
+    if (category) params.set("category", category);
+    if (status) params.set("status", status);
+    if (limit !== undefined) params.set("limit", String(limit));
+    return this.request("GET", `/v1/memories?${params.toString()}`, undefined, { signal });
+  }
+
+  memoryRecord(memoryId: string, options: RequestOptions = {}): Promise<{ memory: MemoryRecord }> {
+    return this.request("GET", `/v1/memories/${encodeURIComponent(memoryId)}`, undefined, options);
+  }
+
+  rememberMemory(
+    input: MemoryInput & { session_id?: string },
+    options: RequestOptions = {},
+  ): Promise<MemoryWriteResult> {
+    return this.request("POST", "/v1/memories", { action: "create", ...input }, options);
+  }
+
+  updateMemoryRecord(
+    memoryId: string,
+    patch: MemoryPatch & { session_id?: string },
+    options: RequestOptions = {},
+  ): Promise<MemoryWriteResult> {
+    return this.request("POST", "/v1/memories", { action: "update", memory_id: memoryId, ...patch }, options);
+  }
+
+  archiveMemoryRecord(
+    memoryId: string,
+    options: RequestOptions & { reason?: string; session_id?: string } = {},
+  ): Promise<MemoryArchiveResult> {
+    return this.request(
+      "DELETE",
+      `/v1/memories/${encodeURIComponent(memoryId)}`,
+      { ...(options.reason ? { reason: options.reason } : {}), ...(options.session_id ? { session_id: options.session_id } : {}) },
+      { signal: options.signal },
     );
   }
 

@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="License — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Tests — 342 total" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Tests — 349 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 342 automated tests · TypeScript strict · local-first offline core</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 349 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -29,7 +29,7 @@
 > - **Reversible switch compression:** starting a different kind of work replaces the prior segment in context with an extractive summary — but only when the summary uses fewer tokens. Originals stay in the ledger with source event IDs.
 > - **Cross-session file-change ledger:** edits are queryable by path, session, message, call, date, or keyword, with before/after content, diff, superseded status, and on-disk drift.
 > - **Product catalog:** stable space + SKU records, BM25 search, and confirmation-gated natural-language upserts and archives.
-> - **MCP contract:** all 46 tools declare `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`; every tool sets `openWorldHint: false`.
+> - **MCP contract:** all 50 tools declare `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`; every tool sets `openWorldHint: false`.
 
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
 
@@ -67,16 +67,16 @@
 
 | Item | Value |
 | --- | --- |
-| Package | `fons-mnemosyne` 0.3.1, ESM, TypeScript strict |
+| Package | `fons-mnemosyne` 0.4.0, ESM, TypeScript strict |
 | Licence | AGPL-3.0-only (commercial licensing via [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
 | Signature features | Time × work-type catalog; reversible switch compression; evidence-gated hybrid retrieval; time-range forget/restore; shadow Git code history |
-| Verification | 342 automated tests · 341 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Verification | 349 automated tests · 348 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · paid baseline `not_run` |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
-| Status | v0.3.1 local-first preview; single-user by design |
+| Status | v0.4.0 local-first preview; single-user by design |
 
 ---
 
@@ -249,7 +249,7 @@ fons-mnemosyne restore --latest
 - Loopback-only HTTP API with Bearer auth, timing-safe comparison, body limits, structured errors, session lifecycle, and dedupe.
 - Token-gated read-only dashboard with HttpOnly cookie, CSP, and HTML escaping.
 - Typed TypeScript client with `AbortSignal` and structured API errors.
-- MCP stdio server with 46 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
+- MCP stdio server with 50 tools; `createMcpServer(getConfig?)` can embed it in an existing Node process.
 - Subpath exports for core, types, MCP, plugin, recorder, adapters, memory, OpenCode types, server, and client.
 
 ### 12. Problem-triggered adaptation
@@ -270,6 +270,19 @@ Most memory systems either ask onboarding questions or scan every message. This 
 - The summary is guaranteed to use fewer tokens than the segment it replaces (the character budget shrinks deterministically for CJK text); if it would not shrink, no compaction is written. Deduped message replays never trigger it twice.
 - Originals are never deleted. The summary is a pointer: every detail can be traced back through its event IDs in the hash-chained ledger. Disable with `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0`.
 - The direction is inspired by local reversible compression in [Headroom](https://github.com/headroomlabs-ai/headroom); no Headroom code is copied, and work-type segmentation plus per-event anchors are added on top.
+
+### 14. Directed memories and an agent memory contract
+
+- `memory.upsert` / `memory.archive` are first-class ledger events with stable `mem_` IDs, five categories (`preference`, `project`, `rules`, `lesson`, `decision`), tags, source, revisions, and soft archive.
+- Corrections reuse the same ID. Contradictions pass `supersedes`, so the older record stays auditable and is marked `superseded` instead of being silently overwritten.
+- A content-fingerprint check makes retries idempotent; every record carries the event ID that created it.
+- Exposed through CLI `memories`, HTTP `/v1/memories`, the SDK, and four MCP tools, plus an MCP prompt that states when to capture, recall, revise, supersede, and archive.
+- Context injection adds a bounded `## Directed memories` section only when active memories exist and match the query, so an empty workspace keeps its previous token footprint exactly.
+- The direction is inspired by the explicit create/update/delete and contradiction patterns visible in public agent system prompts ([x1xhlol/system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools)); no prompt text or code is copied.
+
+<p align="center">
+  <img src="assets/agent-memory-loop.svg" alt="Directed memory loop: capture into the ledger, fold by revision, inject with a budget, revise by ID, supersede contradictions, archive with a reason" width="100%">
+</p>
 
 ---
 
@@ -427,6 +440,25 @@ Problem-triggered adaptation is a three-state machine: `idle` by default, `pendi
 
 Compaction uses the same hybrid builder with a 1,800-token budget and page generation disabled, so it compresses existing verified material rather than inventing new material.
 
+### Directed memories and the agent memory contract
+
+Directed memories are stable facts an agent or user chooses to keep, not automatically mined transcript text. Each write is an ordinary event in a helper or caller-supplied session:
+
+| Property | Behavior |
+| --- | --- |
+| Event types | `memory.upsert`, `memory.archive`; reserved, so generic record APIs cannot forge them |
+| Identity | `mem_` ID assigned by the ledger; revisions keep the ID and increment `version` and `rev` |
+| Categories | `preference`, `project`, `rules`, `lesson`, `decision`; common aliases such as `user_preference` normalize |
+| Corrections | `memory_id` updates; a contradiction passes `supersedes`, and the older active record renders as `superseded` |
+| Archive | Soft delete with a reason; the record stays auditable and can be revived only by a new write |
+| Duplicate writes | Content fingerprint over category, title, text, tags, source, and supersedes returns `unchanged` |
+| Folding | Every session is verified; the latest visible revision per ID wins; active tombstones hide matching events |
+| Reads | List/search by category, status, and keyword; archived and superseded records are excluded by default |
+| Context | A separate bounded section and `memory_ids`; injected only when memories exist and match the request |
+| Agent contract | The `fons_mnemosyne_memory_contract` prompt tells hosts to capture deliberately, recall before assuming, revise instead of duplicating, and verify every write |
+
+Writes take `memories.lock` under the state directory and create a short-lived helper session only when no session is open. They never edit old rows: the ledger stays append-only and each derived view is rebuilt from verified events.
+
 ### Layer 3 — retrieval and injection
 
 Retrieval is deterministic by default and has three candidate sources: pages, events, and document chunks.
@@ -581,7 +613,7 @@ All results are local, synthetic, and reproducible. Artifacts live in [`benchmar
 | Abstention accuracy | **1.00** | 1.00 |
 | Evidence tokens | **7,075** | 23,237 |
 | TAU ratio | **4.05×** | 1.00× |
-| p50 / p95 latency | **5.80 / 7.30 ms** | 10.55 / 12.09 ms |
+| p50 / p95 latency | **5.71 / 6.80 ms** | 19.80 / 21.32 ms |
 
 28 of 32 prompts embed a gold dedupe selector, and all 22 answerable prompts are selector-assisted. **4.05× is an oracle-assisted upper bound, not a natural-language result.**
 
@@ -604,11 +636,11 @@ The natural fixture has **0/32 selectors**, but 24/32 prompts still mention a se
 | Metric | Result |
 | --- | ---: |
 | Documents ingested | **10,001** |
-| Ingest throughput | 115 docs/s (86.7 s total) |
-| Index rebuild | 2,196 docs/s (4.55 s) |
+| Ingest throughput | 103 docs/s (96.8 s total) |
+| Index rebuild | 1,996 docs/s (5.01 s) |
 | Recall@20 | 1.00 (100 marker queries) |
-| Query latency | 21.75 ms median · 25.59 ms p95 · 152.99 ms max |
-| RSS | 341 MB |
+| Query latency | 22.95 ms median · 24.20 ms p95 · 143.13 ms max |
+| RSS | 357 MB |
 | LLM / embedding key | **not required** |
 | Network | **not required** |
 | Paid side-by-side | **`not_run`** |
@@ -739,6 +771,22 @@ const week = await client.catalog({ work_type: "coding", granularity: "week", li
 console.log(week.buckets, week.segment_compactions);
 ```
 
+### Directed memories
+
+```ts
+const saved = await client.rememberMemory({
+  category: "preference",
+  title: "Reply language",
+  text: "The user prefers Traditional Chinese replies.",
+  tags: ["language"],
+});
+const revised = await client.updateMemoryRecord(saved.memory.memory_id, {
+  text: "The user prefers concise Traditional Chinese replies.",
+});
+const hits = await client.searchMemories("Traditional Chinese");
+await client.archiveMemoryRecord(revised.memory.memory_id, { reason: "Replaced by team guideline" });
+```
+
 ### MCP server
 
 ```ts
@@ -748,7 +796,7 @@ const server = createMcpServer(() => config);
 await server.connect(yourTransport);
 ```
 
-Importing the module does not start a transport or exit the process. The standalone server exposes 46 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, forget/restore, recovery, code history, cross-session file changes, time × work-type catalog, export, documents, products, and adaptation. Every tool declares all four MCP annotations explicitly — `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` — with `openWorldHint: false` because tools only touch the local workspace.
+Importing the module does not start a transport or exit the process. The standalone server exposes 50 tools covering status, doctor, sessions, records, checkpoints, search, context, evidence, hybrid memory, consolidation, pages, Markdown, core memory, directed memories, forget/restore, recovery, code history, cross-session file changes, time × work-type catalog, export, documents, products, and adaptation. Every tool declares all four MCP annotations explicitly — `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` — with `openWorldHint: false` because tools only touch the local workspace.
 
 ---
 
@@ -775,6 +823,12 @@ fons-mnemosyne catalog --work-type coding --granularity week
 fons-mnemosyne catalog "earbuds" --work-type product
 fons-mnemosyne search "refactor" --work-type coding
 fons-mnemosyne context "current task" --work-type planning --budget 3000
+
+# Directed memories
+fons-mnemosyne memories add --title "Reply language" --text "Traditional Chinese replies" --category preference --tag language
+fons-mnemosyne memories list --category preference
+fons-mnemosyne memories update <memory-id> --text "Concise Traditional Chinese replies"
+fons-mnemosyne memories archive <memory-id> --reason "Team guideline superseded it"
 
 # Documents
 fons-mnemosyne ingest README.md docs/ --space project
@@ -911,7 +965,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # optional OpenCode types
-│   ├── tests/           # 342 node:test cases
+│   ├── tests/           # 349 node:test cases
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # typed TypeScript client
@@ -937,7 +991,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 342 tests (341 pass, 1 skipped on Windows symlink EPERM)
+npm test                 # 349 tests (348 pass, 1 skipped on Windows symlink EPERM)
 npm run test:package     # pack, install in a clean consumer, verify CLI/API/MCP/SDK
 npm run demo             # full flow in a temporary workspace; -- --keep keeps it
 npm run bench            # exact fixture
@@ -973,7 +1027,7 @@ No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use th
 **Where is my data stored?**
 In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
 
-**Why do you say 342 tests when 341 pass?**
+**Why do you say 349 tests when 348 pass?**
 One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
 
 **What happens if the process crashes during a write?**
@@ -983,7 +1037,7 @@ The append is locked, fsynced, and committed with an atomic metadata replace. A 
 Forget is soft deletion: the ledger stays append-only and the derived views hide the range through a tombstone manifest. Physical erasure is not implemented and is listed as roadmap work.
 
 **Is it production-ready?**
-It is a v0.3.1 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
+It is a v0.4.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
 
 **Can I use it in a closed-source product?**
 The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a separate licence; contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

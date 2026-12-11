@@ -702,3 +702,82 @@ test("HTTP adaptation is idle by default and requires explicit confirmation", as
     assert.equal((await client.adaptationStatus()).status, "idle");
   });
 });
+
+test("HTTP directed memory routes create, search, revise, and archive", async () => {
+  await withServer({}, async ({ client, base }) => {
+    const started = await client.startSession({ title: "HTTP directed memory" });
+    const created = await client.rememberMemory({
+      category: "preference",
+      title: "Reply tone",
+      text: "Keep replies concise and technical.",
+      tags: ["style"],
+      session_id: started.id,
+    });
+    assert.equal(created.unchanged, false);
+    assert.equal(created.memory.status, "active");
+    assert.equal(created.memory.category, "preference");
+    const memoryId = created.memory.memory_id;
+
+    const duplicate = await client.rememberMemory({
+      title: "Reply tone",
+      text: "Keep replies concise and technical.",
+      category: "preference",
+      tags: ["style"],
+      session_id: started.id,
+    });
+    assert.equal(duplicate.unchanged, true);
+    assert.equal(duplicate.memory.memory_id, memoryId);
+
+    const listed = await client.memories();
+    assert.equal(listed.memories.length, 1);
+    assert.equal(listed.stats.active, 1);
+    const found = await client.searchMemories("concise");
+    assert.equal(found.query, "concise");
+    assert.equal(found.hits[0]?.memory.memory_id, memoryId);
+    assert.equal((await client.memoryRecord(memoryId)).memory.title, "Reply tone");
+
+    const updated = await client.updateMemoryRecord(memoryId, {
+      text: "Keep replies concise, technical, and evidence-backed.",
+      session_id: started.id,
+    });
+    assert.equal(updated.memory.version, 2);
+    assert.equal(updated.memory.rev, 2);
+
+    const invalidAction = await fetch(`${base}/v1/memories`, {
+      method: "POST",
+      headers: { ...auth(), "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "explode" }),
+    });
+    assert.equal(invalidAction.status, 400);
+    const invalidCategory = await fetch(`${base}/v1/memories`, {
+      method: "POST",
+      headers: { ...auth(), "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "create", title: "x", text: "y", category: "bogus" }),
+    });
+    assert.equal(invalidCategory.status, 400);
+    const oversizedTitle = await fetch(`${base}/v1/memories`, {
+      method: "POST",
+      headers: { ...auth(), "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update", memory_id: memoryId, title: "x".repeat(201) }),
+    });
+    assert.equal(oversizedTitle.status, 400);
+
+    const archived = await client.archiveMemoryRecord(memoryId, {
+      reason: "Superseded by review",
+      session_id: started.id,
+    });
+    assert.equal(archived.memory.status, "archived");
+    assert.equal((await client.memories()).memories.length, 0);
+    assert.equal((await client.memories({ status: "all" })).memories.length, 1);
+
+    const frozenUpdate = await fetch(`${base}/v1/memories`, {
+      method: "POST",
+      headers: { ...auth(), "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update", memory_id: memoryId, text: "edit archived" }),
+    });
+    assert.equal(frozenUpdate.status, 409);
+
+    await assert.rejects(() => client.memoryRecord("mem_missing"), /404: Memory not found: mem_missing/);
+    await assert.rejects(() => client.rememberMemory({ title: "", text: "y" }), /400/);
+  });
+});

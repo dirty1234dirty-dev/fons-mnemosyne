@@ -4,7 +4,15 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
-## [0.3.1] - 2026-12-11
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- Directed memories: append-only `memory.upsert` / `memory.archive` events with stable `mem_` IDs, five categories (`preference`, `project`, `rules`, `lesson`, `decision`), tags, source, revisions, soft archive, and `supersedes` for contradictions. Folded from verified sessions; forgotten and tombstoned writes drop out of list/search like other derived views.
+- Memory API across the stack: CLI `memories list|add|update|show|archive`, `GET/POST/DELETE /v1/memories*`, SDK `memories()`/`searchMemories()`/`rememberMemory()`/`updateMemoryRecord()`/`archiveMemoryRecord()`, and four MCP tools (`remember`, `memories`, `memory_get`, `forget_memory`).
+- MCP prompt `fons_mnemosyne_memory_contract` documents capture, recall, revise-by-ID, supersede, archive, and verify-write behavior for agents.
+- Context bundles gain a budgeted `## Directed memories` section and `memory_ids`; it appears only when active memories exist and match the query, so benchmark output is unchanged without memories.
+- New `assets/agent-memory-loop.svg` lifecycle diagram and a 2.4 architecture-report section.
 
 ### Changed
 
@@ -18,7 +26,7 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ### Docs
 
-- Added a four-layer architecture diagram and a work-type catalog / switch-compression flow diagram.
+- Added a four-layer architecture diagram, an agent directed-memory loop diagram, and a work-type catalog / switch-compression flow diagram.
 - All four READMEs now summarize the 0.3.0 capabilities and embed the new diagrams.
 - The architecture report gains section 2.3, repaired figure references, and renumbered figures.
 
@@ -63,7 +71,7 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.1...main
-[0.3.1]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...v0.3.1
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.4.0...main
+[0.4.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.2.0

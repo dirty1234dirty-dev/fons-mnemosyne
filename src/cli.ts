@@ -69,6 +69,16 @@ import {
   searchProducts,
   upsertProduct,
 } from "./core/products.js";
+import {
+  archiveMemory,
+  createMemory,
+  getMemory,
+  latestMemories,
+  memoryStats,
+  searchMemories,
+  updateMemory,
+} from "./core/memories.js";
+import type { MemoryPatch, MemoryStatus } from "./core/memories.js";
 import type { ProductInput } from "./core/products.js";
 import { buildProfile } from "./core/profile.js";
 import { buildGraph } from "./core/graph.js";
@@ -230,6 +240,10 @@ async function main(): Promise<void> {
       return;
     case "memory":
       cmdMemory(config, sub, values, positionals, json);
+      return;
+    case "memories":
+    case "memory-notes":
+      cmdMemories(config, sub, values, positionals, json);
       return;
     case "adaptation":
       cmdAdaptation(config, sub, values, positionals, json);
@@ -1839,6 +1853,152 @@ function pairMap(value: unknown, flag: string): Record<string, string> | undefin
   return out;
 }
 
+function cmdMemories(
+  config: FonsConfig,
+  sub: string | undefined,
+  values: CliValues,
+  positionals: string[],
+  json: boolean,
+): void {
+  const status = str(values.status) as MemoryStatus | "all" | undefined;
+  switch (sub ?? "list") {
+    case "list": {
+      const query = positionals.join(" ").trim();
+      const limit = numberOr(values.limit, 50);
+      if (query) {
+        const hits = searchMemories(config, query, {
+          category: str(values.category),
+          status,
+          limit,
+        });
+        if (json) {
+          outputJson({ query, hits, stats: memoryStats(config) });
+          return;
+        }
+        if (!hits.length) {
+          console.log("No memories.");
+          return;
+        }
+        for (const hit of hits) {
+          const memory = hit.memory;
+          console.log(
+            `${memory.memory_id}  [${memory.status}] ${memory.category}  ${memory.title}  v${memory.version}  score ${hit.score}`,
+          );
+        }
+        return;
+      }
+      const memories = latestMemories(config, {
+        category: str(values.category),
+        status,
+        limit,
+      });
+      if (json) {
+        outputJson({ memories, stats: memoryStats(config) });
+        return;
+      }
+      if (!memories.length) {
+        console.log("No memories.");
+        return;
+      }
+      for (const memory of memories) {
+        const tags = memory.tags.length ? `  #${memory.tags.join(" #")}` : "";
+        console.log(
+          `${memory.memory_id}  [${memory.status}] ${memory.category}  ${memory.title}  v${memory.version}${tags}`,
+        );
+      }
+      return;
+    }
+    case "add":
+    case "create": {
+      const title = str(values.title);
+      const text = values.stdin ? readStdin().trim() : str(values.text);
+      if (!title) throw new Error("memories add requires --title");
+      if (!text) throw new Error("memories add requires --text or --stdin");
+      const result = createMemory(
+        config,
+        {
+          category: str(values.category),
+          title,
+          text,
+          tags: listOf(values.tag),
+          source: str(values.source),
+          supersedes: str(values.supersedes),
+        },
+        { sessionId: str(values.session) },
+      );
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      const memory = result.memory;
+      console.log(
+        `${result.unchanged ? "Unchanged" : "Saved"} ${memory.memory_id}  ${memory.category}  ${memory.title}  v${memory.version}`,
+      );
+      console.log(`  session : ${result.session_id}${result.created_session ? " (memory session, closed)" : ""}`);
+      return;
+    }
+    case "update": {
+      const memoryId = positionals[0];
+      if (!memoryId) throw new Error("memories update requires a memory_id");
+      const patch: MemoryPatch = {};
+      if (values.category !== undefined) patch.category = str(values.category);
+      if (values.title !== undefined) patch.title = str(values.title);
+      if (values.text !== undefined) patch.text = values.stdin ? readStdin().trim() : str(values.text);
+      if (values.tag !== undefined) patch.tags = listOf(values.tag);
+      if (values.source !== undefined) patch.source = str(values.source) ?? null;
+      if (values.supersedes !== undefined) patch.supersedes = str(values.supersedes) ?? null;
+      const result = updateMemory(config, memoryId, patch, { sessionId: str(values.session) });
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      const memory = result.memory;
+      console.log(
+        `${result.unchanged ? "Unchanged" : "Updated"} ${memory.memory_id}  ${memory.category}  ${memory.title}  v${memory.version}`,
+      );
+      return;
+    }
+    case "show": {
+      const memoryId = positionals[0];
+      if (!memoryId) throw new Error("memories show requires a memory_id");
+      const memory = getMemory(config, memoryId);
+      if (json) {
+        outputJson({ memory });
+        return;
+      }
+      console.log(`${memory.memory_id}  [${memory.status}] ${memory.category}  ${memory.title}  v${memory.version}`);
+      console.log(`  created : ${memory.ts_utc}  session ${memory.session_id}`);
+      if (memory.tags.length) console.log(`  tags    : ${memory.tags.join(", ")}`);
+      if (memory.source) console.log(`  source  : ${memory.source}`);
+      if (memory.supersedes) console.log(`  replaces: ${memory.supersedes}`);
+      if (memory.archived_reason) console.log(`  archived: ${memory.archived_reason}`);
+      console.log(`  evidence: ${memory.event_id}`);
+      console.log("");
+      console.log(memory.text);
+      return;
+    }
+    case "archive":
+    case "forget": {
+      const memoryId = positionals[0];
+      if (!memoryId) throw new Error("memories archive requires a memory_id");
+      const result = archiveMemory(config, memoryId, {
+        reason: str(values.reason),
+        sessionId: str(values.session),
+      });
+      if (json) {
+        outputJson(result);
+        return;
+      }
+      console.log(
+        `${result.unchanged ? "Unchanged" : "Archived"} ${result.memory.memory_id}  ${result.memory.title}`,
+      );
+      return;
+    }
+    default:
+      throw new Error("memories requires list, add, update, show, or archive");
+  }
+}
+
 function cmdProduct(
   config: FonsConfig,
   sub: string | undefined,
@@ -2214,6 +2374,11 @@ Memory:
   context [query] [--budget N] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--out FILE]
   catalog [query] [--granularity hour|day|week|month] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--limit N] [--ensure] [--json]
   memory hybrid [query] [--budget N] [--limit N] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--out FILE]
+  memories list [query] [--category C] [--status active|archived|superseded|all] [--limit N] [--json]
+  memories add --title T (--text T | --stdin) [--category C] [--tag T...] [--source S] [--supersedes ID] [--json]
+  memories update <memory-id> [--title T] [--text T | --stdin] [--category C] [--tag T...] [--source S] [--supersedes ID] [--json]
+  memories show <memory-id> [--json]
+  memories archive <memory-id> [--reason TEXT] [--json]
   memory consolidate [query] [--limit N] [--from DATE] [--to DATE] [--session ID] [--work-type TYPE] [--out FILE]
   evidence <query> [--budget N] [--limit N] [--from DATE] [--to DATE] [--session ID] [--out FILE]
   page build [--session ID] [--max-tokens N] [--force]

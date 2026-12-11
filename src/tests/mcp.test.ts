@@ -85,7 +85,13 @@ test("MCP stdio session lifecycle uses the direct meta id and regenerates views"
     assert.equal(tools.get("fons_mnemosyne_adaptation_confirm")?.annotations?.readOnlyHint, false);
     assert.equal(tools.get("fons_mnemosyne_adaptation_delete")?.annotations?.destructiveHint, true);
 
-    assert.equal(listed.tools.length, 46);
+    assert.equal(tools.get("fons_mnemosyne_remember")?.annotations?.readOnlyHint, false);
+    assert.equal(tools.get("fons_mnemosyne_remember")?.annotations?.idempotentHint, true);
+    assert.equal(tools.get("fons_mnemosyne_memories")?.annotations?.readOnlyHint, true);
+    assert.equal(tools.get("fons_mnemosyne_memory_get")?.annotations?.readOnlyHint, true);
+    assert.equal(tools.get("fons_mnemosyne_forget_memory")?.annotations?.destructiveHint, true);
+
+    assert.equal(listed.tools.length, 50);
     for (const tool of listed.tools) {
       const annotations = tool.annotations;
       assert.ok(annotations, `${tool.name} annotations`);
@@ -124,6 +130,15 @@ test("MCP stdio session lifecycle uses the direct meta id and regenerates views"
     }
     const emptyMemory = (await call("fons_mnemosyne_memory", { query: "empty" })) as JsonObject;
     assert.equal(emptyMemory.source_of_truth, "ledger");
+    const emptyDirected = (await call("fons_mnemosyne_memories")) as JsonObject;
+    assert.deepEqual(emptyDirected.memories, []);
+    assert.deepEqual((emptyDirected.stats as JsonObject).memories, 0);
+    const memoryPrompt = await client.getPrompt({ name: "fons_mnemosyne_memory_contract" });
+    const promptText = memoryPrompt.messages
+      .map((message) => (typeof message.content === "object" && message.content.type === "text" ? message.content.text : ""))
+      .join("\n");
+    assert.match(promptText, /Capture deliberately/);
+    assert.match(promptText, /supersedes/);
     const emptyConsolidation = (await call("fons_mnemosyne_consolidate")) as JsonObject;
     assert.equal(emptyConsolidation.writes_ledger, false);
     assert.equal((await call("fons_mnemosyne_status") as JsonObject).sessions, 0);
@@ -205,6 +220,44 @@ test("MCP stdio session lifecycle uses the direct meta id and regenerates views"
       dedupe_key: "mcp-structured",
     })) as JsonObject;
     assert.equal(typeof structured.event_id, "string");
+    const remembered = (await call("fons_mnemosyne_remember", {
+      session_id: sessionId,
+      category: "preference",
+      title: "Reply style",
+      text: "Prefer concise MCP replies.",
+      tags: ["style", "mcp"],
+      source: "user",
+    })) as JsonObject;
+    const rememberedRecord = remembered.memory as JsonObject;
+    const rememberedId = rememberedRecord.memory_id;
+    assert.equal(typeof rememberedId, "string");
+    if (typeof rememberedId !== "string") assert.fail("remember did not return a memory_id");
+    assert.equal(rememberedRecord.category, "preference");
+    assert.equal(rememberedRecord.version, 1);
+    const revised = (await call("fons_mnemosyne_remember", {
+      memory_id: rememberedId,
+      text: "Prefer concise MCP replies with evidence.",
+    })) as JsonObject;
+    assert.equal((revised.memory as JsonObject).version, 2);
+    const recalled = (await call("fons_mnemosyne_memories", { query: "concise" })) as JsonObject;
+    const recalledHits = recalled.hits as JsonObject[];
+    assert.equal((recalledHits[0]?.memory as JsonObject).memory_id, rememberedId);
+    const fetchedMemory = (await call("fons_mnemosyne_memory_get", {
+      memory_id: rememberedId,
+    })) as JsonObject;
+    assert.deepEqual(fetchedMemory.memory, revised.memory);
+    const forgottenMemory = (await call("fons_mnemosyne_forget_memory", {
+      memory_id: rememberedId,
+      reason: "MCP test cleanup",
+    })) as JsonObject;
+    const forgottenRecord = forgottenMemory.memory as JsonObject;
+    assert.equal(forgottenRecord.status, "archived");
+    assert.equal(forgottenRecord.archived_reason, "MCP test cleanup");
+    const activeMemories = (await call("fons_mnemosyne_memories")) as JsonObject;
+    assert.deepEqual(activeMemories.memories, []);
+    const allMemories = (await call("fons_mnemosyne_memories", { status: "all" })) as JsonObject;
+    assert.equal((allMemories.memories as JsonObject[]).length, 1);
+
     const hybrid = (await call("fons_mnemosyne_memory", {
       query: "MCP assistant",
       budget: 768,

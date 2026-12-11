@@ -27,6 +27,7 @@ import {
 import { isBlobRef, resolveBlob } from "./blob.js";
 import {
   atomicWrite,
+  clip,
   estimateTokens,
   formatLocal,
   isWithin,
@@ -37,6 +38,7 @@ import {
   unique,
 } from "./util.js";
 import { keywordTokens } from "./insights.js";
+import { latestMemories, searchMemories, type MemoryRecord, type MemorySearchHit } from "./memories.js";
 import {
   WORK_TYPES,
   detectWorkType,
@@ -226,9 +228,26 @@ export function buildContext(
   const fromMs = options.from ? Date.parse(options.from) : undefined;
   const toMs = options.to ? Date.parse(options.to) : undefined;
   const workTypes = parseWorkTypeFilter(options.workType);
-  const coreBudget = Math.floor(budget * 0.25);
-  const pageBudget = Math.floor(budget * 0.5);
-  const recentBudget = Math.max(200, budget - coreBudget - pageBudget);
+  let memoryHits: MemorySearchHit[] = [];
+  let memorySkipped = false;
+  try {
+    memoryHits = query.trim()
+      ? searchMemories(config, query, { limit: 8 })
+      : latestMemories(config, { limit: 8 }).map((memory) => ({
+          memory,
+          score: 0,
+          snippet: clip(memory.text, 240),
+        }));
+  } catch {
+    // Context stays available when an unrelated session is corrupt; direct
+    // memory APIs still fail closed.
+    memorySkipped = true;
+  }
+  const hasMemories = memoryHits.length > 0;
+  const coreBudget = Math.floor(budget * (hasMemories ? 0.2 : 0.25));
+  const memoryBudget = hasMemories ? Math.floor(budget * 0.15) : 0;
+  const pageBudget = Math.floor(budget * (hasMemories ? 0.45 : 0.5));
+  const recentBudget = Math.max(200, budget - coreBudget - pageBudget - memoryBudget);
 
   const core = getCoreMemory(config);
   const adaptation = core["adaptation.md"];
@@ -244,6 +263,19 @@ export function buildContext(
     const clipped = truncate(content, allowed * 4);
     coreSections.push(`### ${file}\n\n${clipped}`);
     usedCore += estimateTokens(clipped);
+  }
+
+  const memorySections: string[] = [];
+  const memoryIds: string[] = [];
+  let usedMemories = 0;
+  for (const hit of memoryHits) {
+    const block = renderMemoryBlock(hit.memory);
+    const tokens = estimateTokens(block);
+    if (usedMemories + tokens > memoryBudget && memorySections.length) continue;
+    memorySections.push(block);
+    memoryIds.push(hit.memory.memory_id);
+    usedMemories += tokens;
+    if (usedMemories >= memoryBudget) break;
   }
 
   const pageHits =
@@ -301,6 +333,12 @@ export function buildContext(
   if (coreSections.length) lines.push(coreSections.join("\n\n"));
   else lines.push("_No core memory files._");
   lines.push("");
+  if (memorySections.length) {
+    lines.push("## Directed memories");
+    lines.push("");
+    lines.push(memorySections.join("\n\n"));
+    lines.push("");
+  }
   lines.push("## Relevant pages");
   lines.push("");
   if (pageSections.length) lines.push(pageSections.join("\n\n"));
@@ -322,6 +360,14 @@ export function buildContext(
   else lines.push("_No recent events._");
   lines.push("");
   lines.push("> Every page above carries source event IDs. Use `fons_mnemosyne_search` or `fons-mnemosyne search` to expand a page before relying on a detail.");
+  if (memorySections.length) {
+    lines.push(">");
+    lines.push("> Directed memories are append-only. Update by `memory_id`, use `supersedes` for contradictions, and archive instead of silently overwriting.");
+  }
+  if (memorySkipped) {
+    lines.push(">");
+    lines.push("> Directed memories were skipped because a session failed verification.");
+  }
 
   const markdown = lines.join("\n");
   return {
@@ -330,6 +376,7 @@ export function buildContext(
     page_ids: pageHits.map((h) => h.id),
     event_ids: recent.map((e) => e.event_id),
     core_files: coreFiles,
+    memory_ids: memoryIds,
   };
 }
 
@@ -577,6 +624,21 @@ function snippet(text: string, query: string, maxChars = 320): string {
   const start = Math.max(0, index - 100);
   const end = Math.min(clean.length, index + Math.max(120, maxChars - 100));
   return `${start > 0 ? "…" : ""}${clean.slice(start, end)}${end < clean.length ? "…" : ""}`;
+}
+
+function renderMemoryBlock(memory: MemoryRecord): string {
+  const lines: string[] = [];
+  lines.push(`### ${memory.title}`);
+  lines.push("");
+  lines.push(
+    `- Memory: \`${memory.memory_id}\` · ${memory.category} · ${memory.status} · v${memory.version} · ${memory.ts_utc}`,
+  );
+  if (memory.tags.length) lines.push(`- Tags: ${memory.tags.join(", ")}`);
+  lines.push(`- ${truncate(memory.text, 600, "…")}`);
+  if (memory.supersedes) lines.push(`- Supersedes: \`${memory.supersedes}\``);
+  if (memory.source) lines.push(`- Source: ${memory.source}`);
+  lines.push(`- Evidence: \`${memory.event_id}\``);
+  return lines.join("\n");
 }
 
 function renderPageBlock(page: Page): string {

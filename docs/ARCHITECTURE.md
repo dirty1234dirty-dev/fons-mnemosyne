@@ -255,11 +255,12 @@ core 的 `getPage()`／`listPagesForSession()` 預設仍會確保 cache 最新�
 
 `buildContext(config, query, { budget })` 將預算分成：
 
-- core memory：25%
-- 相關 pages：50%
+- core memory：25%（存在 directed memories 時降為 20%）
+- directed memories：0%；存在符合查詢或可見的 memory 時為 15%
+- 相關 pages：50%（存在 directed memories 時降為 45%）
 - 最近 transcript：剩餘（至少 200 tokens）
 
-輸出包含 `Core memory`、`Relevant pages`、`Open loops`、`Decisions`、`Recent transcript`，每個 page 都附 page ID 與 source event IDs。超過預算時以 block 為單位跳過，不切斷單一頁面。帶 `work_type` 時，recent pages/events 先過濾；若最近有 `work_type_switch` compaction，Recent transcript 以該摘要加上切換後事件取代切換前逐字稿，摘要區塊保留來源 event IDs 與 token 前後。
+輸出包含 `Core memory`、`Relevant pages`、`Open loops`、`Decisions`、`Recent transcript`；只有存在 memory 時才插入 `Directed memories` 區段與 append-only 提醒，並回傳實際渲染的 `memory_ids`。沒有任何 memory 時輸出與舊版逐字相同。每個 page 都附 page ID 與 source event IDs。超過預算時以 block 為單位跳過，不切斷單一頁面。帶 `work_type` 時，recent pages/events 先過濾；若最近有 `work_type_switch` compaction，Recent transcript 以該摘要加上切換後事件取代切換前逐字稿，摘要區塊保留來源 event IDs 與 token 前後。
 
 ### 7.3 可見性
 
@@ -311,6 +312,20 @@ CLI：`memory hybrid`／`memory consolidate`；HTTP：`POST /v1/memory`／`POST 
 Page 建置時把 user turns 的分類依估算 tokens 加權投票，保留 ≥ 最高分 40% 的類型（最多 3 個），寫入 `work_type`／`work_types`／`work_type_confidence`；page cache validator 會檢查值域。沒有 page cache 時，`inferPageWorkTypes()` 以 title + summary + text 推斷，因此 catalog 與 search 不需要先 materialize 也能過濾。
 
 `src/core/catalog.ts` 的 `buildCatalog()` 依本地時區把 visible pages 分到 hour/day/week/month 桶（week 從週一開始），支援 from/to、session、work_type、關鍵字與 limit；limit 由最新桶開始分配，並回報 `returned_pages` 與 `truncated`。`listSegmentCompactions()` 掃描 ledger 的 switch compaction，回傳 from/to、事件數、tokens 與 summary。這些路徑都只讀既有狀態；`ensure: true` 才會重建 page cache。CLI `catalog`、HTTP `GET /v1/catalog`、SDK `catalog()`、MCP `fons_mnemosyne_catalog` 共用同一 core。
+
+### 7.8 Directed memories
+
+`src/core/memories.ts` 提供 append-only 的 directed memory 家族。`memory.upsert` / `memory.archive` 是保留事件類型，`assertValidEventType()` 會拒絕一般 record API 寫入，避免繞過驗證與 revision 規則。
+
+- **Record**：`mem_` ID、category（`preference`／`project`／`rules`／`lesson`／`decision`）、title、text、tags、source、`version`、`rev`、status、建立 event ID 與 session ID；archive 另帶 `archived_at`、`archived_event_id`、`archived_reason`。
+- **Validation**：title ≤200、text ≤4,000、tags ≤16 且每個 ≤64、source ≤200、reason ≤500 字元；欄位在寫入前正規化與去重。
+- **Folding**：逐 session 先做 fail-closed 驗證，套用 tombstone 可見性，再依 `rev` 取每個 ID 的最新版本；同一 ID 重複 `rev` 直接報錯。`supersedes` 指向較舊且 active 的記錄時，該記錄在折疊結果中標為 `superseded`，帳本事件不變。
+- **Writes**：`createMemory()` 以 content fingerprint（category/title/text/tags/source/supersedes）去重，重複時回傳 `unchanged`；未指定 session 且沒有 open session 時，建立短命 helper session 並在寫入後關閉。`updateMemory()` 要求至少一個欄位，沿用 ID 並遞增版本；`archiveMemory()` 是 soft delete，對非 active 記錄為 no-op。
+- **Reads**：`latestMemories()`／`searchMemories()` 支援 category、status 與關鍵字，預設只回 active；`memoryStats()` 回報總數、狀態分布、category 分布與可見 memory 事件數；`memoryRevision()` 供快取失效判斷。
+- **併發**：寫入在 `config.paths.state/memories.lock` 下序列化；讀取不取鎖，但逐 session 驗證，遇到壞帳本 fail closed。
+- **介面**：CLI `memories`、HTTP `/v1/memories`（含 `POST` action 與 `DELETE` archive）、SDK 五個方法、MCP 四個工具與 `fons_mnemosyne_memory_contract` prompt。
+
+`memory.upsert` / `memory.archive` 與商品事件一樣屬於原始帳本層，不是衍生索引；forget/restore 只改變可見性，不改寫既有事件。
 
 ## 8. Markdown 與恢復視圖
 
@@ -432,8 +447,8 @@ Page 建置時把 user turns 的分類依估算 tokens 加權投票，保留 ≥
 `src/mcp.ts`：
 
 - 使用 `@modelcontextprotocol/sdk` 的 `McpServer` 與 `StdioServerTransport`。
-- 以 `registerTool()` 註冊 46 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。改動工具：`fons_mnemosyne_change_log`、`fons_mnemosyne_change_show`、`fons_mnemosyne_change_history`（皆唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。分類工具：`fons_mnemosyne_catalog`（唯讀，回傳時間桶、工作類型統計與 `segment_compactions`）。
-- `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。所有 46 個工具都顯式提供四個 boolean annotations（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）；`openWorldHint` 固定 `false`，read-only 工具的 `destructiveHint` 固定 `false`，破壞性工具不會標成 read-only，避免 MCP/OpenAI directory scanner 因缺值或非 boolean 而拒絕。
+- 以 `registerTool()` 註冊 50 個工具；商品工具：`fons_mnemosyne_product_detect`（唯讀）、`fons_mnemosyne_product_apply`（需 `confirm: true`）、`fons_mnemosyne_product_get`／`list`／`search`（唯讀）、`fons_mnemosyne_product_archive`。文件工具：`fons_mnemosyne_document_ingest`、`fons_mnemosyne_document_search`（唯讀、`persist: false`）、`fons_mnemosyne_document_list`（唯讀）。改動工具：`fons_mnemosyne_change_log`、`fons_mnemosyne_change_show`、`fons_mnemosyne_change_history`（皆唯讀）。hybrid 工具：`fons_mnemosyne_memory`、`fons_mnemosyne_consolidate`（唯讀、`ensurePages: false`）。分類工具：`fons_mnemosyne_catalog`（唯讀，回傳時間桶、工作類型統計與 `segment_compactions`）。Directed memory 工具：`fons_mnemosyne_remember`（create 或依 `memory_id` 修訂）、`fons_mnemosyne_memories`／`fons_mnemosyne_memory_get`（唯讀）、`fons_mnemosyne_forget_memory`（soft archive、destructive）。另有 `fons_mnemosyne_memory_contract` prompt 定義 capture／recall／revise／supersede／archive 契約。
+- `fons_mnemosyne_evidence` 回傳含 bounded cited context 的 JSON bundle；它只讀 verified ledger/blob，因此是 read-only。`memory`、`consolidate`、`page`、`search`、`context`、`pages`、`session_markdown`、`export`、`memories`、`memory_get` 與文件搜尋也都是 read-only，annotations 與實際不 materialize cache 的行為一致。所有 50 個工具都顯式提供四個 boolean annotations（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）；`openWorldHint` 固定 `false`，read-only 工具的 `destructiveHint` 固定 `false`，破壞性工具不會標成 read-only，避免 MCP/OpenAI directory scanner 因缺值或非 boolean 而拒絕。
 - **stdout 只給 JSON-RPC**；所有診斷走 stderr 或 `.fons-mnemosyne/logs/`。fatal startup 錯誤輸出可讀訊息並以非零碼退出，不序列化成 `{}`。
 - 啟動時只在資料根已存在時呼叫 `recoverOpenSessions({ force: true })`；不會因啟動 MCP 而建立 absent data root。既有資料根仍走嚴格 recovery，torn/broken ledger 會 fail closed。
 - 工具回傳 JSON 或 Markdown 字串；錯誤以 `isError: true` 回傳，不讓 server 崩潰。
