@@ -27,8 +27,8 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 ### Docs
 
 - Added a four-layer architecture diagram, an agent directed-memory loop diagram, and a work-type catalog / switch-compression flow diagram.
-- All four READMEs now summarize the 0.3.0 capabilities and embed the new diagrams.
-- The architecture report gains section 2.3, repaired figure references, and renumbered figures.
+- All four READMEs now summarize the 0.4.0 directed-memory capabilities and embed the new diagram.
+- The architecture report gains section 2.4 and 3.3.4, repaired figure references, and renumbered figures.
 
 ## [0.3.0] - 2026-12-11
 
