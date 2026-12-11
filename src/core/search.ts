@@ -34,6 +34,7 @@ import {
   readFileSnapshot,
   readTextFile,
   restoreFileSnapshot,
+  stripAnsi,
   truncate,
   unique,
 } from "./util.js";
@@ -626,17 +627,24 @@ function snippet(text: string, query: string, maxChars = 320): string {
   return `${start > 0 ? "…" : ""}${clean.slice(start, end)}${end < clean.length ? "…" : ""}`;
 }
 
+function inlineMemoryText(value: string): string {
+  // Memory fields are user-controlled. Collapse control characters and newlines
+  // so a stored value cannot fabricate bundle sections or terminal escapes.
+  // eslint-disable-next-line no-control-regex
+  return stripAnsi(value).replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function renderMemoryBlock(memory: MemoryRecord): string {
   const lines: string[] = [];
-  lines.push(`### ${memory.title}`);
+  lines.push(`### ${inlineMemoryText(memory.title)}`);
   lines.push("");
   lines.push(
     `- Memory: \`${memory.memory_id}\` · ${memory.category} · ${memory.status} · v${memory.version} · ${memory.ts_utc}`,
   );
-  if (memory.tags.length) lines.push(`- Tags: ${memory.tags.join(", ")}`);
-  lines.push(`- ${truncate(memory.text, 600, "…")}`);
+  if (memory.tags.length) lines.push(`- Tags: ${memory.tags.map(inlineMemoryText).join(", ")}`);
+  lines.push(`- ${truncate(inlineMemoryText(memory.text), 600, "…")}`);
   if (memory.supersedes) lines.push(`- Supersedes: \`${memory.supersedes}\``);
-  if (memory.source) lines.push(`- Source: ${memory.source}`);
+  if (memory.source) lines.push(`- Source: ${inlineMemoryText(memory.source)}`);
   lines.push(`- Evidence: \`${memory.event_id}\``);
   return lines.join("\n");
 }

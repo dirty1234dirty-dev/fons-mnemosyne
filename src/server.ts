@@ -116,7 +116,7 @@ function toHttpError(error: unknown): HttpError {
     return new HttpError(409, message);
   }
   if (
-    /^(?:Memory (?:category|title|text|tags|source|limit|update)|Supersedes memory|A memory cannot supersede itself|Too many memory)/.test(
+    /^(?:Memory (?:category|title|text|tags|source|limit|update|status must be one of)|Supersedes memory|supersedes must be a memory_id|supersedes would create a cycle|A memory cannot supersede itself|Too many memory)/.test(
       message,
     )
   ) {

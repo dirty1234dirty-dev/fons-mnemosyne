@@ -4,6 +4,27 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
+### Added
+
+- `skill` as a sixth directed-memory category for reusable procedures; aliases such as `workflow`, `runbook`, `playbook`, and `procedure` normalize on write. Tags act as triggers, and the text holds steps plus validation.
+- `npm run bench:memories` builds a deterministic 43-record fixture and measures recall@5, top-1 accuracy, MRR, supersede correctness, archive exclusion, category filtering, context hit rate, zero-overhead irrelevant queries, and search latency. The artifact is `benchmarks/latest-memories.json`.
+
+### Changed
+
+- Directed-memory search requires at least two matching terms for queries with three or more terms, and ranks by matched-term count before weighted field score. This stops a single incidental word from injecting an unrelated memory into context; single- and two-term behavior is unchanged. Measured by the new benchmark (recall@5 1.00, zero-overhead queries 2/2).
+- Queries with no indexable tokens (punctuation, unsupported scripts) return no matches instead of every memory; only an empty query still browses recent records.
+
+### Fixed
+
+- Updating a memory whose `supersedes` target is already superseded no longer fails. Only an explicit `supersedes` patch is validated, and a supersede cycle is rejected.
+- Duplicate query terms no longer inflate memory scores or weaken the coverage rule.
+- Context bundles collapse control characters and ANSI escapes in memory fields, so stored text cannot fabricate sections or inject terminal output.
+- HTTP maps an invalid memory `status` or malformed `supersedes` value to 400 instead of 500.
+- Helper sessions created by directed-memory writes now close before the memory lock is released, avoiding spurious `session_closed` errors for concurrent writers.
+- Forgotten (tombstoned) memory payloads can no longer break list/search; revision accounting still advances past them.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
@@ -71,7 +92,8 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.4.0...main
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.5.0...main
+[0.5.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.2.0

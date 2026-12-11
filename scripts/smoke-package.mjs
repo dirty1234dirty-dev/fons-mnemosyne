@@ -30,6 +30,7 @@ try {
     "benchmarks/latest-natural.events.jsonl",
     "benchmarks/latest-documents.json",
     "benchmarks/latest-documents.queries.jsonl",
+    "benchmarks/latest-memories.json",
     "docs/ARCHITECTURE.md",
     "docs/ROADMAP.md",
     "prompts/system-contract.md",

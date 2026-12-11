@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="830" viewBox="0 0 1400 830" role="img" aria-labelledby="title desc">
-  <title id="title">Directed memory loop and agent memory contract, v0.4.0</title>
+  <title id="title">Directed memory loop and agent memory contract, v0.5.0</title>
   <desc id="desc">Five stages: deliberate capture, append-only ledger events, verified folding by revision, bounded context injection, and revise, supersede, or archive. Categories, guarantees, and the agent contract sit below.</desc>
   <rect width="1400" height="830" fill="#F6F8FB"/>
 
   <text x="48" y="58" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#14212E">Directed memory loop · capture once, revise by ID, audit forever</text>
   <text x="48" y="90" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" fill="#4A5A6A">Stable facts live as hash-chained ledger events; context, search, and status are rebuilt from verified state · local-first, no model key</text>
   <rect x="1180" y="28" width="172" height="34" rx="17" fill="#1E3A5F"/>
-  <text x="1266" y="50" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.4.0 · local-first</text>
+  <text x="1266" y="50" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.5.0 · local-first</text>
 
   <!-- Stage 1 -->
   <rect x="48" y="132" width="236" height="168" rx="12" fill="#FFF6E0" stroke="#D9B468" stroke-width="1.5"/>
@@ -15,7 +15,7 @@
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.6" fill="#4A3A17">
     <text x="68" y="218">User asks to remember, or states a</text>
     <text x="68" y="238">stable preference, project fact, rule,</text>
-    <text x="68" y="258">lesson, or decision. Pick category,</text>
+    <text x="68" y="258">lesson, decision, or skill. Pick a</text>
     <text x="68" y="278">short title, text, tags, source.</text>
   </g>
 
@@ -77,8 +77,8 @@
 
   <!-- Categories panel -->
   <rect x="48" y="400" width="640" height="318" rx="14" fill="#FFFFFF" stroke="#C7D5E3" stroke-width="1.5"/>
-  <text x="72" y="436" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1F2937">Five categories</text>
-  <text x="72" y="459" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#5B6B7A">Aliases such as user_preference, project_info, and experience_lesson normalize on write.</text>
+  <text x="72" y="436" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1F2937">Six categories</text>
+  <text x="72" y="459" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#5B6B7A">Aliases such as user_preference, project_info, workflow, and runbook normalize on write.</text>
 
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
     <rect x="72" y="480" width="188" height="62" rx="9" fill="#EEF4FB" stroke="#C7D5E3"/>
@@ -93,13 +93,17 @@
     <text x="494" y="505" font-size="14" font-weight="700" fill="#1E3A5F">rules</text>
     <text x="494" y="526" font-size="11.8" fill="#4A5A6A">constraints and specifications</text>
 
-    <rect x="72" y="558" width="274" height="62" rx="9" fill="#EEF4FB" stroke="#C7D5E3"/>
+    <rect x="72" y="558" width="188" height="62" rx="9" fill="#EEF4FB" stroke="#C7D5E3"/>
     <text x="86" y="583" font-size="14" font-weight="700" fill="#1E3A5F">lesson</text>
     <text x="86" y="604" font-size="11.8" fill="#4A5A6A">failure modes worth not repeating</text>
 
-    <rect x="362" y="558" width="302" height="62" rx="9" fill="#EEF4FB" stroke="#C7D5E3"/>
-    <text x="376" y="583" font-size="14" font-weight="700" fill="#1E3A5F">decision</text>
-    <text x="376" y="604" font-size="11.8" fill="#4A5A6A">chosen direction plus its rationale</text>
+    <rect x="276" y="558" width="188" height="62" rx="9" fill="#EEF4FB" stroke="#C7D5E3"/>
+    <text x="290" y="583" font-size="14" font-weight="700" fill="#1E3A5F">decision</text>
+    <text x="290" y="604" font-size="11.8" fill="#4A5A6A">chosen direction plus rationale</text>
+
+    <rect x="480" y="558" width="184" height="62" rx="9" fill="#EEF4FB" stroke="#C7D5E3"/>
+    <text x="494" y="583" font-size="14" font-weight="700" fill="#1E3A5F">skill</text>
+    <text x="494" y="604" font-size="11.8" fill="#4A5A6A">reusable procedure with steps</text>
   </g>
 
   <text x="72" y="654" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#5B6B7A">Keep one fact per record, a clear title, and tags that make later retrieval by time and work type possible.</text>

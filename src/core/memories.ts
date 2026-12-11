@@ -32,6 +32,7 @@ export const MEMORY_CATEGORIES = [
   "rules",
   "lesson",
   "decision",
+  "skill",
 ] as const;
 
 export type MemoryCategory = (typeof MEMORY_CATEGORIES)[number];
@@ -149,6 +150,11 @@ export function normalizeMemoryCategory(value: unknown): MemoryCategory {
     lesson: "lesson",
     experience_lesson: "lesson",
     decision: "decision",
+    skill: "skill",
+    procedure: "skill",
+    workflow: "skill",
+    runbook: "skill",
+    playbook: "skill",
   };
   const category = aliases[normalized];
   if (!category) {
@@ -293,11 +299,26 @@ function foldMemoryState(config: FonsConfig): MemoryState {
     const visible = new Set(filterEvents(config, ledger.events).map((event) => event.event_id));
     for (const event of ledger.events) {
       if (event.type !== "memory.upsert" && event.type !== "memory.archive") continue;
+      if (!visible.has(event.event_id)) {
+        // Forgotten payloads must not break reads. Skip validation but keep
+        // revision/version accounting so restored or later writes stay monotonic.
+        const payload = event.payload as Record<string, unknown> | undefined;
+        const memoryId = payload && typeof payload.memory_id === "string" ? payload.memory_id : undefined;
+        if (!memoryId) continue;
+        const rev = payload!.rev;
+        const version = payload!.version;
+        if (typeof rev === "number" && Number.isSafeInteger(rev) && rev > 0) {
+          maxRev.set(memoryId, Math.max(maxRev.get(memoryId) ?? 0, rev));
+        }
+        if (typeof version === "number" && Number.isSafeInteger(version) && version > 0) {
+          maxVersion.set(memoryId, Math.max(maxVersion.get(memoryId) ?? 0, version));
+        }
+        continue;
+      }
       const entry = entryFromEvent(event);
       const memoryId = entry.record.memory_id;
       maxRev.set(memoryId, Math.max(maxRev.get(memoryId) ?? 0, entry.record.rev));
       maxVersion.set(memoryId, Math.max(maxVersion.get(memoryId) ?? 0, entry.record.version));
-      if (!visible.has(event.event_id)) continue;
       events++;
       const list = entriesByMemory.get(memoryId) ?? [];
       list.push(entry);
@@ -470,7 +491,6 @@ export function createMemory(
     };
     return { memory: record, unchanged: false, session_id: written.sessionId, created_session: written.created };
   } finally {
-    release();
     if (createdSession) {
       try {
         closeSession(config, createdSession.id, {
@@ -480,6 +500,7 @@ export function createMemory(
         // The memory event is already recorded; closing the helper session is best-effort.
       }
     }
+    release();
   }
 }
 
@@ -522,12 +543,17 @@ export function updateMemory(
         : normalizeOptionalText(patch.source, MAX_SOURCE_LENGTH, "Memory source");
     let supersedes =
       patch.supersedes === undefined ? existing.supersedes : normalizeOptionalText(patch.supersedes, 64, "Supersedes memory ID");
-    if (supersedes && !isMemoryId(supersedes)) throw new Error("supersedes must be a memory_id");
-    if (supersedes === memoryId) throw new Error("A memory cannot supersede itself");
-    if (supersedes) {
-      const target = state.latest.get(supersedes)?.record;
-      if (!target) throw new Error(`Memory not found: ${supersedes}`);
-      if (target.status !== "active") throw new Error(`Memory ${supersedes} is ${target.status}`);
+    // Validate only an explicit patch. An inherited supersedes target is normally
+    // superseded by this record already, and revalidating it would block later edits.
+    if (patch.supersedes !== undefined) {
+      if (supersedes && !isMemoryId(supersedes)) throw new Error("supersedes must be a memory_id");
+      if (supersedes === memoryId) throw new Error("A memory cannot supersede itself");
+      if (supersedes) {
+        const target = state.latest.get(supersedes)?.record;
+        if (!target) throw new Error(`Memory not found: ${supersedes}`);
+        if (target.status !== "active") throw new Error(`Memory ${supersedes} is ${target.status}`);
+        if (target.supersedes === memoryId) throw new Error("supersedes would create a cycle");
+      }
     }
     const content = {
       category,
@@ -578,7 +604,6 @@ export function updateMemory(
     };
     return { memory: record, unchanged: false, session_id: written.sessionId, created_session: written.created };
   } finally {
-    release();
     if (createdSession) {
       try {
         closeSession(config, createdSession.id, {
@@ -588,6 +613,7 @@ export function updateMemory(
         // The memory event is already recorded; closing the helper session is best-effort.
       }
     }
+    release();
   }
 }
 
@@ -644,7 +670,6 @@ export function archiveMemory(
     };
     return { memory: record, unchanged: false, session_id: written.sessionId, created_session: written.created };
   } finally {
-    release();
     if (createdSession) {
       try {
         closeSession(config, createdSession.id, {
@@ -654,6 +679,7 @@ export function archiveMemory(
         // The memory event is already recorded; closing the helper session is best-effort.
       }
     }
+    release();
   }
 }
 
@@ -718,31 +744,47 @@ export function searchMemories(
     .map((entry) => entry.record)
     .filter((record) => statusMatches(record, status))
     .filter((record) => !category || record.category === category);
-  const tokens = keywordTokens(query);
+  const tokens = unique(keywordTokens(query));
   if (!tokens.length) {
+    // An empty query browses recent memories; text with no tokenizable terms
+    // (punctuation, unsupported scripts) must not silently return everything.
+    if (query.trim()) return [];
     return records
       .sort((left, right) => right.ts_utc.localeCompare(left.ts_utc))
       .slice(0, limit)
       .map((memory) => ({ memory, score: 0, snippet: clip(memory.text, 240) }));
   }
-  const hits: MemorySearchHit[] = [];
+  const minimumMatches = tokens.length >= 3 ? 2 : 1;
+  const scored: Array<{ memory: MemoryRecord; score: number; matched: number }> = [];
   for (const memory of records) {
     const title = memory.title.toLowerCase();
     const text = memory.text.toLowerCase();
     const tags = memory.tags.join(" ").toLowerCase();
     const categoryText = memory.category.toLowerCase();
     let score = 0;
+    let matched = 0;
     for (const token of tokens) {
-      if (title.includes(token)) score += 4;
-      if (tags.includes(token)) score += 3;
-      if (text.includes(token)) score += 2;
-      if (categoryText.includes(token)) score += 1;
+      let tokenScore = 0;
+      if (title.includes(token)) tokenScore += 4;
+      if (tags.includes(token)) tokenScore += 3;
+      if (text.includes(token)) tokenScore += 2;
+      if (categoryText.includes(token)) tokenScore += 1;
+      if (tokenScore > 0) {
+        score += tokenScore;
+        matched += 1;
+      }
     }
-    if (score > 0) hits.push({ memory, score, snippet: clip(memory.text, 240) });
+    if (matched >= minimumMatches) scored.push({ memory, score, matched });
   }
-  return hits
-    .sort((left, right) => right.score - left.score || right.memory.ts_utc.localeCompare(left.memory.ts_utc))
-    .slice(0, limit);
+  return scored
+    .sort(
+      (left, right) =>
+        right.matched - left.matched ||
+        right.score - left.score ||
+        right.memory.ts_utc.localeCompare(left.memory.ts_utc),
+    )
+    .slice(0, limit)
+    .map(({ memory, score }) => ({ memory, score, snippet: clip(memory.text, 240) }));
 }
 
 export function memoryStats(config: FonsConfig): MemoryStats {

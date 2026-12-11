@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1230" viewBox="0 0 1600 1230" role="img" aria-labelledby="title desc">
-  <title id="title">Fons-Mnemosyne's event-sourced memory architecture, v0.4.0</title>
+  <title id="title">Fons-Mnemosyne's event-sourced memory architecture, v0.5.0</title>
   <desc id="desc">Four implemented layers: immutable hash-chained ledger, deterministic extraction with a bilingual work-type classifier and time catalog, session memory with directed memories and reversible switch compression, and evidence-gated retrieval with five interfaces.</desc>
   <rect width="1600" height="1230" fill="#F6F8FB"/>
   <text x="48" y="58" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="34" font-weight="700" fill="#14212E">Fons-Mnemosyne's · Event-Sourced Memory Architecture</text>
   <text x="48" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#4A5A6A">Four implemented layers · every derived view rebuilds from verified Layer 0 events · local-first, no database, no required model key</text>
   <rect x="1292" y="30" width="260" height="34" rx="17" fill="#1E3A5F"/>
-  <text x="1422" y="52" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.4.0 · local-first</text>
+  <text x="1422" y="52" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.5.0 · local-first</text>
 
   <!-- Layer 3 -->
   <rect x="40" y="120" width="1520" height="204" rx="14" fill="#E9F1FA" stroke="#A9C0D6" stroke-width="1.5"/>

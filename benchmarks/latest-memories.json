@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "benchmark": "directed-memories-v1",
+  "generated_at": "2026-12-11T18:59:25.760Z",
+  "code": {
+    "package_version": "0.5.0",
+    "dist_core_sha256": "56b12a94f86eb49d09dc77dfb83ac6e5f07865d7d9c9d9e5ae751a068c483686",
+    "node": "v24.22.1"
+  },
+  "fixture": {
+    "target_memories": 11,
+    "contradiction_pairs": 3,
+    "archived_memories": 2,
+    "filler_memories": 24,
+    "categories": [
+      "decision",
+      "lesson",
+      "preference",
+      "project",
+      "rules",
+      "skill"
+    ]
+  },
+  "retrieval_limit": 5,
+  "context_budget": 3000,
+  "fixture_build_ms": 1294.7914,
+  "metrics": {
+    "recall_at_5": 1,
+    "top1_accuracy": 1,
+    "mrr": 1,
+    "supersede_accuracy": 1,
+    "archive_exclusion": 1,
+    "category_filter_accuracy": 1,
+    "context_hit_rate": 1,
+    "context_zero_overhead": 1,
+    "latency_p50_ms": 5.273,
+    "latency_p95_ms": 5.8825
+  },
+  "checks": [
+    {
+      "name": "recall_at_5",
+      "ok": true
+    },
+    {
+      "name": "top1_accuracy",
+      "ok": true
+    },
+    {
+      "name": "mrr",
+      "ok": true
+    },
+    {
+      "name": "supersede_accuracy",
+      "ok": true
+    },
+    {
+      "name": "archive_exclusion",
+      "ok": true
+    },
+    {
+      "name": "category_filter_accuracy",
+      "ok": true
+    },
+    {
+      "name": "context_hit_rate",
+      "ok": true
+    },
+    {
+      "name": "context_zero_overhead",
+      "ok": true
+    }
+  ],
+  "queries": [
+    {
+      "type": "recall",
+      "query": "staging deploy freeze",
+      "gold": "mem_0mxjco431963ba28db10c",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "tailwind dark mode tokens",
+      "gold": "mem_0mxjco43mea3ab667afae",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "postgres connection pool",
+      "gold": "mem_0mxjco447829dcf218de3",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "acme billing contact",
+      "gold": "mem_0mxjco44r7441ec8dc305",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "release rollback checklist",
+      "gold": "mem_0mxjco45dc12abbbdc84f",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "typescript strict preference",
+      "gold": "mem_0mxjco45y14e7c8e32f6f",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "m8ven listing review policy",
+      "gold": "mem_0mxjco46jd18e4fcaa8d4",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "git bash temp hygiene",
+      "gold": "mem_0mxjco4726aa68056e346",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "benchmark identity core hash",
+      "gold": "mem_0mxjco47n56fed847d45a",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "never force push main",
+      "gold": "mem_0mxjco487303cbd53619c",
+      "rank": 1
+    },
+    {
+      "type": "recall",
+      "query": "release smoke procedure",
+      "gold": "mem_0mxjco48r0a69e608b833",
+      "rank": 1
+    },
+    {
+      "type": "contradiction",
+      "query": "api timeout seconds",
+      "gold": "mem_0mxjco49wf4bee6c77d9d",
+      "rank": 1,
+      "old_status": "superseded",
+      "new_status": "active",
+      "old_returned": false
+    },
+    {
+      "type": "contradiction",
+      "query": "deploy window day",
+      "gold": "mem_0mxjco4b16c2d516f7c0a",
+      "rank": 1,
+      "old_status": "superseded",
+      "new_status": "active",
+      "old_returned": false
+    },
+    {
+      "type": "contradiction",
+      "query": "cache ttl product pages",
+      "gold": "mem_0mxjco4c64f526c666a2a",
+      "rank": 1,
+      "old_status": "superseded",
+      "new_status": "active",
+      "old_returned": false
+    },
+    {
+      "type": "archive",
+      "query": "legacy php checker owner",
+      "archived_id": "mem_0mxjco4cqf1d0cf1cbb7e",
+      "archived_returned": false
+    },
+    {
+      "type": "archive",
+      "query": "discontinued pricing tiers",
+      "archived_id": "mem_0mxjco4dwc57402d951c2",
+      "archived_returned": false
+    },
+    {
+      "type": "category",
+      "query": "release",
+      "category": "rules",
+      "gold": "mem_0mxjco45dc12abbbdc84f",
+      "rank": 1,
+      "all_in_category": true
+    },
+    {
+      "type": "category",
+      "query": "timeout",
+      "category": "decision",
+      "gold": "mem_0mxjco49wf4bee6c77d9d",
+      "rank": 1,
+      "all_in_category": true
+    },
+    {
+      "type": "category",
+      "query": "smoke",
+      "category": "skill",
+      "gold": "mem_0mxjco48r0a69e608b833",
+      "rank": 1,
+      "all_in_category": true
+    },
+    {
+      "type": "context-hit",
+      "query": "staging deploy freeze",
+      "gold": "mem_0mxjco431963ba28db10c",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "tailwind dark mode tokens",
+      "gold": "mem_0mxjco43mea3ab667afae",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "postgres connection pool",
+      "gold": "mem_0mxjco447829dcf218de3",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "acme billing contact",
+      "gold": "mem_0mxjco44r7441ec8dc305",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "release rollback checklist",
+      "gold": "mem_0mxjco45dc12abbbdc84f",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "typescript strict preference",
+      "gold": "mem_0mxjco45y14e7c8e32f6f",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "m8ven listing review policy",
+      "gold": "mem_0mxjco46jd18e4fcaa8d4",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "git bash temp hygiene",
+      "gold": "mem_0mxjco4726aa68056e346",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "benchmark identity core hash",
+      "gold": "mem_0mxjco47n56fed847d45a",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "never force push main",
+      "gold": "mem_0mxjco487303cbd53619c",
+      "hit": true
+    },
+    {
+      "type": "context-hit",
+      "query": "release smoke procedure",
+      "gold": "mem_0mxjco48r0a69e608b833",
+      "hit": true
+    },
+    {
+      "type": "context-overhead",
+      "query": "quantum chromodynamics lattice",
+      "memory_ids": [],
+      "section_present": false
+    },
+    {
+      "type": "context-overhead",
+      "query": "zebra migration patterns",
+      "memory_ids": [],
+      "section_present": false
+    }
+  ],
+  "accepted": true,
+  "paid_commercial_baseline": "not_run",
+  "limitations": [
+    "Deterministic synthetic fixtures; no LLM answer quality or human preference labels.",
+    "Measures recall, contradiction handling, archive exclusion, and context overhead, not persona reasoning."
+  ]
+}

@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: Version or commit
-      description: Output of `fons-mnemosyne --version`, or the package version and commit SHA.
-      placeholder: 0.4.0 / <commit SHA>
+      description: Package version from `package.json` and the commit SHA.
+      placeholder: 0.5.0 / <commit SHA>
     validations:
       required: true
   - type: input

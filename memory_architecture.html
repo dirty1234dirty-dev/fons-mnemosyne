@@ -106,7 +106,7 @@ a { word-break: break-all; color: #2c5282; }
 <p><strong>核心組件</strong>　不可變事件日誌 + 本機混合檢索 + 上下文壓縮 + 時間範圍復原</p>
 <p><strong>目標能力</strong>　對標商業產品的記憶管理能力，並以同條件基準驗證實際差距</p>
 <p><strong>設計原則</strong>　AI 負責判斷力，系統負責持久性</p>
-<p><strong>版本</strong>　v0.4.0　|　<strong>日期</strong>　2026-12-12</p>
+<p><strong>版本</strong>　v0.5.0　|　<strong>日期</strong>　2026-12-12</p>
 </div>
 </div>
 </div>
@@ -165,8 +165,8 @@ a { word-break: break-all; color: #2c5282; }
 <p>整个系统由四个严格分层的子系统构成，自底向上依次为：</p>
 
 <figure id="fig-1">
-<img src="assets/architecture.svg" alt="v0.4.0 四层架构图：不可变事件日志、确定性抽取与工作类型目录、可逆切换压缩、检索注入">
-<figcaption data-label="图 1">v0.4.0 本地 core 的四层事件溯源记忆架构；所有列出的能力均已实作</figcaption>
+<img src="assets/architecture.svg" alt="v0.5.0 四层架构图：不可变事件日志、确定性抽取与工作类型目录、可逆切换压缩、检索注入">
+<figcaption data-label="图 1">v0.5.0 本地 core 的四层事件溯源记忆架构；所有列出的能力均已实作</figcaption>
 </figure>
 
 <table>
@@ -253,11 +253,11 @@ a { word-break: break-all; color: #2c5282; }
 
 <h2 id="sec2-4">2.4 Directed memories 與 agent memory contract</h2>
 
-<p>0.4.0 補上「使用者或 agent 刻意保留的穩定事實」這一層。它與自動抽取的 page / key point 不同：每筆 memory 都是由明確 intent 產生的 <code>memory.upsert</code> 或 <code>memory.archive</code> 事件，帶有穩定 <code>mem_</code> ID、五種類別（<code>preference</code>、<code>project</code>、<code>rules</code>、<code>lesson</code>、<code>decision</code>）、tags、source、version 與 rev。修正沿用同一個 ID；矛盾時以 <code>supersedes</code> 指向舊記錄，舊記錄留在帳本中並在折疊結果標為 <code>superseded</code>，不會被靜默覆寫。</p>
+<p>0.4.0 補上「使用者或 agent 刻意保留的穩定事實」這一層，初版為五類；0.5.0 加入第六類 <code>skill</code>（可重用程序），並以覆蓋率規則收緊檢索。它與自動抽取的 page / key point 不同：每筆 memory 都是由明確 intent 產生的 <code>memory.upsert</code> 或 <code>memory.archive</code> 事件，帶有穩定 <code>mem_</code> ID、六種類別（<code>preference</code>、<code>project</code>、<code>rules</code>、<code>lesson</code>、<code>decision</code>、<code>skill</code>）、tags、source、version 與 rev。修正沿用同一個 ID；矛盾時以 <code>supersedes</code> 指向舊記錄，舊記錄留在帳本中並在折疊結果標為 <code>superseded</code>，不會被靜默覆寫。</p>
 
 <figure id="fig-3">
 <img src="assets/agent-memory-loop.svg" alt="Directed memory 循環：capture、append-only 事件、驗證折疊、受預算注入、修正與 archive">
-<figcaption data-label="图 3">v0.4.0 的 directed memory 生命週期：刻意 capture、append-only 事件、驗證後折疊、受預算注入，以及以 ID 修正／supersede／archive</figcaption>
+<figcaption data-label="图 3">v0.5.0 的 directed memory 生命週期：刻意 capture、append-only 事件、驗證後折疊、受預算注入，以及以 ID 修正／supersede／archive</figcaption>
 </figure>
 
 <p>寫入路徑以內容指紋去重，重試具冪等性；在 <code>memories.lock</code> 下序列化，沒有 open session 時建立短命 helper session。讀取端逐 session 驗證、套用 tombstone、依 rev 取最新版本；同一 ID 重複 rev 直接 fail closed。Context 只在存在符合查詢的 active memory 時插入受預算限制的區段與 <code>memory_ids</code>，因此空 workspace 的既有輸出與 token 足跡不變。CLI <code>memories</code>、HTTP <code>/v1/memories</code>、SDK、四個 MCP 工具與 <code>fons_mnemosyne_memory_contract</code> prompt 共用同一個 core。</p>
@@ -365,12 +365,14 @@ a { word-break: break-all; color: #2c5282; }
 <li><strong>可逆切換壓縮（0.3.0）</strong>：使用者切換工作類型時，系統在寫入新訊息前追加 <code>work_type_switch</code> compaction；摘要必須少於原文 token，否則不寫入，原始事件保留在 ledger 並以 event ID 回溯。</li>
 </ul>
 
-<h3>3.3.4 Directed memories（0.4.0，已實作）</h3>
+<h3>3.3.4 Directed memories（0.4.0 起，0.5.0 擴充）</h3>
 <ul>
 <li><strong>儲存</strong>：<code>memory.upsert</code>／<code>memory.archive</code> 是保留事件類型，與 page、document、product 一樣屬於原始帳本層；一般 record API 不能偽造。</li>
 <li><strong>修正 semantics</strong>：同一 <code>mem_</code> ID 以遞增 <code>rev</code> 修訂；矛盾以 <code>supersedes</code> 標記舊記錄，折疊後顯示為 <code>superseded</code>，不刪除歷史。</li>
 <li><strong>注入</strong>：context 只在符合查詢時加入受預算限制的 Directed memories 區段與 <code>memory_ids</code>；沒有任何 memory 時輸出與舊版相同。</li>
 <li><strong>可見性</strong>：list/search 預設只回 active；archive 是 soft delete；forget/restore 套用 tombstone，不改寫事件。</li>
+<li><strong>檢索精度</strong>：三個詞以上的查詢至少需命中兩個詞，排序優先命中更多查詢詞的記錄，避免單一偶然詞彙把無關記憶注入 context。</li>
+<li><strong>量測</strong>：<code>npm run bench:memories</code> 以 43 筆確定性夾具量測 recall@5、top-1、MRR、supersede 正確性、封存排除、類別過濾與上下文零額外開銷。</li>
 </ul>
 
 <h2 id="sec3-4">3.4 Layer 3：检索注入层</h2>

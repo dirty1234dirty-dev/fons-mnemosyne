@@ -1,6 +1,6 @@
 {
   "name": "fons-mnemosyne",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Fons-Mnemosyne's: local-first AI agent memory for coding agents — event-sourced LLM long-term memory with a verifiable ledger, time × work-type catalog, reversible context compression, hybrid BM25 retrieval, MCP server, recovery, and time-range forget/restore.",
   "license": "AGPL-3.0-only",
   "author": "OLITHM",
@@ -120,7 +120,8 @@
     "benchmarks/latest-natural.queries.jsonl",
     "benchmarks/latest-natural.events.jsonl",
     "benchmarks/latest-documents.json",
-    "benchmarks/latest-documents.queries.jsonl"
+    "benchmarks/latest-documents.queries.jsonl",
+    "benchmarks/latest-memories.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -136,6 +137,7 @@
     "bench": "npm run build && node scripts/benchmark-memory.mjs",
     "bench:natural": "npm run build && node scripts/benchmark-memory.mjs --fixture benchmarks/codeledger-v1-natural.json --out benchmarks/latest-natural.json",
     "bench:docs": "npm run build && node scripts/benchmark-documents.mjs",
+    "bench:memories": "npm run build && node scripts/benchmark-directed-memories.mjs",
     "contributors": "node scripts/update-contributors.mjs"
   },
   "dependencies": {

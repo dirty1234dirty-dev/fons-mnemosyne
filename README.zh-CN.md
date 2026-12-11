@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授权 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="测试 — 349 个测试" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="测试 — 352 个测试" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 349 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a></p>
 
@@ -23,13 +23,12 @@
 
 **为时间与工作类型检索而设计。** 每个 page 与事件都带有确定性中英双语工作类型标签（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`，并以 `general` 作为后备），因此「上周改了哪些代码？」、「这个月有哪些商品决策？」不需要矢量数据库就能回答。当对话切换到不同类型的工作，前一段会在 context 中以确定性、可逆的摘要取代——token 用量保持可控，原始逐字稿仍完整留在 ledger。
 
-> **0.3.0 新增** — [发行说明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.3.0) · [变更记录](CHANGELOG.md)
+> **0.5.0 新增** — [发行说明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.5.0) · [变更记录](CHANGELOG.md)
 >
-> - **时间 × 工作类型目录：** 每个 page 与事件都有确定性标签；hour/day/week/month 桶可按时间范围、session、工作类型与关键词过滤，CLI、HTTP、SDK 与 MCP 结果一致。
-> - **可逆切换压缩：** 开始不同类型的工作时，前一段在 context 中以抽取式摘要取代——但只有摘要 token 少于原文时才写入。原始事件仍留在 ledger，并附来源 event ID。
-> - **跨 session 文件变更账本：** 每次编辑可按路径、session、消息、工具调用、日期或关键词查询，包含前后内容、diff、superseded 状态与磁盘落差。
-> - **商品目录：** 稳定的 space + SKU 记录、BM25 搜索，以及需明确确认的自然语言新增／下架。
-> - **MCP 契约：** 50 个工具全部声明 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`，且全部为 `openWorldHint: false`。
+> - **Directed memories 六类别：** 刻意保留的偏好、项目事实、规则、教训、决策，以及可复用的 `skill` 流程；具稳定 `mem_` ID、版本、`supersedes` 与软归档。
+> - **覆盖率感知检索：** 三个词以上的查询至少需命中两个词，避免单一偶然词汇把无关记忆注入 context。
+> - **可测量的记忆质量：** `npm run bench:memories` 以固定 43 条夹具测量 recall@5、top-1、MRR、supersede、archive、类别过滤、context 命中与零干扰查询。
+> - **承袭 0.4.0 / 0.3.0：** 时间 × 工作类型目录、可逆切换压缩、跨 session 文件变更账本、商品目录，以及 50 个带注解的 MCP 工具。
 
 > Fons — 泉源。Mnemosyne — 记忆。一口在自己的机器上运作、可验证的记忆之泉。
 
@@ -67,16 +66,16 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 套件 | `fons-mnemosyne` 0.4.0，ESM，TypeScript strict |
+| 套件 | `fons-mnemosyne` 0.5.0，ESM，TypeScript strict |
 | 授权 | AGPL-3.0-only（商用授权请洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
 | 运行环境 | Node.js ≥ 22.5；不需要数据库、云端帐号、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帐本，加上 content-addressed blob 保存 |
 | 衍生视图 | `session.md`、recovery Markdown、pages、summary、文档索引、context bundle |
-| 主打能力 | 时间 × 工作类型 catalog；可逆切换压缩；证据把关的混合检索；时间范围 forget/restore；shadow Git 代码历史 |
-| 验证状态 | 349 个自动化测试 · 348 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
-| 基准测试 | CodeLedgerBench exact / natural · 10,001 份文档 ingest · 付费对照 `not_run` |
+| 主打能力 | 六类别 directed memories 与 supersede／archive；时间 × 工作类型 catalog；可逆切换压缩；证据把关的混合检索；时间范围 forget/restore；shadow Git 代码历史 |
+| 验证状态 | 352 个自动化测试 · 351 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
+| 基准测试 | CodeLedgerBench exact / natural · 10,001 份文档 ingest · 43 条 directed-memory 夹具 · 付费对照 `not_run` |
 | 接口 | CLI、本地 HTTP API 与 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
-| 状态 | v0.4.0 本地优先预览版；设计上为单用户 |
+| 状态 | v0.5.0 本地优先预览版；设计上为单用户 |
 
 ---
 
@@ -277,7 +276,7 @@ fons-mnemosyne restore --latest
 
 ### 14. Directed memories 与 agent memory contract
 
-- `memory.upsert` / `memory.archive` 是一等账本事件，具有稳定的 `mem_` ID、五种类别（`preference`、`project`、`rules`、`lesson`、`decision`）、tags、source、revision 与 soft archive。
+- `memory.upsert` / `memory.archive` 是一等账本事件，具有稳定的 `mem_` ID、六种类别（`preference`、`project`、`rules`、`lesson`、`decision`、`skill`）、tags、source、revision 与 soft archive。
 - 修正沿用同一个 ID；矛盾时传入 `supersedes`，旧记录仍可审计并标记为 `superseded`，不会被静默覆盖。
 - 内容指纹让重试具备幂等性；每条记录都带有创建它的 event ID。
 - 可通过 CLI `memories`、HTTP `/v1/memories`、SDK 与四个 MCP 工具操作，另有 MCP prompt 说明何时 capture、recall、revise、supersede 与 archive。
@@ -452,7 +451,7 @@ Directed memories 是 agent 或用户刻意保留的稳定事实，不是自动�
 | --- | --- |
 | 事件类型 | `memory.upsert`、`memory.archive`；保留类型，通用 record API 无法伪造 |
 | 身份 | 由账本分配 `mem_` ID；修订沿用 ID 并递增 `version` 与 `rev` |
-| 类别 | `preference`、`project`、`rules`、`lesson`、`decision`；`user_preference` 等常见别名会规范化 |
+| 类别 | `preference`、`project`、`rules`、`lesson`、`decision`、`skill`；`user_preference`、`workflow` 等别名会规范化 |
 | 修正 | 用 `memory_id` 更新；矛盾时传 `supersedes`，较旧的 active 记录会呈现为 `superseded` |
 | Archive | 附理由的 soft delete；记录仍可审计，只有新的写入能让它复活 |
 | 重复写入 | 对 category、title、text、tags、source、supersedes 取内容指纹，重复时返回 `unchanged` |
@@ -613,7 +612,7 @@ Page 按估算 tokens 加权投票 user turn 的分类，保留最高分 40% 以
 | 拒答准确率 | **1.00** | 1.00 |
 | Evidence tokens | **7,075** | 23,237 |
 | TAU ratio | **4.05×** | 1.00× |
-| p50 / p95 latency | **5.71 / 6.80 ms** | 19.80 / 21.32 ms |
+| p50 / p95 latency | **5.78 / 7.53 ms** | 18.89 / 20.20 ms |
 
 32 题中有 28 题内嵌 gold dedupe selector，22 题 answerable 全部 selector-assisted。**4.05× 是 oracle-assisted 上限，不是自然语言结果。**
 
@@ -636,16 +635,31 @@ Natural fixture 是 **0/32 selector**，但仍有 24/32 提到 session、22/32 �
 | 指针 | 结果 |
 | --- | ---: |
 | 文档数 | **10,001** |
-| Ingest 吞吐 | 103 docs/s（96.8 秒） |
-| 索引重建 | 1,996 docs/s（5.01 秒） |
+| Ingest 吞吐 | 109 docs/s（91.7 秒） |
+| 索引重建 | 1,917 docs/s（5.22 秒） |
 | Recall@20 | 1.00（100 题 marker 查找） |
-| 查找延迟 | median 22.95 ms · p95 24.20 ms · max 143.13 ms |
-| RSS | 357 MB |
+| 查找延迟 | median 23.44 ms · p95 30.54 ms · max 166.81 ms |
+| RSS | 389 MB |
 | LLM / embedding key | **不需要** |
 | 网络 | **不需要** |
 | 付费 side-by-side | **`not_run`** |
 
 100 题文档查找使用唯一 `record kwN` marker，属于 ingest/index 基础设施 smoke test，不是语意检索品质主张。墙钟数字依机器而异。
+
+### 定向记忆 · 43 条记忆夹具
+
+| 指标 | 结果 |
+| --- | ---: |
+| Recall@5 / top-1 / MRR | **1.00 / 1.00 / 1.00**（11 个查询） |
+| 矛盾取代正确性 | **3/3**（旧记录为 superseded、新记录为 active、旧记录不再返回） |
+| 归档排除 | **2/2** |
+| 类别过滤正确性 | **3/3**（rules、decision、skill） |
+| 上下文命中率 / 零额外开销查询 | **11/11 / 2/2** |
+| 搜索延迟 | 中位数 5.27 ms · p95 5.88 ms |
+| LLM / embedding key | **不需要** |
+| 付费对照 | **`not_run`** |
+
+三个词以上的查询现在至少需命中两个词，排序也优先命中更多查询词的记录，避免单一偶然词汇注入无关记忆。以 `npm run bench:memories` 重跑。夹具为合成且确定性；测量召回、矛盾处理、归档排除与上下文额外开销，不代表 LLM 答案质量。
 
 ### 重跑
 
@@ -654,6 +668,7 @@ npm test
 npm run bench
 npm run bench:natural
 npm run bench:docs
+npm run bench:memories
 ```
 
 ---
@@ -965,7 +980,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可选 OpenCode types
-│   ├── tests/           # 349 个 node:test
+│   ├── tests/           # 352 个 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 类型化 TypeScript client
@@ -991,7 +1006,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 349 个测试（348 pass、1 个 Windows symlink EPERM skip）
+npm test                 # 352 个测试（351 pass、1 个 Windows symlink EPERM skip）
 npm run test:package     # pack 后在干净 consumer 安装并验证 CLI/API/MCP/SDK
 npm run demo             # 暂存工作区跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -1027,7 +1042,7 @@ node dist/cli.js doctor
 **数据存在哪里？**
 缺省在工作区的 `.fons-mnemosyne/`；设置 `FONS_MNEMOSYNE_HOME` 时则放在该路径下。帐本是 `sessions/<id>/events.jsonl`，其余都是衍生文件。
 
-**为什么说 349 个测试，却只有 348 通过？**
+**为什么说 352 个测试，却只有 351 通过？**
 有一个测试在 Windows 上被略过，因为创建 symlink 需要测试运行器不假设具备的权限。Skip 不是 pass，也不是 fail；数字照实呈现。
 
 **写入途中程序崩溃会怎样？**
@@ -1037,7 +1052,7 @@ Append 有锁、fsync 与原子 metadata 替换。最后一行撕裂或 meta tip
 Forget 是软删除：帐本维持 append-only，衍生视图通过 tombstone manifest 隐藏该范围。物理抹除尚未实作，列在 roadmap。
 
 **可以上 production 吗？**
-目前是 v0.4.0 本地优先预览版，针对单用户工作区。没有 TLS、认证、rate limiting 或多租户；不要把 API 暴露到互联网。
+目前是 v0.5.0 本地优先预览版，针对单用户工作区。没有 TLS、认证、rate limiting 或多租户；不要把 API 暴露到互联网。
 
 **可以放进闭源产品吗？**
 授权是 AGPL-3.0-only。闭源或托管商用需要另外授权，请通过 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 联系 OLITHM。
