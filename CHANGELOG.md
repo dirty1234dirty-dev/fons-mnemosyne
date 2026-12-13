@@ -4,6 +4,12 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-13
+
+### Added
+
+- `mcpName` in `package.json` plus `server.json`, so the server can be published to the official MCP Registry (`io.github.dirty1234dirty-dev/fons-mnemosyne`); `.github/workflows/publish-mcp.yml` publishes over GitHub OIDC after an npm release.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

@@ -1,0 +1,48 @@
+name: Publish to MCP Registry
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server.json against package.json and npm
+        run: |
+          SERVER_NAME=$(node -p "require('./server.json').name")
+          SERVER_VERSION=$(node -p "require('./server.json').version")
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MCP_NAME=$(node -p "require('./package.json').mcpName")
+          test "$SERVER_NAME" = "$MCP_NAME" || { echo "server.json name must equal package.json mcpName"; exit 1; }
+          test "$SERVER_VERSION" = "$PKG_VERSION" || { echo "server.json version must equal package.json version"; exit 1; }
+          PUBLISHED=""
+          for i in $(seq 1 40); do
+            PUBLISHED=$(npm view "$PKG_NAME@$SERVER_VERSION" mcpName --json 2>/dev/null || true)
+            if [ "$PUBLISHED" = "\"$MCP_NAME\"" ]; then break; fi
+            echo "waiting for $PKG_NAME@$SERVER_VERSION on npm ($i/40)"
+            sleep 15
+          done
+          test "$PUBLISHED" = "\"$MCP_NAME\"" || { echo "$PKG_NAME@$SERVER_VERSION with mcpName is not on npm yet; publish the package first"; exit 1; }
+      - name: Install mcp-publisher
+        run: |
+          curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --help > /dev/null
+      - name: Authenticate with GitHub OIDC
+        run: ./mcp-publisher login github-oidc
+      - name: Publish server.json
+        run: ./mcp-publisher publish

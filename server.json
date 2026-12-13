@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.dirty1234dirty-dev/fons-mnemosyne",
+  "title": "Fons-Mnemosyne's",
+  "description": "Local-first, event-sourced AI memory with a hash-chained ledger, hybrid retrieval and 50+ MCP tools.",
+  "repository": {
+    "url": "https://github.com/dirty1234dirty-dev/fons-mnemosyne",
+    "source": "github"
+  },
+  "version": "0.6.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "fons-mnemosyne",
+      "version": "0.6.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

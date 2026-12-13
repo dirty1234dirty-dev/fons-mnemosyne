@@ -1,6 +1,7 @@
 {
   "name": "fons-mnemosyne",
-  "version": "0.6.0",
+  "version": "0.6.1",
+  "mcpName": "io.github.dirty1234dirty-dev/fons-mnemosyne",
   "description": "Fons-Mnemosyne's: local-first AI agent memory for coding agents — event-sourced LLM long-term memory with a verifiable ledger, time × work-type catalog, reversible context compression, hybrid BM25 retrieval, MCP server, recovery, and time-range forget/restore.",
   "license": "AGPL-3.0-only",
   "author": "OLITHM",
