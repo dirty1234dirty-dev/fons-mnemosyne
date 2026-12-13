@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 352 total" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 355 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 355 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -23,12 +23,12 @@
 
 **Создана для поиска по времени и типу работы.** Каждая страница и событие получают детерминированную двуязычную метку типа работы (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, а `general` служит запасным типом), поэтому вопросы «что я изменил на прошлой неделе?» или «какие решения по продукту были в этом месяце?» решаются без векторной базы. Когда разговор переходит к другому типу работы, предыдущий сегмент заменяется в контексте детерминированной обратимой сводкой — расход токенов остаётся ограниченным, а исходный транскрипт сохраняется в ledger.
 
-> **Новое в 0.5.0** — [примечания к выпуску](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.5.0) · [журнал изменений](CHANGELOG.md)
+> **Новое в 0.6.0** — [примечания к выпуску](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [журнал изменений](CHANGELOG.md)
 >
-> - **Directed memories, шесть категорий:** намеренно сохранённые предпочтения, факты проекта, правила, уроки, решения и переиспользуемые процедуры `skill` со стабильными `mem_` ID, ревизиями, `supersedes` и мягкой архивацией.
-> - **Поиск с учётом покрытия:** запросы из трёх и более слов требуют минимум двух совпадений, чтобы одно случайное слово не подмешивало нерелевантное воспоминание в контекст.
-> - **Измеримое качество памяти:** `npm run bench:memories` прогоняет детерминированную фикстуру из 43 записей: recall@5, top-1, MRR, supersede, archive, фильтр категорий, попадания в контекст и запросы без накладных расходов.
-> - **Из 0.4.0 / 0.3.0:** каталог по времени × типу работы, обратимое сжатие, межсессионный журнал изменений файлов, каталог товаров и 50 аннотированных инструментов MCP.
+> - **Bundle для DeepSeek Harness:** `dsh-fons-mnemosyne` устанавливает MCP-сервер памяти в профиль dsh и записывает блок инструкций в AGENTS; только MCP — запись через `checkpoint`/`record`, без автоматического захвата.
+> - **Исполняемый `fons-mnemosyne-mcp`:** MCP-сервер поставляется как bin, поэтому хост запускает его напрямую через `command`/`args`; проверено в Windows через cross-spawn в MCP SDK.
+> - **355 тестов, 50 инструментов MCP:** bundle добавляет три регрессионных теста для patch, блока инструкций и печати patch.
+> - **Из 0.5.0 / 0.4.0:** шесть категорий directed memory с поиском по покрытию и фикстурой из 43 записей; каталог по времени × типу работы, обратимое сжатие, каталог товаров.
 
 > Fons — источник. Mnemosyne — память. Источник проверяемой памяти, работающий на вашей машине.
 
@@ -66,16 +66,16 @@
 
 | Пункт | Значение |
 | --- | --- |
-| Пакет | `fons-mnemosyne` 0.5.0, ESM, TypeScript strict |
+| Пакет | `fons-mnemosyne` 0.6.0, ESM, TypeScript strict |
 | Лицензия | AGPL-3.0-only (коммерческая лицензия через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
 | Ключевые возможности | Directed-память с шестью категориями и supersede/archive; каталог по времени × типу работы; обратимое сжатие при переключении; гибридный поиск с проверкой доказательств; forget/restore по диапазону времени; история кода в теневом Git |
-| Проверка | 352 автоматических тестов · 351 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 355 автоматических тестов · 354 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · фикстура 43 directed-memory · платный baseline `not_run` |
-| Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
-| Статус | v0.5.0 local-first preview; по design — один пользователь |
+| Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode, bundle DeepSeek Harness |
+| Статус | v0.6.0 local-first preview; по design — один пользователь |
 
 ---
 
@@ -612,7 +612,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Точность отказа | **1.00** | 1.00 |
 | Токены evidence | **7 075** | 23 237 |
 | TAU ratio | **4.05×** | 1.00× |
-| Задержка p50 / p95 | **5.78 / 7.53 мс** | 18.89 / 20.20 мс |
+| Задержка p50 / p95 | **3.40 / 5.58 мс** | 12.80 / 14.50 мс |
 
 В 28 из 32 запросов встроен gold dedupe selector, и все 22 answerable-запроса selector-assisted. **4.05× — это oracle-assisted верхняя граница, а не результат на естественном языке.**
 
@@ -635,11 +635,11 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Метрика | Результат |
 | --- | ---: |
 | Документов загружено | **10 001** |
-| Скорость ingest | 109 док/с (91.7 с) |
-| Пересборка индекса | 1 917 док/с (5.22 с) |
+| Скорость ingest | 113 док/с (88.8 с) |
+| Пересборка индекса | 6 575 док/с (1.52 с) |
 | Recall@20 | 1.00 (100 marker-запросов) |
-| Задержка запроса | 23.44 мс медиана · 30.54 мс p95 · 166.81 мс максимум |
-| RSS | 389 МБ |
+| Задержка запроса | 15.50 мс медиана · 18.35 мс p95 · 156.76 мс максимум |
+| RSS | 374 МБ |
 | Ключ LLM / embedding | **не требуется** |
 | Сеть | **не требуется** |
 | Платное сравнение | **`not_run`** |
@@ -655,7 +655,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Исключение архивных | **2/2** |
 | Точность фильтра по категории | **3/3** (rules, decision, skill) |
 | Доля попаданий в контекст / запросы без накладных расходов | **11/11 / 2/2** |
-| Задержка поиска | медиана 5.27 мс · p95 5.88 мс |
+| Задержка поиска | медиана 2.85 мс · p95 3.39 мс |
 | LLM / embedding key | **не требуется** |
 | Платное сравнение | **`not_run`** |
 
@@ -724,6 +724,18 @@ AGENTS.md                     # добавляет раздел Fons-Mnemosyne's
 ```
 
 Если `opencode.json` отсутствует, создаётся `fons-mnemosyne-mcp.json` для ручного объединения. После этого перезапустите OpenCode. Ядро не импортирует и не требует `@opencode-ai/plugin` или `@opencode-ai/sdk`.
+
+### Опциональный bundle для DeepSeek Harness
+
+Каталог `dsh/` — это bundle для DeepSeek Harness (dsh), публикуемый как `dsh-fons-mnemosyne`:
+
+```bash
+npm install --global fons-mnemosyne@latest
+dsh plugin --profile default add dsh-fons-mnemosyne
+npx dsh-fons-mnemosyne /path/to/project
+```
+
+Он монтирует тот же MCP-сервер (`serverName: fons_mnemosyne`, инструменты `mcp__fons_mnemosyne__*`), привязывает рабочую область к `process.cwd()` и записывает размеченный блок AGENTS.md. dsh не записывает автоматически; инструкция требует `checkpoint`/`record`. Patch передаёт рабочую область через очищенное окружение и проверен в Windows через обработку `.cmd` в cross-spawn MCP SDK. См. [dsh/README.md](dsh/README.md).
 
 ### Локальный API и dashboard
 
@@ -980,7 +992,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 352 тестов node:test
+│   ├── tests/           # 355 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -1006,7 +1018,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 352 тестов (351 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 355 тестов (354 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -1042,7 +1054,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 352 тестов, а проходят 351?**
+**Почему сказано 355 тестов, а проходят 354?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**
@@ -1052,7 +1064,7 @@ Append защищён блокировкой, fsync и атомарной зам
 Forget — мягкое удаление: журнал остаётся append-only, а производные представления скрывают диапазон через tombstone-манифест. Физическое стирание не реализовано и указано в roadmap.
 
 **Готово ли это к production?**
-Это local-first preview v0.5.0 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
+Это local-first preview v0.6.0 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
 
 **Можно ли использовать в закрытом продукте?**
 Лицензия — AGPL-3.0-only. Для закрытого или облачного коммерческого использования нужна отдельная лицензия; свяжитесь с OLITHM через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).

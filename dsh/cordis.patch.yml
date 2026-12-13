@@ -1,0 +1,27 @@
+# Fons-Mnemosyne's memory for DeepSeek Harness.
+#
+# Installed as a bundle:  dsh plugin --profile <profile> add dsh-fons-mnemosyne
+# Runtime prerequisite:    npm install --global fons-mnemosyne@latest
+#                          (provides the fons-mnemosyne-mcp executable)
+#
+# The stdio bridge merges this env over a scrubbed ambient environment
+# (all DSH_* and credential-like variables are stripped), so the workspace
+# path is passed explicitly. Tools surface as mcp__fons_mnemosyne__<tool>.
+- insert:
+    - id: memory-fons-mnemosyne
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: fons_mnemosyne
+        transport: stdio
+        command: fons-mnemosyne-mcp
+        args: []
+        cwd: !!js process.cwd()
+        env:
+          FONS_MNEMOSYNE_WORKSPACE: !!js process.cwd()
+        toolCallTimeoutMs: 120000
+        startupTimeoutMs: 20000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          maxAttempts: 10
+        toolLoading: eager

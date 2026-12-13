@@ -4,6 +4,25 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
+### Added
+
+- DeepSeek Harness (dsh) bundle `dsh-fons-mnemosyne` 0.1.0 in `dsh/`: a `@deepseek-ai/dsh-mcp-client` patch row that mounts the memory MCP server as `serverName: fons_mnemosyne`, plus `bin/init.js` (`dsh-fons-mnemosyne [workspace]`, `--print-patch`) that writes the marked AGENTS.md guidance block idempotently.
+- `fons-mnemosyne-mcp` bin entry for `dist/mcp.js`, so MCP hosts that spawn `command`/`args` start the server without a wrapper.
+- Bundle guidance states the MCP-only recording model: no automatic capture of turns, reasoning, tool calls, or diffs; the model must use `checkpoint`/`record`.
+- Three regression tests for the bundle manifest and patch, the idempotent guidance block, and `--print-patch` (355 tests total).
+
+### Changed
+
+- All four READMEs document the dsh bundle, list it in the interfaces row, and carry the 0.6.0 release banner.
+- Windows compatibility of the stdio command was verified through the MCP SDK's `cross-spawn` `.cmd` shim handling; the bundle README documents `npx` and absolute `node` fallbacks.
+
+### Notes
+
+- The dsh integration does not record automatically. An empty session cannot be recovered; call `checkpoint` while working.
+- dsh is a developer preview; the bundle pins `engines.dsh` to `>=0.2.0 <0.4.0`.
+
 ## [0.5.0] - 2026-12-12
 
 ### Added
@@ -92,7 +111,8 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.5.0...main
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.0...main
+[0.6.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.2.0...v0.3.0

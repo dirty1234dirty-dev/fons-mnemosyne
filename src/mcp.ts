@@ -101,7 +101,7 @@ import {
   truncate,
 } from "./core/util.js";
 
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 
 type ToolResult = {
   content: Array<{ type: "text"; text: string }>;

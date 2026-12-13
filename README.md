@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/hero.jpg" alt="Fons-Mnemosyne's — event-sourced local memory" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/hero.jpg" alt="Fons-Mnemosyne's — event-sourced local memory" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub — fons-mnemosyne" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/github.svg" width="156" height="20"></a>
-  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM — olithm.com" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/olithm.svg" width="129" height="20"></a>
+  <a href="https://github.com/dirty1234dirty-dev/fons-mnemosyne"><img alt="GitHub — fons-mnemosyne" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/github.svg" width="156" height="20"></a>
+  <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne"><img alt="OLITHM — olithm.com" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/olithm.svg" width="129" height="20"></a>
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
-  <img alt="License — AGPL-3.0-only" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/license.svg" width="156" height="20">
-  <img alt="Node.js — &gt;= 22.5" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/node.svg" width="101" height="20">
-  <img alt="Tests — 352 total" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/tests.svg" width="129" height="20">
-  <img alt="TypeScript — strict" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/typescript.svg" width="129" height="20">
-  <img alt="Local-first — offline core" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/badges/local-first.svg" width="177" height="20">
+  <img alt="License — AGPL-3.0-only" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/license.svg" width="156" height="20">
+  <img alt="Node.js — &gt;= 22.5" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/node.svg" width="101" height="20">
+  <img alt="Tests — 355 total" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/tests.svg" width="129" height="20">
+  <img alt="TypeScript — strict" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/typescript.svg" width="129" height="20">
+  <img alt="Local-first — offline core" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 automated tests · TypeScript strict · local-first offline core</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 355 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -23,12 +23,12 @@
 
 **Built for retrieval by time and work type.** Every page and event carries a deterministic bilingual work-type label (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, with `general` as the fallback), so questions like “what did I change last week?” or “which product decisions happened this month?” resolve without a vector database. When a conversation switches to a different kind of work, the previous segment is replaced in context by a deterministic, reversible summary — token usage stays bounded and the original transcript remains in the ledger.
 
-> **New in 0.5.0** — [release notes](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.5.0) · [changelog](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/CHANGELOG.md)
+> **New in 0.6.0** — [release notes](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [changelog](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CHANGELOG.md)
 >
-> - **Directed memories, six categories:** deliberately captured preferences, project facts, rules, lessons, decisions, and reusable `skill` procedures, with stable `mem_` IDs, revisions, `supersedes`, and soft archive.
-> - **Coverage-aware recall:** queries with three or more terms now require at least two matches, so one incidental word cannot inject an unrelated memory into context.
-> - **Measured memory quality:** `npm run bench:memories` runs a deterministic 43-record fixture covering recall@5, top-1, MRR, supersede, archive, category filter, context hits, and zero-overhead queries.
-> - **Carried from 0.4.0 / 0.3.0:** time × work-type catalog, reversible switch compression, cross-session file-change ledger, product catalog, and 50 annotated MCP tools.
+> - **DeepSeek Harness bundle:** `dsh-fons-mnemosyne` installs the memory MCP server into a dsh profile and writes the marked AGENTS guidance block; MCP-only, with deliberate `checkpoint`/`record` instead of automatic recording.
+> - **Ships `fons-mnemosyne-mcp`:** the MCP server is now an executable bin, so hosts that spawn `command`/`args` start it directly; verified on Windows through the MCP SDK's cross-spawn path.
+> - **355 tests, 50 MCP tools:** the dsh bundle adds three regression tests for the patch, the guidance block, and the printed patch.
+> - **Carried from 0.5.0 / 0.4.0:** six directed-memory categories with coverage-aware recall and a measured 43-record fixture; time × work-type catalog, reversible switch compression, product catalog.
 
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
 
@@ -66,16 +66,16 @@
 
 | Item | Value |
 | --- | --- |
-| Package | `fons-mnemosyne` 0.5.0, ESM, TypeScript strict |
+| Package | `fons-mnemosyne` 0.6.0, ESM, TypeScript strict |
 | Licence | AGPL-3.0-only (commercial licensing via [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Runtime | Node.js ≥ 22.5; no database, no cloud account, no required model or embedding key |
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
 | Signature features | Directed memories with six categories and supersede/archive; time × work-type catalog; reversible switch compression; evidence-gated hybrid retrieval; time-range forget/restore; shadow Git code history |
-| Verification | 352 automated tests · 351 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Verification | 355 automated tests · 354 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · 43-memory directed-memory fixture · paid baseline `not_run` |
-| Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
-| Status | v0.5.0 local-first preview; single-user by design |
+| Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder, DeepSeek Harness bundle |
+| Status | v0.6.0 local-first preview; single-user by design |
 
 ---
 
@@ -84,8 +84,8 @@
 <div align="center">
   <a href="https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/router-banner-dark.png">
-      <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/router-banner-light.png" alt="OlithmRouter — unified LLM API gateway: one key for GPT, Claude and Gemini" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/router-banner-dark.png">
+      <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/router-banner-light.png" alt="OlithmRouter — unified LLM API gateway: one key for GPT, Claude and Gemini" width="100%">
     </picture>
   </a>
 </div>
@@ -161,7 +161,7 @@ The design invariants are deliberately strict:
 - `doctor` verifies the general core without rewriting history.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/concept-ledger.jpg" alt="Append-only ledger: glass event blocks linked by one continuous chain of light" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/concept-ledger.jpg" alt="Append-only ledger: glass event blocks linked by one continuous chain of light" width="100%">
 </p>
 
 ### 2. Framework-neutral recording
@@ -207,7 +207,7 @@ fons-mnemosyne restore --latest
 - `--hard` currently records intent only; it does not physically rewrite the ledger. This is deliberate: the hash chain and recoverability stay intact until a separate compaction design is proven.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/concept-forget-restore.jpg" alt="Time-range forget and restore: one segment preserved in amber glass on a continuous timeline" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/concept-forget-restore.jpg" alt="Time-range forget and restore: one segment preserved in amber glass on a continuous timeline" width="100%">
 </p>
 
 ### 7. Shadow Git code history
@@ -280,7 +280,7 @@ Most memory systems either ask onboarding questions or scan every message. This 
 - The direction is inspired by the explicit create/update/delete and contradiction patterns visible in public agent system prompts ([x1xhlol/system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools)); no prompt text or code is copied.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/agent-memory-loop.svg" alt="Directed memory loop: capture into the ledger, fold by revision, inject with a budget, revise by ID, supersede contradictions, archive with a reason" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/agent-memory-loop.svg" alt="Directed memory loop: capture into the ledger, fold by revision, inject with a budget, revise by ID, supersede contradictions, archive with a reason" width="100%">
 </p>
 
 ---
@@ -288,7 +288,7 @@ Most memory systems either ask onboarding questions or scan every message. This 
 ## Architecture
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/architecture.svg" alt="Four-layer memory architecture: immutable event log, deterministic extraction with work-type catalog, session memory with reversible compression, retrieval and injection" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/architecture.svg" alt="Four-layer memory architecture: immutable event log, deterministic extraction with work-type catalog, session memory with reversible compression, retrieval and injection" width="100%">
 </p>
 
 ```text
@@ -303,7 +303,7 @@ The foundation is the only rule that matters:
 > Every derived view can be rebuilt from verified Layer 0 events. Markdown, pages, indexes, recovery views, and context bundles are never the only copy.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/crash-recovery.png" alt="Crash recovery: system durability versus model reconstruction" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/crash-recovery.png" alt="Crash recovery: system durability versus model reconstruction" width="100%">
 </p>
 
 This section describes what the code actually does. Every statement maps to a module under `src/core/`; nothing here depends on a hosted component.
@@ -523,7 +523,7 @@ Natural-language detection is deterministic: it splits sentences, matches known 
 ### Work-type catalog and switch compression
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.5.0/assets/work-type-catalog.svg" alt="Work-type flow: classify each user message, write a reversible switch compaction only when tokens shrink, then bucket verified pages by time and work type; context uses the summary plus post-switch events" width="100%">
+  <img src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/work-type-catalog.svg" alt="Work-type flow: classify each user message, write a reversible switch compaction only when tokens shrink, then bucket verified pages by time and work type; context uses the summary plus post-switch events" width="100%">
 </p>
 
 `src/core/worktypes.ts` classifies text with weighted bilingual keywords plus structural signals (code fences, source-file extensions, stack traces, build/test/infra commands). NFKC + lowercase normalization, CJK substring counting, and word-boundary matching for English. Scores below 3, compact inputs under 8 characters, ambiguous top-two scores, or short low-score inputs return `general`. Confidence is `top / (top + second + 1.5)`, and each result carries `reason` and `signals` for debugging.
@@ -598,7 +598,7 @@ The goal is not "use fewer tokens by knowing less". The goal is **the same suppo
 
 ## Measured results
 
-All results are local, synthetic, and reproducible. Artifacts live in [`benchmarks/`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/tree/v0.5.0/benchmarks). The paid commercial baseline is **`not_run`**.
+All results are local, synthetic, and reproducible. Artifacts live in [`benchmarks/`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/tree/v0.6.0/benchmarks). The paid commercial baseline is **`not_run`**.
 
 ### CodeLedgerBench · exact-selector fixture
 
@@ -612,7 +612,7 @@ All results are local, synthetic, and reproducible. Artifacts live in [`benchmar
 | Abstention accuracy | **1.00** | 1.00 |
 | Evidence tokens | **7,075** | 23,237 |
 | TAU ratio | **4.05×** | 1.00× |
-| p50 / p95 latency | **5.78 / 7.53 ms** | 18.89 / 20.20 ms |
+| p50 / p95 latency | **3.40 / 5.58 ms** | 12.80 / 14.50 ms |
 
 28 of 32 prompts embed a gold dedupe selector, and all 22 answerable prompts are selector-assisted. **4.05× is an oracle-assisted upper bound, not a natural-language result.**
 
@@ -635,11 +635,11 @@ The natural fixture has **0/32 selectors**, but 24/32 prompts still mention a se
 | Metric | Result |
 | --- | ---: |
 | Documents ingested | **10,001** |
-| Ingest throughput | 109 docs/s (91.7 s total) |
-| Index rebuild | 1,917 docs/s (5.22 s) |
+| Ingest throughput | 113 docs/s (88.8 s total) |
+| Index rebuild | 6,575 docs/s (1.52 s) |
 | Recall@20 | 1.00 (100 marker queries) |
-| Query latency | 23.44 ms median · 30.54 ms p95 · 166.81 ms max |
-| RSS | 389 MB |
+| Query latency | 15.50 ms median · 18.35 ms p95 · 156.76 ms max |
+| RSS | 374 MB |
 | LLM / embedding key | **not required** |
 | Network | **not required** |
 | Paid side-by-side | **`not_run`** |
@@ -655,7 +655,7 @@ The 100 document queries use unique `record kwN` markers, so this is an ingest/i
 | Archived exclusion | **2/2** |
 | Category-filter accuracy | **3/3** (rules, decision, skill) |
 | Context hit rate / zero-overhead queries | **11/11 / 2/2** |
-| Search latency | 5.27 ms median · 5.88 ms p95 |
+| Search latency | 2.85 ms median · 3.39 ms p95 |
 | LLM / embedding key | **not required** |
 | Paid side-by-side | **`not_run`** |
 
@@ -736,6 +736,18 @@ AGENTS.md                     # adds the Fons-Mnemosyne's section (non-global in
 ```
 
 If no `opencode.json` exists, it writes `fons-mnemosyne-mcp.json` for manual merging. Restart OpenCode afterwards. The core does not import or require `@opencode-ai/plugin` or `@opencode-ai/sdk`.
+
+### Optional DeepSeek Harness bundle
+
+The `dsh/` directory is a DeepSeek Harness (dsh) bundle published as `dsh-fons-mnemosyne`:
+
+```bash
+npm install --global fons-mnemosyne@latest
+dsh plugin --profile default add dsh-fons-mnemosyne
+npx dsh-fons-mnemosyne /path/to/project
+```
+
+It mounts the same MCP server with `serverName: fons_mnemosyne` (`mcp__fons_mnemosyne__*`), binds the workspace to `process.cwd()`, and writes the marked AGENTS.md block. DSH does not auto-record; the guidance tells the model to use `checkpoint`/`record`. The patch passes the workspace through the scrubbed environment and is verified on Windows through the MCP SDK's cross-spawn `.cmd` handling. See [dsh/README.md](dsh/README.md).
 
 ### Local API and dashboard
 
@@ -980,7 +992,7 @@ This table compares only local/self-hosted capabilities. Cloud-only features (ho
 - **Phase 6:** true `forget --hard` compaction with deletion proof, encryption at rest, field-level exclusion, audit reports.
 - **Phase 7:** interactive TUI, dashboard page/document expansion and diff viewer, multi-workspace search, fuller `doctor --fix`.
 
-See [`docs/ROADMAP.md`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/docs/ROADMAP.md) for the detailed, evidence-oriented checklist.
+See [`docs/ROADMAP.md`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/docs/ROADMAP.md) for the detailed, evidence-oriented checklist.
 
 ---
 
@@ -992,7 +1004,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # optional OpenCode types
-│   ├── tests/           # 352 node:test cases
+│   ├── tests/           # 355 node:test cases
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # typed TypeScript client
@@ -1018,7 +1030,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 352 tests (351 pass, 1 skipped on Windows symlink EPERM)
+npm test                 # 355 tests (354 pass, 1 skipped on Windows symlink EPERM)
 npm run test:package     # pack, install in a clean consumer, verify CLI/API/MCP/SDK
 npm run demo             # full flow in a temporary workspace; -- --keep keeps it
 npm run bench            # exact fixture
@@ -1054,7 +1066,7 @@ No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use th
 **Where is my data stored?**
 In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
 
-**Why do you say 352 tests when 351 pass?**
+**Why do you say 355 tests when 354 pass?**
 One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
 
 **What happens if the process crashes during a write?**
@@ -1064,7 +1076,7 @@ The append is locked, fsynced, and committed with an atomic metadata replace. A 
 Forget is soft deletion: the ledger stays append-only and the derived views hide the range through a tombstone manifest. Physical erasure is not implemented and is listed as roadmap work.
 
 **Is it production-ready?**
-It is a v0.5.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
+It is a v0.6.0 local-first preview for single-user workspaces. It has no TLS, authentication, rate limiting, or multi-tenancy; do not expose the API to the internet.
 
 **Can I use it in a closed-source product?**
 The licence is AGPL-3.0-only. A closed-source or hosted commercial use needs a separate licence; contact OLITHM through [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).
@@ -1079,11 +1091,11 @@ Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **
 
 ## Further reading
 
-- [`docs/ARCHITECTURE.md`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/docs/ARCHITECTURE.md) — data model, event flow, retrieval, deletion, recovery, plugin and MCP details.
-- [`docs/ROADMAP.md`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/docs/ROADMAP.md) — evidence-oriented roadmap and acceptance criteria.
-- [`memory_architecture.html`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/memory_architecture.html) — public architecture report, including the local-only comparison and the `not_run` paid baseline.
-- [`prompts/`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/tree/v0.5.0/prompts/) — system contract, checkpoint and compaction prompts.
-- [`benchmarks/`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/tree/v0.5.0/benchmarks/) — reproducible reports and per-query evidence.
+- [`docs/ARCHITECTURE.md`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/docs/ARCHITECTURE.md) — data model, event flow, retrieval, deletion, recovery, plugin and MCP details.
+- [`docs/ROADMAP.md`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/docs/ROADMAP.md) — evidence-oriented roadmap and acceptance criteria.
+- [`memory_architecture.html`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/memory_architecture.html) — public architecture report, including the local-only comparison and the `not_run` paid baseline.
+- [`prompts/`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/tree/v0.6.0/prompts/) — system contract, checkpoint and compaction prompts.
+- [`benchmarks/`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/tree/v0.6.0/benchmarks/) — reproducible reports and per-query evidence.
 
 ---
 
@@ -1095,16 +1107,16 @@ Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **
 </p>
 <!-- contributors:end -->
 
-Every contributor is listed with their contribution count in [CONTRIBUTORS.md](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/CONTRIBUTORS.md). The wall is regenerated from the GitHub contributors API by [`.github/workflows/contributors.yml`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/.github/workflows/contributors.yml); send a signed-off pull request to join it.
+Every contributor is listed with their contribution count in [CONTRIBUTORS.md](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CONTRIBUTORS.md). The wall is regenerated from the GitHub contributors API by [`.github/workflows/contributors.yml`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/.github/workflows/contributors.yml); send a signed-off pull request to join it.
 
 ## Community
 
-- [Contributing guide](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/CONTRIBUTING.md)
-- [Code of Conduct](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/CODE_OF_CONDUCT.md)
-- [Security policy](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/SECURITY.md)
-- [Support](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/SUPPORT.md)
-- [Contributors wall](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/CONTRIBUTORS.md)
-- [Changelog](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/CHANGELOG.md)
+- [Contributing guide](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CONTRIBUTING.md)
+- [Code of Conduct](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CODE_OF_CONDUCT.md)
+- [Security policy](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/SECURITY.md)
+- [Support](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/SUPPORT.md)
+- [Contributors wall](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CONTRIBUTORS.md)
+- [Changelog](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CHANGELOG.md)
 - [Share your integration](https://github.com/dirty1234dirty-dev/fons-mnemosyne/issues/new?template=use_case.yml)
 - [GitHub Discussions](https://github.com/dirty1234dirty-dev/fons-mnemosyne/discussions)
 - [Sponsor this project](https://www.olithm.com/me) — credit top-ups are usable through the OlithmRouter relay, and the top-up itself counts as sponsorship
@@ -1118,7 +1130,7 @@ The design references [Zep](https://github.com/getzep/zep), [Letta](https://gith
 
 ## License and commercial use
 
-Copyright **OLITHM**. Licensed under **GNU AGPL-3.0-only**; see [`LICENSE`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/LICENSE) and [`NOTICE`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.5.0/NOTICE).
+Copyright **OLITHM**. Licensed under **GNU AGPL-3.0-only**; see [`LICENSE`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/LICENSE) and [`NOTICE`](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/NOTICE).
 
 AGPL permits commercial use. If you need a commercial license, support, or integration services, contact [OLITHM](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne). If you distribute a modified version or offer it as a network service, the AGPL source-availability obligations still apply.
 
