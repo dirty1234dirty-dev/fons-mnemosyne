@@ -1,0 +1,28 @@
+name: fons-mnemosyne setup
+description: Build and install fons-mnemosyne, initialize a workspace ledger, and run the doctor check.
+author: OLITHM
+branding:
+  icon: hard-drive
+  color: purple
+inputs:
+  node-version:
+    description: Node.js version used to build and run fons-mnemosyne.
+    required: false
+    default: "22"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Build, install, and verify
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "${GITHUB_ACTION_PATH}"
+        npm ci --no-audit --no-fund
+        npm run build
+        npm install -g .
+        cd "${GITHUB_WORKSPACE}"
+        fons-mnemosyne init
+        fons-mnemosyne doctor
