@@ -17,8 +17,9 @@ Usage:
   dsh-fons-mnemosyne [workspace] --print-patch   Print the MCP patch for manual use
 
 The workspace defaults to the current directory. The bundle's cordis.patch.yml
-mounts the fons-mnemosyne-mcp stdio server; that executable comes from the
-fons-mnemosyne package (npm install --global fons-mnemosyne).`);
+mounts the fons-mnemosyne-mcp stdio server and starts it through npx, which
+downloads fons-mnemosyne@0.6.0 on first use. A global install is optional:
+  npm install --global fons-mnemosyne`);
   process.exit(0);
 }
 
@@ -53,14 +54,15 @@ if (block.test(existing)) {
 }
 fs.writeFileSync(agentsFile, next);
 
-const mcpBin = findOnPath("fons-mnemosyne-mcp");
+const npxBin = findOnPath("npx");
 console.log(`Updated ${agentsFile}`);
-if (mcpBin) {
-  console.log(`Found MCP executable: ${mcpBin}`);
+if (npxBin) {
+  console.log(`The MCP server starts through npx (${npxBin}).`);
+  console.log("First start downloads fons-mnemosyne@0.6.0; later starts use the npm cache.");
 } else {
-  console.log("Warning: fons-mnemosyne-mcp is not on PATH.");
-  console.log("  Run: npm install --global fons-mnemosyne");
-  console.log("  Then restart dsh so the MCP client can start the server.");
+  console.log("Warning: npx is not on PATH.");
+  console.log("  Install Node.js with npm, or run: npm install --global fons-mnemosyne");
+  console.log("  Global installs still work with the fons-mnemosyne-mcp fallback in dsh/README.md.");
 }
 console.log("Next: dsh plugin --profile <profile> add dsh-fons-mnemosyne, then restart dsh.");
 

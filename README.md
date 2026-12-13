@@ -742,12 +742,12 @@ If no `opencode.json` exists, it writes `fons-mnemosyne-mcp.json` for manual mer
 The `dsh/` directory is a DeepSeek Harness (dsh) bundle published as `dsh-fons-mnemosyne`:
 
 ```bash
-npm install --global fons-mnemosyne@latest
+# installs the bundle; the MCP server starts through npx, no global install needed
 dsh plugin --profile default add dsh-fons-mnemosyne
 npx dsh-fons-mnemosyne /path/to/project
 ```
 
-It mounts the same MCP server with `serverName: fons_mnemosyne` (`mcp__fons_mnemosyne__*`), binds the workspace to `process.cwd()`, and writes the marked AGENTS.md block. DSH does not auto-record; the guidance tells the model to use `checkpoint`/`record`. The patch passes the workspace through the scrubbed environment and is verified on Windows through the MCP SDK's cross-spawn `.cmd` handling. See [dsh/README.md](dsh/README.md).
+It mounts the same MCP server with `serverName: fons_mnemosyne` (`mcp__fons_mnemosyne__*`), passes the workspace through the scrubbed environment as `FONS_MNEMOSYNE_WORKSPACE`, and writes the marked AGENTS.md block. Install the npm bundle, not the repository URL: the repository root is the `fons-mnemosyne` core package, which has no `dsh.bundle` declaration and is rejected as a plugin. DSH does not auto-record; the guidance tells the model to use `checkpoint`/`record`. The patch is verified on Windows through the MCP SDK's cross-spawn `.cmd` handling. See [dsh/README.md](dsh/README.md).
 
 ### Local API and dashboard
 
@@ -1103,7 +1103,7 @@ Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (24)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

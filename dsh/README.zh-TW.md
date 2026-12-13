@@ -13,25 +13,26 @@
 | 元件 | 版本 |
 |---|---|
 | DeepSeek Harness（`dsh`） | `>=0.2.0 <0.4.0`（開發者預覽） |
-| Node.js | `>=22` |
-| `fons-mnemosyne` | 最新版（`0.6.0` 起提供 `fons-mnemosyne-mcp` 執行檔） |
+| Node.js | `>=22`（提供 `npx`） |
+| `fons-mnemosyne` | 選用；bundle 會經 `npx` 啟動 `0.6.0` |
 
 ## 安裝
 
 ```bash
-# 1. 記憶引擎與其 MCP 執行檔
-npm install --global fons-mnemosyne@latest
-
-# 2. 將 bundle 加入 dsh profile
+# 1. 將 bundle 加入 dsh profile（要安裝的是這個套件，不是儲存庫網址）
 dsh plugin --profile default add dsh-fons-mnemosyne
 
-# 3. 在專案的 AGENTS.md 寫入工作階段指引
+# 2. 在專案的 AGENTS.md 寫入工作階段指引
 npx dsh-fons-mnemosyne /path/to/your/project
 ```
 
+MCP 首次啟動會執行 `npx --package fons-mnemosyne@0.6.0 fons-mnemosyne-mcp`，因此不需要全域安裝；之後的啟動會使用 npm 快取。若首次啟動必須離線，請全域安裝執行檔（`npm install --global fons-mnemosyne@0.6.0`）並改用下方的備援列。
+
+**請安裝 bundle，不要指向儲存庫網址。** 以 `github.com/dirty1234dirty-dev/fons-mnemosyne` 安裝時，dsh 取得的是 `fons-mnemosyne` 核心套件，它刻意沒有 `dsh.bundle` 宣告，dsh 會以「這個套件沒有宣告組合包」拒絕。bundle 是另一個 npm 套件 `dsh-fons-mnemosyne`。
+
 重新啟動 `dsh`，請它呼叫 `mcp__fons_mnemosyne__fons_mnemosyne_status`。請從專案目錄啟動 `dsh`：patch 以 `process.cwd()` 綁定工作區。伺服器會在首次工具探索時啟動；工具名稱形如 `mcp__fons_mnemosyne__<tool>`。
 
-`dsh-fons-mnemosyne <workspace>` 只改寫 `AGENTS.md` 中標記區塊（`<!-- fons-mnemosyne:begin -->` … `<!-- fons-mnemosyne:end -->`），其餘內容不動；若 `fons-mnemosyne-mcp` 不在 `PATH` 上會提示。
+`dsh-fons-mnemosyne <workspace>` 只改寫 `AGENTS.md` 中標記區塊（`<!-- fons-mnemosyne:begin -->` … `<!-- fons-mnemosyne:end -->`），其餘內容不動；若 `npx` 不在 `PATH` 上會提示。
 
 ## Bundle 註冊的內容
 
@@ -44,12 +45,15 @@ npx dsh-fons-mnemosyne /path/to/your/project
       config:
         serverName: fons_mnemosyne
         transport: stdio
-        command: fons-mnemosyne-mcp
-        cwd: !!js process.cwd()
+        command: npx
+        args: ['-y', '--package', 'fons-mnemosyne@0.6.0', 'fons-mnemosyne-mcp']
+        cwd: !!js process.env.USERPROFILE || process.env.HOME || process.cwd()
         env:
           FONS_MNEMOSYNE_WORKSPACE: !!js process.cwd()
         toolCallTimeoutMs: 120000
 ```
+
+伺服器程序從家目錄執行，避免工作區中名為 `fons-mnemosyne` 的套件遮蔽 `npx` 解析出的伺服器；工作區由 `FONS_MNEMOSYNE_WORKSPACE` 傳入。
 
 主要工具：`status`、`recover`、`context`、`search`、`checkpoint`、`record`、`memory`、`memories`、`catalog`、`forget`、`restore`、`code_history`、`code_restore`、`session_close`、`session_markdown`，以及文件與產品記憶工具。全部 50 多個工具都帶 MCP 註解，核准提示與唯讀提示可正常運作。
 
@@ -61,14 +65,20 @@ npx dsh-fons-mnemosyne --print-patch
 
 把印出的 `insert` 列合併到 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（或 `$DSH_HOME/cordis.patch.yml`）。保留既有列與 id；同 id 的 patch 會整列取代設定。
 
-### `fons-mnemosyne-mcp` 不在 `PATH` 時
+### `npx` 無法使用或首次啟動必須離線時
 
-將 `command`/`args` 改成以下之一：
+全域安裝執行檔，並將 `command`/`args` 改成：
+
+```bash
+npm install --global fons-mnemosyne@0.6.0
+```
 
 ```yaml
-        command: npx
-        args: ['-y', '-p', 'fons-mnemosyne@latest', 'fons-mnemosyne-mcp']
+        command: fons-mnemosyne-mcp
+        args: []
 ```
+
+或直接指向已建置的檔案：
 
 ```yaml
         command: node

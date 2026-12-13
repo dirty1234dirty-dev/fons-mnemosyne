@@ -730,12 +730,12 @@ AGENTS.md                     # добавляет раздел Fons-Mnemosyne's
 Каталог `dsh/` — это bundle для DeepSeek Harness (dsh), публикуемый как `dsh-fons-mnemosyne`:
 
 ```bash
-npm install --global fons-mnemosyne@latest
+# устанавливает bundle; MCP-сервер запускается через npx, глобальная установка не нужна
 dsh plugin --profile default add dsh-fons-mnemosyne
 npx dsh-fons-mnemosyne /path/to/project
 ```
 
-Он монтирует тот же MCP-сервер (`serverName: fons_mnemosyne`, инструменты `mcp__fons_mnemosyne__*`), привязывает рабочую область к `process.cwd()` и записывает размеченный блок AGENTS.md. dsh не записывает автоматически; инструкция требует `checkpoint`/`record`. Patch передаёт рабочую область через очищенное окружение и проверен в Windows через обработку `.cmd` в cross-spawn MCP SDK. См. [dsh/README.md](dsh/README.md).
+Он монтирует тот же MCP-сервер (`serverName: fons_mnemosyne`, инструменты `mcp__fons_mnemosyne__*`), передаёт рабочую область через очищенное окружение в `FONS_MNEMOSYNE_WORKSPACE` и записывает размеченный блок AGENTS.md. Устанавливайте npm-bundle, а не URL репозитория: корень репозитория — это основной пакет `fons-mnemosyne` без объявления `dsh.bundle`, и dsh отклоняет его как плагин. dsh не записывает автоматически; инструкция требует `checkpoint`/`record`. Patch проверен в Windows через обработку `.cmd` в cross-spawn MCP SDK. См. [dsh/README.md](dsh/README.md).
 
 ### Локальный API и dashboard
 
@@ -1091,7 +1091,7 @@ Fons-Mnemosyne's также находят по запросам: **память
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (24)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

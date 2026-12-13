@@ -730,12 +730,12 @@ AGENTS.md                     # 加入 Fons-Mnemosyne's 区块（非 global 安�
 `dsh/` 目录是 DeepSeek Harness（dsh）bundle，发布为 `dsh-fons-mnemosyne`：
 
 ```bash
-npm install --global fons-mnemosyne@latest
+# 安装 bundle；MCP 服务器经 npx 启动，无需全局安装
 dsh plugin --profile default add dsh-fons-mnemosyne
 npx dsh-fons-mnemosyne /path/to/project
 ```
 
-它挂载同一个 MCP 服务器（`serverName: fons_mnemosyne`，工具名 `mcp__fons_mnemosyne__*`），以 `process.cwd()` 绑定工作区，并写入 AGENTS.md 标记块。dsh 不会自动录制；指引会要求模型使用 `checkpoint`／`record`。patch 通过剥离后的环境传入工作区，且已在 Windows 以 MCP SDK 的 cross-spawn `.cmd` 路径验证。详见 [dsh/README.zh-TW.md](dsh/README.zh-TW.md)。
+它挂载同一个 MCP 服务器（`serverName: fons_mnemosyne`，工具名 `mcp__fons_mnemosyne__*`），以 `FONS_MNEMOSYNE_WORKSPACE` 经剥离后的环境传入工作区，并写入 AGENTS.md 标记块。请安装 npm bundle，不要指向仓库网址：仓库根目录是 `fons-mnemosyne` 核心包，没有 `dsh.bundle` 声明，会被 dsh 当作插件拒绝。dsh 不会自动录制；指引会要求模型使用 `checkpoint`／`record`。patch 已在 Windows 以 MCP SDK 的 cross-spawn `.cmd` 路径验证。详见 [dsh/README.zh-TW.md](dsh/README.zh-TW.md)。
 
 ### 本机 API 与 Dashboard
 
@@ -1091,7 +1091,7 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 记忆**、**LLM 长�
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (24)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

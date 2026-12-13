@@ -13,25 +13,26 @@ English | [繁體中文](README.zh-TW.md)
 | Component | Version |
 |---|---|
 | DeepSeek Harness (`dsh`) | `>=0.2.0 <0.4.0` (developer preview) |
-| Node.js | `>=22` |
-| `fons-mnemosyne` | latest (`0.6.0`+ provides the `fons-mnemosyne-mcp` executable) |
+| Node.js | `>=22` (provides `npx`) |
+| `fons-mnemosyne` | optional; the bundle starts `0.6.0` through `npx` |
 
 ## Install
 
 ```bash
-# 1. Memory engine and its MCP executable
-npm install --global fons-mnemosyne@latest
-
-# 2. The bundle, into a dsh profile
+# 1. The bundle, into a dsh profile (this is the installable package — not the repository URL)
 dsh plugin --profile default add dsh-fons-mnemosyne
 
-# 3. Session guidance in the project's AGENTS.md
+# 2. Session guidance in the project's AGENTS.md
 npx dsh-fons-mnemosyne /path/to/your/project
 ```
 
+The first MCP start runs `npx --package fons-mnemosyne@0.6.0 fons-mnemosyne-mcp`, so no global install is required; later starts use the npm cache. If the first start must work offline, install the executable globally (`npm install --global fons-mnemosyne@0.6.0`) and use the fallback row below.
+
+**Install the bundle, not the repository URL.** Pointing dsh at `github.com/dirty1234dirty-dev/fons-mnemosyne` installs the `fons-mnemosyne` core package, which deliberately has no `dsh.bundle` declaration; dsh rejects it with "this package does not declare a bundle". The bundle is the separate npm package `dsh-fons-mnemosyne`.
+
 Restart `dsh`, then ask it to call `mcp__fons_mnemosyne__fons_mnemosyne_status`. Start `dsh` from the project directory: the patch binds the workspace to `process.cwd()`. The server starts on first tool discovery; tools appear as `mcp__fons_mnemosyne__<tool>`.
 
-`dsh-fons-mnemosyne <workspace>` rewrites the marked block in `AGENTS.md` (`<!-- fons-mnemosyne:begin -->` … `<!-- fons-mnemosyne:end -->`) and leaves the rest of the file untouched. It warns if `fons-mnemosyne-mcp` is not on `PATH`.
+`dsh-fons-mnemosyne <workspace>` rewrites the marked block in `AGENTS.md` (`<!-- fons-mnemosyne:begin -->` … `<!-- fons-mnemosyne:end -->`) and leaves the rest of the file untouched. It warns if `npx` is not on `PATH`.
 
 ## What the bundle registers
 
@@ -44,12 +45,15 @@ One `@deepseek-ai/dsh-mcp-client` row (`id: memory-fons-mnemosyne`) that starts 
       config:
         serverName: fons_mnemosyne
         transport: stdio
-        command: fons-mnemosyne-mcp
-        cwd: !!js process.cwd()
+        command: npx
+        args: ['-y', '--package', 'fons-mnemosyne@0.6.0', 'fons-mnemosyne-mcp']
+        cwd: !!js process.env.USERPROFILE || process.env.HOME || process.cwd()
         env:
           FONS_MNEMOSYNE_WORKSPACE: !!js process.cwd()
         toolCallTimeoutMs: 120000
 ```
+
+The server process runs from the home directory so a workspace package named `fons-mnemosyne` cannot shadow the `npx`-resolved server; the workspace is carried by `FONS_MNEMOSYNE_WORKSPACE`.
 
 Key tools: `status`, `recover`, `context`, `search`, `checkpoint`, `record`, `memory`, `memories`, `catalog`, `forget`, `restore`, `code_history`, `code_restore`, `session_close`, `session_markdown`, plus document and product-memory tools. All 50+ tools carry MCP annotations so approval prompts and read-only hints work.
 
@@ -61,14 +65,20 @@ npx dsh-fons-mnemosyne --print-patch
 
 Merge the printed `insert` row into `$DSH_HOME/profiles/<profile>/cordis.patch.yml` (or `$DSH_HOME/cordis.patch.yml`). Keep existing rows and ids. Patches replace the whole config of a row with the same id.
 
-### If `fons-mnemosyne-mcp` is not on `PATH`
+### If `npx` is unavailable or the first start must be offline
 
-Replace the `command`/`args` lines with one of:
+Install the executable globally and replace the `command`/`args` lines:
+
+```bash
+npm install --global fons-mnemosyne@0.6.0
+```
 
 ```yaml
-        command: npx
-        args: ['-y', '-p', 'fons-mnemosyne@latest', 'fons-mnemosyne-mcp']
+        command: fons-mnemosyne-mcp
+        args: []
 ```
+
+Or point at a built copy directly:
 
 ```yaml
         command: node

@@ -27,7 +27,8 @@ test("dsh bundle manifest and patch target the Fons-Mnemosyne MCP server", () =>
   const patch = read(path.join(dshDir, "cordis.patch.yml"));
   assert.match(patch, /@deepseek-ai\/dsh-mcp-client/);
   assert.match(patch, /serverName: fons_mnemosyne/);
-  assert.match(patch, /command: fons-mnemosyne-mcp/);
+  assert.match(patch, /command: npx/);
+  assert.match(patch, /fons-mnemosyne@0\.6\.0/);
   assert.match(patch, /FONS_MNEMOSYNE_WORKSPACE: !!js process\.cwd\(\)/);
 
   const corePkg = JSON.parse(read(path.join(root, "package.json")));

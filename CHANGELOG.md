@@ -4,6 +4,10 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+### Changed
+
+- `dsh-fons-mnemosyne` 0.1.1 starts the MCP server through `npx --package fons-mnemosyne@0.6.0 fons-mnemosyne-mcp` from the home directory. No global core install is required, and a workspace package named `fons-mnemosyne` cannot shadow the server. The bundle README now states that the repository URL is the core package and is rejected as a plugin; install the npm bundle `dsh-fons-mnemosyne` instead.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
