@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "benchmark": "token-savings-2026-12-13",
+  "generated_at": "2026-12-13T16:49:02Z",
+  "package_version": "0.6.1",
+  "node": "v24.22.1",
+  "estimator": {
+    "name": "estimateTokens (src/core/util.ts)",
+    "rule": "CJK code points count as 1 token; all other characters count as 0.25 token; rounded up",
+    "caveat": "An approximation of BPE tokenizers; expect a few percentage points of deviation from production LLM tokenizers."
+  },
+  "real_workspace": {
+    "workspace": "D:\\項目\\超級記憶",
+    "session": "ses_20261128T110953_9e7a96",
+    "baseline": {
+      "source": ".fons-mnemosyne/sessions/ses_20261128T110953_9e7a96/session.md",
+      "bytes": 61105,
+      "chars": 58563,
+      "tokens": 15333,
+      "description": "Full session transcript re-read without memory."
+    },
+    "retrieval": {
+      "command": "fons-mnemosyne context <query> --budget 1200",
+      "queries": [
+        { "query": "forget 後視圖復活 修復", "bundle_tokens": 1660 },
+        { "query": "MCP smoke 誤讀 direct meta id", "bundle_tokens": 1659 },
+        { "query": "ledger UTF-8 torn-tail 截斷", "bundle_tokens": 1658 },
+        { "query": "EPERM 帳本鎖 併發", "bundle_tokens": 1659 },
+        { "query": "page-cache 重建 檢索", "bundle_tokens": 1660 },
+        { "query": "OpenCode 設定 快照 排除", "bundle_tokens": 1659 }
+      ],
+      "avg_bundle_tokens": 1659,
+      "note": "Bundle includes fixed header, core-memory sections, and recent transcript; only the page selection is bounded by --budget."
+    },
+    "savings_percent": 89.2
+  },
+  "fixture_cross_check": {
+    "fixture": "benchmarks/latest-natural.json",
+    "events": 96,
+    "sessions": 12,
+    "queries": 32,
+    "full_replay_tokens": 10413,
+    "evidence_total_tokens": 12079,
+    "evidence_per_query_tokens": 377,
+    "savings_percent": 96.4,
+    "quality": {
+      "recall_at_20": 1,
+      "supported_accuracy_proxy": 1,
+      "evidence_precision_at_20": 0.9029220779220779,
+      "tau_per_1000_tokens_ratio_vs_strongest_baseline": 2.358972690468539,
+      "supported_accuracy_delta": 0
+    }
+  },
+  "conclusion": "Context retrieval replaces re-reading full history at roughly 89-96% fewer tokens; the saving grows with history length because the bundle is budget-capped while replay is linear.",
+  "limitations": [
+    "The local corpus holds two sessions and two pages, so all six queries resolved to the same top page; this run measures token volume, not retrieval accuracy.",
+    "Token counts use the project's estimator, not a live BPE tokenizer.",
+    "Cross-session project-memory benefits (core memory files) are not included in these numbers."
+  ]
+}
