@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 355 total" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 352 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 355 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -25,9 +25,7 @@
 
 > **Новое в 0.6.0** — [примечания к выпуску](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [журнал изменений](CHANGELOG.md)
 >
-> - **Bundle для DeepSeek Harness:** `dsh-fons-mnemosyne` устанавливает MCP-сервер памяти в профиль dsh и записывает блок инструкций в AGENTS; только MCP — запись через `checkpoint`/`record`, без автоматического захвата.
 > - **Исполняемый `fons-mnemosyne-mcp`:** MCP-сервер поставляется как bin, поэтому хост запускает его напрямую через `command`/`args`; проверено в Windows через cross-spawn в MCP SDK.
-> - **355 тестов, 50 инструментов MCP:** bundle добавляет три регрессионных теста для patch, блока инструкций и печати patch.
 > - **Из 0.5.0 / 0.4.0:** шесть категорий directed memory с поиском по покрытию и фикстурой из 43 записей; каталог по времени × типу работы, обратимое сжатие, каталог товаров.
 
 > Fons — источник. Mnemosyne — память. Источник проверяемой памяти, работающий на вашей машине.
@@ -72,9 +70,9 @@
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
 | Ключевые возможности | Directed-память с шестью категориями и supersede/archive; каталог по времени × типу работы; обратимое сжатие при переключении; гибридный поиск с проверкой доказательств; forget/restore по диапазону времени; история кода в теневом Git |
-| Проверка | 355 автоматических тестов · 354 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 352 автоматических тестов · 351 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · фикстура 43 directed-memory · платный baseline `not_run` |
-| Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode, bundle DeepSeek Harness |
+| Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
 | Статус | v0.6.0 local-first preview; по design — один пользователь |
 
 ---
@@ -725,18 +723,6 @@ AGENTS.md                     # добавляет раздел Fons-Mnemosyne's
 
 Если `opencode.json` отсутствует, создаётся `fons-mnemosyne-mcp.json` для ручного объединения. После этого перезапустите OpenCode. Ядро не импортирует и не требует `@opencode-ai/plugin` или `@opencode-ai/sdk`.
 
-### Опциональный bundle для DeepSeek Harness
-
-Каталог `dsh/` — это bundle для DeepSeek Harness (dsh), публикуемый как `dsh-fons-mnemosyne`:
-
-```bash
-# устанавливает bundle; MCP-сервер запускается через npx, глобальная установка не нужна
-dsh plugin --profile default add dsh-fons-mnemosyne
-npx dsh-fons-mnemosyne /path/to/project
-```
-
-Он монтирует тот же MCP-сервер (`serverName: fons_mnemosyne`, инструменты `mcp__fons_mnemosyne__*`), передаёт рабочую область через очищенное окружение в `FONS_MNEMOSYNE_WORKSPACE` и записывает размеченный блок AGENTS.md. Устанавливайте npm-bundle, а не URL репозитория: корень репозитория — это основной пакет `fons-mnemosyne` без объявления `dsh.bundle`, и dsh отклоняет его как плагин. dsh не записывает автоматически; инструкция требует `checkpoint`/`record`. Patch проверен в Windows через обработку `.cmd` в cross-spawn MCP SDK. См. [dsh/README.md](dsh/README.md).
-
 ### Локальный API и dashboard
 
 ```bash
@@ -992,7 +978,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 355 тестов node:test
+│   ├── tests/           # 352 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -1018,7 +1004,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 355 тестов (354 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 352 тестов (351 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -1054,7 +1040,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 355 тестов, а проходят 354?**
+**Почему сказано 352 тестов, а проходят 351?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**
@@ -1091,7 +1077,7 @@ Fons-Mnemosyne's также находят по запросам: **память
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (26)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="License — AGPL-3.0-only" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/node.svg" width="101" height="20">
-  <img alt="Tests — 355 total" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/tests.svg" width="129" height="20">
+  <img alt="Tests — 352 total" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/main/assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="https://raw.githubusercontent.com/dirty1234dirty-dev/fons-mnemosyne/v0.6.0/assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 355 automated tests · TypeScript strict · local-first offline core</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 automated tests · TypeScript strict · local-first offline core</sub></p>
 
 <p align="center"><b>English</b> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -25,9 +25,7 @@
 
 > **New in 0.6.0** — [release notes](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [changelog](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CHANGELOG.md)
 >
-> - **DeepSeek Harness bundle:** `dsh-fons-mnemosyne` installs the memory MCP server into a dsh profile and writes the marked AGENTS guidance block; MCP-only, with deliberate `checkpoint`/`record` instead of automatic recording.
 > - **Ships `fons-mnemosyne-mcp`:** the MCP server is now an executable bin, so hosts that spawn `command`/`args` start it directly; verified on Windows through the MCP SDK's cross-spawn path.
-> - **355 tests, 50 MCP tools:** the dsh bundle adds three regression tests for the patch, the guidance block, and the printed patch.
 > - **Carried from 0.5.0 / 0.4.0:** six directed-memory categories with coverage-aware recall and a measured 43-record fixture; time × work-type catalog, reversible switch compression, product catalog.
 
 > Fons — the source. Mnemosyne — memory. A spring of verifiable memory that runs on your machine.
@@ -72,9 +70,9 @@
 | Source of truth | Append-only, hash-chained JSONL ledger plus a content-addressed blob store |
 | Derived views | `session.md`, recovery Markdown, pages, summaries, document indexes, context bundles |
 | Signature features | Directed memories with six categories and supersede/archive; time × work-type catalog; reversible switch compression; evidence-gated hybrid retrieval; time-range forget/restore; shadow Git code history |
-| Verification | 355 automated tests · 354 pass · 1 platform skip (Windows symlink) · 0 fail |
+| Verification | 352 automated tests · 351 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · 43-memory directed-memory fixture · paid baseline `not_run` |
-| Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder, DeepSeek Harness bundle |
+| Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
 | Status | v0.6.0 local-first preview; single-user by design |
 
 ---
@@ -737,18 +735,6 @@ AGENTS.md                     # adds the Fons-Mnemosyne's section (non-global in
 
 If no `opencode.json` exists, it writes `fons-mnemosyne-mcp.json` for manual merging. Restart OpenCode afterwards. The core does not import or require `@opencode-ai/plugin` or `@opencode-ai/sdk`.
 
-### Optional DeepSeek Harness bundle
-
-The `dsh/` directory is a DeepSeek Harness (dsh) bundle published as `dsh-fons-mnemosyne`:
-
-```bash
-# installs the bundle; the MCP server starts through npx, no global install needed
-dsh plugin --profile default add dsh-fons-mnemosyne
-npx dsh-fons-mnemosyne /path/to/project
-```
-
-It mounts the same MCP server with `serverName: fons_mnemosyne` (`mcp__fons_mnemosyne__*`), passes the workspace through the scrubbed environment as `FONS_MNEMOSYNE_WORKSPACE`, and writes the marked AGENTS.md block. Install the npm bundle, not the repository URL: the repository root is the `fons-mnemosyne` core package, which has no `dsh.bundle` declaration and is rejected as a plugin. DSH does not auto-record; the guidance tells the model to use `checkpoint`/`record`. The patch is verified on Windows through the MCP SDK's cross-spawn `.cmd` handling. See [dsh/README.md](dsh/README.md).
-
 ### Local API and dashboard
 
 ```bash
@@ -1004,7 +990,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # optional OpenCode types
-│   ├── tests/           # 355 node:test cases
+│   ├── tests/           # 352 node:test cases
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # typed TypeScript client
@@ -1030,7 +1016,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 355 tests (354 pass, 1 skipped on Windows symlink EPERM)
+npm test                 # 352 tests (351 pass, 1 skipped on Windows symlink EPERM)
 npm run test:package     # pack, install in a clean consumer, verify CLI/API/MCP/SDK
 npm run demo             # full flow in a temporary workspace; -- --keep keeps it
 npm run bench            # exact fixture
@@ -1066,7 +1052,7 @@ No. The CLI, local HTTP API, TypeScript SDK, MCP server, and recorder all use th
 **Where is my data stored?**
 In `.fons-mnemosyne/` inside the workspace, or under `FONS_MNEMOSYNE_HOME` if that variable is set. The ledger is `sessions/<id>/events.jsonl`; everything else is derived.
 
-**Why do you say 355 tests when 354 pass?**
+**Why do you say 352 tests when 351 pass?**
 One test is skipped on Windows because creating a symlink requires a privilege the test runner does not assume. A skip is not a pass and not a failure; the count is stated exactly.
 
 **What happens if the process crashes during a write?**
@@ -1103,7 +1089,7 @@ Fons-Mnemosyne's is also found under these descriptions: **AI agent memory**, **
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (26)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

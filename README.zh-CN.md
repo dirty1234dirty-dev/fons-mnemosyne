@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授权 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="测试 — 355 个测试" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="测试 — 352 个测试" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 355 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a></p>
 
@@ -25,9 +25,7 @@
 
 > **0.6.0 新增** — [发行说明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [变更记录](CHANGELOG.md)
 >
-> - **DeepSeek Harness bundle：** `dsh-fons-mnemosyne` 将记忆 MCP 服务器装进 dsh profile，并写入 AGENTS 指引块；仅 MCP 模式，以 `checkpoint`／`record` 主动记录，不自动录制。
 > - **内置 `fons-mnemosyne-mcp`：** MCP 服务器成为可执行 bin，宿主以 `command`／`args` 直接启动；已在 Windows 经 MCP SDK 的 cross-spawn 路径验证。
-> - **355 个测试、50 个 MCP 工具：** dsh bundle 新增三个回归测试（patch、指引块、打印 patch）。
 > - **承袭 0.5.0 / 0.4.0：** 六类 directed memory、覆盖率感知检索与 43 条量测夹具；时间 × 工作类型目录、可逆切换压缩、商品目录。
 
 > Fons — 泉源。Mnemosyne — 记忆。一口在自己的机器上运作、可验证的记忆之泉。
@@ -72,9 +70,9 @@
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帐本，加上 content-addressed blob 保存 |
 | 衍生视图 | `session.md`、recovery Markdown、pages、summary、文档索引、context bundle |
 | 主打能力 | 六类别 directed memories 与 supersede／archive；时间 × 工作类型 catalog；可逆切换压缩；证据把关的混合检索；时间范围 forget/restore；shadow Git 代码历史 |
-| 验证状态 | 355 个自动化测试 · 354 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
+| 验证状态 | 352 个自动化测试 · 351 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
 | 基准测试 | CodeLedgerBench exact / natural · 10,001 份文档 ingest · 43 条 directed-memory 夹具 · 付费对照 `not_run` |
-| 接口 | CLI、本地 HTTP API 与 dashboard、TypeScript SDK、MCP server、OpenCode recorder、DeepSeek Harness bundle |
+| 接口 | CLI、本地 HTTP API 与 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
 | 状态 | v0.6.0 本地优先预览版；设计上为单用户 |
 
 ---
@@ -725,18 +723,6 @@ AGENTS.md                     # 加入 Fons-Mnemosyne's 区块（非 global 安�
 
 若没有 `opencode.json`，会改写 `fons-mnemosyne-mcp.json` 供手动合并。之后重新启动 OpenCode。内核不 import、也不要求 `@opencode-ai/plugin` 或 `@opencode-ai/sdk`。
 
-### 可选 DeepSeek Harness bundle
-
-`dsh/` 目录是 DeepSeek Harness（dsh）bundle，发布为 `dsh-fons-mnemosyne`：
-
-```bash
-# 安装 bundle；MCP 服务器经 npx 启动，无需全局安装
-dsh plugin --profile default add dsh-fons-mnemosyne
-npx dsh-fons-mnemosyne /path/to/project
-```
-
-它挂载同一个 MCP 服务器（`serverName: fons_mnemosyne`，工具名 `mcp__fons_mnemosyne__*`），以 `FONS_MNEMOSYNE_WORKSPACE` 经剥离后的环境传入工作区，并写入 AGENTS.md 标记块。请安装 npm bundle，不要指向仓库网址：仓库根目录是 `fons-mnemosyne` 核心包，没有 `dsh.bundle` 声明，会被 dsh 当作插件拒绝。dsh 不会自动录制；指引会要求模型使用 `checkpoint`／`record`。patch 已在 Windows 以 MCP SDK 的 cross-spawn `.cmd` 路径验证。详见 [dsh/README.zh-TW.md](dsh/README.zh-TW.md)。
-
 ### 本机 API 与 Dashboard
 
 ```bash
@@ -992,7 +978,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可选 OpenCode types
-│   ├── tests/           # 355 个 node:test
+│   ├── tests/           # 352 个 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 类型化 TypeScript client
@@ -1018,7 +1004,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 355 个测试（354 pass、1 个 Windows symlink EPERM skip）
+npm test                 # 352 个测试（351 pass、1 个 Windows symlink EPERM skip）
 npm run test:package     # pack 后在干净 consumer 安装并验证 CLI/API/MCP/SDK
 npm run demo             # 暂存工作区跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -1054,7 +1040,7 @@ node dist/cli.js doctor
 **数据存在哪里？**
 缺省在工作区的 `.fons-mnemosyne/`；设置 `FONS_MNEMOSYNE_HOME` 时则放在该路径下。帐本是 `sessions/<id>/events.jsonl`，其余都是衍生文件。
 
-**为什么说 355 个测试，却只有 354 通过？**
+**为什么说 352 个测试，却只有 351 通过？**
 有一个测试在 Windows 上被略过，因为创建 symlink 需要测试运行器不假设具备的权限。Skip 不是 pass，也不是 fail；数字照实呈现。
 
 **写入途中程序崩溃会怎样？**
@@ -1091,7 +1077,7 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 记忆**、**LLM 长�
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (26)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 
