@@ -23,6 +23,8 @@
 
 **Built for retrieval by time and work type.** Every page and event carries a deterministic bilingual work-type label (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, with `general` as the fallback), so questions like “what did I change last week?” or “which product decisions happened this month?” resolve without a vector database. When a conversation switches to a different kind of work, the previous segment is replaced in context by a deterministic, reversible summary — token usage stays bounded and the original transcript remains in the ledger.
 
+> **Measured token savings (2026-12-13):** context retrieval replaces re-reading full history at **89.2% fewer tokens** on a real 61 KB workspace session (15,333 → 1,659 tokens) and **96.4% fewer** on the 96-event natural fixture (377 tokens per query), with recall@20 1.00 · precision@20 0.90 · accuracy unchanged. [Method and raw data](docs/TOKEN-SAVINGS.md).
+
 > **New in 0.6.0** — [release notes](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [changelog](https://github.com/dirty1234dirty-dev/fons-mnemosyne/blob/v0.6.0/CHANGELOG.md)
 >
 > - **Ships `fons-mnemosyne-mcp`:** the MCP server is now an executable bin, so hosts that spawn `command`/`args` start it directly; verified on Windows through the MCP SDK's cross-spawn path.
@@ -72,6 +74,7 @@
 | Signature features | Directed memories with six categories and supersede/archive; time × work-type catalog; reversible switch compression; evidence-gated hybrid retrieval; time-range forget/restore; shadow Git code history |
 | Verification | 352 automated tests · 351 pass · 1 platform skip (Windows symlink) · 0 fail |
 | Benchmarks | CodeLedgerBench exact and natural fixtures · 10,001-document ingest · 43-memory directed-memory fixture · paid baseline `not_run` |
+| Measured token savings | 89.2% real session · 96.4% natural fixture (recall@20 1.00, precision@20 0.90, accuracy unchanged) |
 | Interfaces | CLI, local HTTP API and dashboard, TypeScript SDK, MCP server, OpenCode recorder |
 | Status | v0.6.0 local-first preview; single-user by design |
 

@@ -23,6 +23,8 @@
 
 **為時間與工作類型檢索而設計。** 每個 page 與事件都帶有確定性中英雙語工作類型標籤（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`，並以 `general` 作為後備），因此「上週改了哪些程式？」、「這個月有哪些商品決策？」不需要向量資料庫就能回答。當對話切換到不同類型的工作，前一段會在 context 中以確定性、可逆的摘要取代——token 用量維持可控，原始逐字稿仍完整留在 ledger。
 
+> **實測節省（2026-12-13）：** 以 context 檢索取代重讀完整歷史，在真實 61 KB 工作區 session 上**節省 89.2% token**（15,333 → 1,659），在 96 事件的 natural 夾具上**節省 96.4%**（每查詢 377 token）；recall@20 1.00 · precision@20 0.90 · 精度不變。[方法與原始數據](docs/TOKEN-SAVINGS.md)。
+
 > **0.6.0 新增** — [發行說明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [變更記錄](CHANGELOG.md)
 >
 > - **內建 `fons-mnemosyne-mcp`：** MCP 伺服器成為可執行 bin，宿主以 `command`／`args` 直接啟動；已在 Windows 經 MCP SDK 的 cross-spawn 路徑驗證。
@@ -72,6 +74,7 @@
 | 主打能力 | 六類別 directed memories 與 supersede／archive；時間 × 工作類型 catalog；可逆切換壓縮；證據把關的混合檢索；時間範圍 forget/restore；shadow Git 程式碼歷史 |
 | 驗證狀態 | 352 個自動化測試 · 351 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 43 筆 directed-memory 夾具 · 付費對照 `not_run` |
+| 實測 token 節省 | 真實 session 89.2% · natural 夾具 96.4%（recall@20 1.00、precision@20 0.90、精度不變） |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
 | 狀態 | v0.6.0 本地優先預覽版；設計上為單使用者 |
 
