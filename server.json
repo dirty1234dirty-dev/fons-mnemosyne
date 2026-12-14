@@ -7,12 +7,12 @@
     "url": "https://github.com/dirty1234dirty-dev/fons-mnemosyne",
     "source": "github"
   },
-  "version": "0.6.1",
+  "version": "0.6.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "fons-mnemosyne",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "transport": {
         "type": "stdio"
       }

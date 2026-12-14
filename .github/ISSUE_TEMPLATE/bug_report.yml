@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version or commit
       description: Package version from `package.json` and the commit SHA.
-      placeholder: 0.6.0 / <commit SHA>
+      placeholder: 0.6.2 / <commit SHA>
     validations:
       required: true
   - type: input

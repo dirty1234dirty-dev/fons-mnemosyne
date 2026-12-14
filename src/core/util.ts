@@ -293,6 +293,36 @@ export function stripAnsi(text: string): string {
   return text.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
 }
 
+const TOOL_MARKUP_TAG_RE = /<\/?[^\w<>\n]{0,5}DSML[^\w<>\n]{0,5}[^\n>]{0,200}>?/gi;
+const TOOL_MARKUP_BAR_RE = /[^\w<>\s]{1,5}DSML[^\w<>\s]{1,5}[ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*>?/gi;
+const REDACTED_TOOL_MARKUP = "[redacted tool-call markup]";
+
+/**
+ * Neutralises leaked provider tool-call markup (DeepSeek DSML tokens in any
+ * bar form) in prompt-facing text. The ledger keeps the raw event; derived
+ * views and tool results must not replay the token or the model imitates it.
+ */
+export function defangToolMarkup(text: string): string {
+  if (!text || !/DSML/i.test(text)) return text;
+  return text
+    .replace(TOOL_MARKUP_TAG_RE, REDACTED_TOOL_MARKUP)
+    .replace(TOOL_MARKUP_BAR_RE, REDACTED_TOOL_MARKUP);
+}
+
+export function defangToolMarkupDeep<T>(value: T): T {
+  if (typeof value === "string") return defangToolMarkup(value) as unknown as T;
+  if (Array.isArray(value)) return value.map((item) => defangToolMarkupDeep(item)) as unknown as T;
+  if (value && typeof value === "object") {
+    if (value instanceof Date || Buffer.isBuffer(value)) return value;
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = defangToolMarkupDeep(item);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export function unique<T>(values: T[]): T[] {
   return [...new Set(values)];
 }

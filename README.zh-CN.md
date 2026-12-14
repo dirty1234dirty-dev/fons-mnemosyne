@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授权 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="测试 — 352 个测试" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="测试 — 354 个测试" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 352 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 354 个自动化测试 · TypeScript strict · local-first 脱机内核</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a></p>
 
@@ -25,10 +25,11 @@
 
 > **实测节省（2026-12-13）：** 以 context 检索替代重读完整历史，在真实 61 KB 工作区 session 上**节省 89.2% token**（15,333 → 1,659），在 96 事件 natural 夹具上**节省 96.4%**（每查询 377 token）；recall@20 1.00 · precision@20 0.90 · 精度不变。[方法与原始数据](docs/TOKEN-SAVINGS.md)。
 
-> **0.6.0 新增** — [发行说明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.0) · [变更记录](CHANGELOG.md)
+> **0.6.2 新增** — [发行说明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.2) · [变更记录](CHANGELOG.md)
 >
-> - **内置 `fons-mnemosyne-mcp`：** MCP 服务器成为可执行 bin，宿主以 `command`／`args` 直接启动；已在 Windows 经 MCP SDK 的 cross-spawn 路径验证。
-> - **承袭 0.5.0 / 0.4.0：** 六类 directed memory、覆盖率感知检索与 43 条量测夹具；时间 × 工作类型目录、可逆切换压缩、商品目录。
+> - **Pull-only、按相关性取用记忆：** system contract 只含指令，不再自动注入 core memory 文件；compaction 与 context 仅依最后一条用户消息检索相关条目并限制预算（800 / 1,200 token）；`recover latest` 上限 8,000 字符，除非明确传 `full_markdown: true`。
+> - **向提示词输出的视图清除 DSML 工具调用标记：** 外泄的 `｜DSML｜` / `|DSML|` 标记在 Markdown、pages、搜索、context、混合记忆、compaction 与 MCP 响应中替换为 `[redacted tool-call markup]`，原始账本仍保留原始字节。
+> - **承袭 0.6.0 / 0.5.0：** 可执行 `fons-mnemosyne-mcp` bin、六类 directed memory 与覆盖率感知检索、时间 × 工作类型目录、可逆切换压缩。
 
 > Fons — 泉源。Mnemosyne — 记忆。一口在自己的机器上运作、可验证的记忆之泉。
 
@@ -66,17 +67,17 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 套件 | `fons-mnemosyne` 0.6.0，ESM，TypeScript strict |
+| 套件 | `fons-mnemosyne` 0.6.2，ESM，TypeScript strict |
 | 授权 | AGPL-3.0-only（商用授权请洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
 | 运行环境 | Node.js ≥ 22.5；不需要数据库、云端帐号、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帐本，加上 content-addressed blob 保存 |
 | 衍生视图 | `session.md`、recovery Markdown、pages、summary、文档索引、context bundle |
 | 主打能力 | 六类别 directed memories 与 supersede／archive；时间 × 工作类型 catalog；可逆切换压缩；证据把关的混合检索；时间范围 forget/restore；shadow Git 代码历史 |
-| 验证状态 | 352 个自动化测试 · 351 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
+| 验证状态 | 354 个自动化测试 · 353 通过 · 1 个平台略过（Windows symlink）· 0 失败 |
 | 基准测试 | CodeLedgerBench exact / natural · 10,001 份文档 ingest · 43 条 directed-memory 夹具 · 付费对照 `not_run` |
 | 实测 token 节省 | 真实 session 89.2% · natural 夹具 96.4%（recall@20 1.00、precision@20 0.90、精度不变） |
 | 接口 | CLI、本地 HTTP API 与 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
-| 状态 | v0.6.0 本地优先预览版；设计上为单用户 |
+| 状态 | v0.6.2 本地优先预览版；设计上为单用户 |
 
 ---
 
@@ -442,7 +443,7 @@ Core memory 是一组受管理的小型 Markdown 文件，以固定顺序渲染�
 
 问题触发式适配是一个三态状态机：缺省 `idle`；在 `user.message` 中出现明确问题或纠正后进入 `pending`；经明确批准后才 `active`。最多同时 8 个 pending candidate，每个都指向来源事件；新确认的偏好会 supersede 被取代者；来源事件被 forget 的偏好会从渲染的 core 中消失。未经明确确认，不会写入 managed memory。
 
-Compaction 使用同一个 hybrid builder，budget 1,800 tokens 并关闭 page generation，因此是压缩既有的已验证材料，而不是发明新材料。
+Compaction 使用同一个 hybrid builder，budget 800 tokens 并关闭 page generation，因此是压缩既有的已验证材料，而不是发明新材料。
 
 ### Directed memories 与 agent memory contract
 
@@ -582,7 +583,7 @@ Page 按估算 tokens 加权投票 user turn 的分类，保留最高分 40% 以
 | Idle 就是 idle | 不问卷、不逐消息扫描、不产生候选、不写 core。闲置 session 不注入 core memory 或 adaptation token；只保留固定记忆 contract 与一行 ledger/session 指针。 |
 | Contract 只注入一次 | 记忆 contract 只追加在 system prompt 数组尾端；host 原有 system prefix 不改写。 |
 | 稳定排序 | Core memory 永远照 adaptation → active → project → profile 的顺序渲染。稳定 prefix 天生对 prompt cache 友善。 |
-| 硬预算 | Core memory 上限 1,200 估算 token，确定性裁切；hybrid bundle 缺省 1,200（compaction 1,800）。 |
+| 硬预算 | Core memory 上限 1,200 估算 token，确定性裁切；hybrid bundle 缺省 1,200（compaction 800）。 |
 | Revision-keyed page cache | ledger sequence/hash 没变就重用 page；只有 session tips 或 tombstones 变动才重建索引。 |
 | 六段压缩 | Working、episodic、archival、graph、evidence、recent transcript 各有上限；决策、open loop、错误与有 citation 的事实优先保留。 |
 | 工作类型切换压缩 | 用户切换工作类型时，前一段在 context 中由有界的 extractive 摘要取代；原文仍可用 event ID 取回，节省不依赖丢弃证据。 |
@@ -613,7 +614,7 @@ Page 按估算 tokens 加权投票 user turn 的分类，保留最高分 40% 以
 | 拒答准确率 | **1.00** | 1.00 |
 | Evidence tokens | **7,075** | 23,237 |
 | TAU ratio | **4.05×** | 1.00× |
-| p50 / p95 latency | **3.40 / 5.58 ms** | 12.80 / 14.50 ms |
+| p50 / p95 latency | **6.18 / 8.72 ms** | 20.79 / 25.89 ms |
 
 32 题中有 28 题内嵌 gold dedupe selector，22 题 answerable 全部 selector-assisted。**4.05× 是 oracle-assisted 上限，不是自然语言结果。**
 
@@ -636,11 +637,11 @@ Natural fixture 是 **0/32 selector**，但仍有 24/32 提到 session、22/32 �
 | 指针 | 结果 |
 | --- | ---: |
 | 文档数 | **10,001** |
-| Ingest 吞吐 | 113 docs/s（88.8 秒） |
-| 索引重建 | 6,575 docs/s（1.52 秒） |
+| Ingest 吞吐 | 96 docs/s（104.7 秒） |
+| 索引重建 | 1,723 docs/s（5.81 秒） |
 | Recall@20 | 1.00（100 题 marker 查找） |
-| 查找延迟 | median 15.50 ms · p95 18.35 ms · max 156.76 ms |
-| RSS | 374 MB |
+| 查找延迟 | median 30.84 ms · p95 38.88 ms · max 195.96 ms |
+| RSS | 350 MB |
 | LLM / embedding key | **不需要** |
 | 网络 | **不需要** |
 | 付费 side-by-side | **`not_run`** |
@@ -656,7 +657,7 @@ Natural fixture 是 **0/32 selector**，但仍有 24/32 提到 session、22/32 �
 | 归档排除 | **2/2** |
 | 类别过滤正确性 | **3/3**（rules、decision、skill） |
 | 上下文命中率 / 零额外开销查询 | **11/11 / 2/2** |
-| 搜索延迟 | 中位数 2.85 ms · p95 3.39 ms |
+| 搜索延迟 | 中位数 5.35 ms · p95 6.31 ms |
 | LLM / embedding key | **不需要** |
 | 付费对照 | **`not_run`** |
 
@@ -981,7 +982,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可选 OpenCode types
-│   ├── tests/           # 352 个 node:test
+│   ├── tests/           # 354 个 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 类型化 TypeScript client
@@ -1007,7 +1008,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 352 个测试（351 pass、1 个 Windows symlink EPERM skip）
+npm test                 # 354 个测试（353 pass、1 个 Windows symlink EPERM skip）
 npm run test:package     # pack 后在干净 consumer 安装并验证 CLI/API/MCP/SDK
 npm run demo             # 暂存工作区跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -1043,7 +1044,7 @@ node dist/cli.js doctor
 **数据存在哪里？**
 缺省在工作区的 `.fons-mnemosyne/`；设置 `FONS_MNEMOSYNE_HOME` 时则放在该路径下。帐本是 `sessions/<id>/events.jsonl`，其余都是衍生文件。
 
-**为什么说 352 个测试，却只有 351 通过？**
+**为什么说 354 个测试，却只有 353 通过？**
 有一个测试在 Windows 上被略过，因为创建 symlink 需要测试运行器不假设具备的权限。Skip 不是 pass，也不是 fail；数字照实呈现。
 
 **写入途中程序崩溃会怎样？**
@@ -1053,7 +1054,7 @@ Append 有锁、fsync 与原子 metadata 替换。最后一行撕裂或 meta tip
 Forget 是软删除：帐本维持 append-only，衍生视图通过 tombstone manifest 隐藏该范围。物理抹除尚未实作，列在 roadmap。
 
 **可以上 production 吗？**
-目前是 v0.6.0 本地优先预览版，针对单用户工作区。没有 TLS、认证、rate limiting 或多租户；不要把 API 暴露到互联网。
+目前是 v0.6.2 本地优先预览版，针对单用户工作区。没有 TLS、认证、rate limiting 或多租户；不要把 API 暴露到互联网。
 
 **可以放进闭源产品吗？**
 授权是 AGPL-3.0-only。闭源或托管商用需要另外授权，请通过 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 联系 OLITHM。
@@ -1080,7 +1081,7 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 记忆**、**LLM 长�
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (32)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

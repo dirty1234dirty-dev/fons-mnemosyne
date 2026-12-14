@@ -13,6 +13,7 @@ import { SessionLedger, assertRecordingEnabled } from "./ledger.js";
 import { listSessions, maybeGetVerifiedSessionReadOnly } from "./sessions.js";
 import {
   canonicalJson,
+  defangToolMarkup,
   estimateTokens,
   ensureDir,
   formatLocal,
@@ -190,15 +191,19 @@ function buildPage(
 ): Page {
   const events = turns.flatMap((t) => t.events);
   const text = truncate(
-    turns
-      .map((t) => t.text)
-      .join("\n")
-      .trim(),
+    defangToolMarkup(
+      turns
+        .map((t) => t.text)
+        .join("\n")
+        .trim(),
+    ),
     40_000,
     "",
   );
-  const userText = turns.map((t) => t.userText).filter(Boolean).join("\n");
-  const assistantText = turns.map((t) => t.assistantText).filter(Boolean).join("\n");
+  const userText = defangToolMarkup(turns.map((t) => t.userText).filter(Boolean).join("\n"));
+  const assistantText = defangToolMarkup(
+    turns.map((t) => t.assistantText).filter(Boolean).join("\n"),
+  );
   const firstText = userText || assistantText || text;
   const start = turns[0].start_ts;
   const end = turns[turns.length - 1].end_ts;

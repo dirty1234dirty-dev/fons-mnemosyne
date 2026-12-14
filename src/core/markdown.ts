@@ -2,6 +2,7 @@ import type { SessionMeta, FonsConfig, FonsEvent } from "./types.js";
 import { isBlobRef, resolveBlob } from "./blob.js";
 import { extractInsights, type Insights } from "./insights.js";
 import {
+  defangToolMarkup,
   formatDuration,
   formatLocal,
   truncate,
@@ -118,7 +119,7 @@ export function renderSessionMarkdown(
   }
   lines.push("");
 
-  return lines.join("\n");
+  return defangToolMarkup(lines.join("\n"));
 }
 
 export function renderRecoveryMarkdown(
@@ -261,7 +262,7 @@ export function renderRecoveryMarkdown(
   lines.push(`- Recovery generated: \`${new Date().toISOString()}\``);
   lines.push("");
 
-  return lines.join("\n");
+  return defangToolMarkup(lines.join("\n"));
 }
 
 function renderEventBlock(

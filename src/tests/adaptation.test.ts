@@ -259,7 +259,7 @@ test("adaptation state publication failures roll back the candidate and core", (
   }
 });
 
-test("system contract omits idle adaptation and injects only compact confirmed preferences", () => {
+test("system contract stays instruction-only and omits idle adaptation and core memory dumps", () => {
   const ws = makeWorkspace("fons-mnemosyne-adaptation-contract-");
   try {
     const manager = createRecorderManager(ws.config);
@@ -279,8 +279,8 @@ test("system contract omits idle adaptation and injects only compact confirmed p
     const active = manager.get("active-contract");
     assert.ok(active);
     const activeContract = active.systemContract();
-    assert.match(activeContract, /Core memory · adaptation\.md/);
-    assert.match(activeContract, /\*\*response_style\*\*: _No confirmed preferences\._/);
+    assert.doesNotMatch(activeContract, /Core memory · /);
+    assert.match(activeContract, /pull-only and relevance-gated/);
     assert.match(buildContext(ws.config, "", { ensurePages: false }).markdown, /\*\*response_style\*\*: _No confirmed preferences\._/);
     assert.match(
       buildHybridMemory(ws.config, "", { ensurePages: false }).markdown,

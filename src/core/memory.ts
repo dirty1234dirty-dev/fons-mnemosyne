@@ -35,7 +35,7 @@ import {
   listSessions,
   maybeGetVerifiedSessionReadOnly,
 } from "./sessions.js";
-import { clip, estimateTokens, truncate, unique } from "./util.js";
+import { clip, defangToolMarkupDeep, estimateTokens, truncate, unique } from "./util.js";
 import {
   eventPayloadRecord,
   filterEvents,
@@ -1318,7 +1318,7 @@ function renderBundle(
     ...eventIds,
     ...sections.evidence.citations,
   ]);
-  return {
+  const bundle: HybridMemoryBundle = {
     schema: 1,
     generated_at: generatedAt,
     source_of_truth: "ledger",
@@ -1342,6 +1342,9 @@ function renderBundle(
     warnings: sortedUnique([...(providerWarning ? [providerWarning] : []), ...sections.evidence.warnings]),
     sections,
   };
+  const safe = defangToolMarkupDeep(bundle);
+  safe.tokens = estimateTokens(safe.markdown);
+  return safe;
 }
 
 /** Synchronous, deterministic local baseline: BM25 + graph + evidence. */

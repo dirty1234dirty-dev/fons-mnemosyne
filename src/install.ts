@@ -43,14 +43,16 @@ This workspace has a local, event-sourced memory. A plugin records user/assistan
 
 ## When to use it
 
+Memory is pull-only and relevance-gated: retrieve it only when the current task or user question actually depends on earlier work. Never dump all memories, full transcripts, or broad context bundles into the conversation.
+
 1. **Starting or resuming work**
-   - Call \`fons_mnemosyne_status\` to see the current session.
-   - If a previous session may be unfinished, call \`fons_mnemosyne_recover\` with \`latest: true\` and read the returned full Markdown.
-   - Call \`fons_mnemosyne_context\` with a short description of the task and a budget (usually 2500–4000 tokens).
+   - Do not call memory tools by default. If the task is new or self-contained, skip memory entirely.
+   - Only when the current request depends on earlier work (interrupted task, earlier decisions, changes, or an explicit request to recall), call \`fons_mnemosyne_search\` with specific keywords or \`fons_mnemosyne_context\` with a short task description and a small budget (600–1200 tokens).
+   - Call \`fons_mnemosyne_recover\` with \`latest: true\` only when resuming an interrupted session; do not request \`full_markdown\` or call \`fons_mnemosyne_session_markdown\` unless the user explicitly asks for the complete transcript.
 
 2. **Before relying on earlier details**
    - Call \`fons_mnemosyne_search\` with keywords, a file name, an error message, or a question.
-   - Search returns pages and raw events with source event IDs. If a detail matters, read the page or event before acting.
+   - Search returns pages and raw events with source event IDs. Read a page or event only when that specific detail matters.
    - Never invent a timestamp, event ID, file change, or completed action.
 
 3. **Recording judgment**
@@ -85,8 +87,9 @@ This workspace has a local, event-sourced memory. A plugin records user/assistan
 
 ## Rules
 
-- Core memory (\`profile.md\`, \`project.md\`, \`active.md\`, \`rules.md\`) is for stable facts, not transcripts. Use \`fons_mnemosyne_core_get\` / \`fons_mnemosyne_core_set\` sparingly.
+- Core memory (\`profile.md\`, \`project.md\`, \`active.md\`, \`rules.md\`) is for stable facts, not transcripts. Use \`fons_mnemosyne_core_get\` / \`fons_mnemosyne_core_set\` sparingly; it is not injected automatically.
 - Prefer one good checkpoint over many noisy notes.
+- Keep memory output focused: small budgets, specific queries, and only the sections relevant to the current task.
 - The complete session Markdown is available through \`fons_mnemosyne_session_markdown\`; it is regenerated at idle, close, dispose, and the next startup after an interruption.
 - If the optional OpenCode adapter or its memory tools fail, continue the coding task and tell the user; retry on later activity, and never claim recovery succeeded or fabricate memory contents or timestamps.
 
@@ -97,7 +100,7 @@ fons-mnemosyne status
 fons-mnemosyne session list
 fons-mnemosyne session recover --latest
 fons-mnemosyne search "query"
-fons-mnemosyne context "task" --budget 3000
+fons-mnemosyne context "task" --budget 1000
 fons-mnemosyne catalog --granularity week --work-type coding
 fons-mnemosyne checkpoint "note" --summary "summary"
 fons-mnemosyne forget --from 2026-11-20 --to 2026-11-24
@@ -120,7 +123,7 @@ This project uses Fons-Mnemosyne's for persistent, event-sourced memory. The plu
 - Every message, reasoning block, tool call/result, file diff, checkpoint, and code snapshot is recorded automatically when the optional adapter is healthy.
 - At every turn end and session end the system regenerates \`session.md\`. If a session is interrupted, core CLI/HTTP/MCP startup regenerates its full \`session.md\` and recovery view before accepting new work and fails closed. The optional OpenCode adapter fails open, reports the error, retries later, and never claims recovery succeeded.
 - When the user asks to end the session, call \`fons_mnemosyne_session_close\`; it writes the final Markdown and a code snapshot.
-- Before continuing earlier work: \`fons_mnemosyne_status\`, then \`fons_mnemosyne_recover { latest: true }\` if a session is open, then \`fons_mnemosyne_context\` or \`fons_mnemosyne_search\`.
+- Before continuing earlier work: memory is pull-only and relevance-gated. Only when the current task depends on earlier work, call \`fons_mnemosyne_search\` or \`fons_mnemosyne_context\` with a specific query and a small budget (600–1200 tokens); use \`fons_mnemosyne_recover { latest: true }\` only when resuming an interrupted session. Do not dump all memories, full \`session.md\`, or full transcripts into the conversation.
 - To find work by period or field: \`fons_mnemosyne_catalog\` with \`from\`/\`to\`, \`work_type\`, and \`granularity\`; \`search\`/\`context\`/\`memory\` also accept \`work_type\`.
 - A \`work_type_switch\` compaction is a derived, reversible summary. Treat it as a pointer to its source event IDs; verify details before relying on them, and never fabricate or backdate one.
 - At decisions, plan changes, and before compaction, call \`fons_mnemosyne_checkpoint\` with a short factual note.

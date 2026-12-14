@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="830" viewBox="0 0 1400 830" role="img" aria-labelledby="title desc">
-  <title id="title">Directed memory loop and agent memory contract, v0.6.0</title>
+  <title id="title">Directed memory loop and agent memory contract, v0.6.2</title>
   <desc id="desc">Five stages: deliberate capture, append-only ledger events, verified folding by revision, bounded context injection, and revise, supersede, or archive. Categories, guarantees, and the agent contract sit below.</desc>
   <rect width="1400" height="830" fill="#F6F8FB"/>
 
   <text x="48" y="58" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#14212E">Directed memory loop · capture once, revise by ID, audit forever</text>
   <text x="48" y="90" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" fill="#4A5A6A">Stable facts live as hash-chained ledger events; context, search, and status are rebuilt from verified state · local-first, no model key</text>
   <rect x="1180" y="28" width="172" height="34" rx="17" fill="#1E3A5F"/>
-  <text x="1266" y="50" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.6.0 · local-first</text>
+  <text x="1266" y="50" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">v0.6.2 · local-first</text>
 
   <!-- Stage 1 -->
   <rect x="48" y="132" width="236" height="168" rx="12" fill="#FFF6E0" stroke="#D9B468" stroke-width="1.5"/>

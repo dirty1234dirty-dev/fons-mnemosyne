@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { SessionMeta, FonsConfig, FonsEvent } from "./core/types.js";
-import { ensureWorkspace, getConfig, isEmptyAdaptationCore } from "./core/config.js";
+import { ensureWorkspace, getConfig } from "./core/config.js";
 import {
   closeSession,
   ensureSessionForExternal,
@@ -11,15 +11,14 @@ import {
 } from "./core/sessions.js";
 import { ensurePagesForSession } from "./core/pages.js";
 import { buildHybridMemory } from "./core/memory.js";
-import { getCoreMemory } from "./core/search.js";
 import { snapshot } from "./core/code.js";
 import { diffStats, unifiedDiff } from "./core/diff.js";
 import { isBlobRef, resolveBlob } from "./core/blob.js";
 import { assertRecordingEnabled } from "./core/ledger.js";
 import { compactOnWorkTypeSwitch } from "./core/segment.js";
 import {
+  defangToolMarkup,
   ensureDir,
-  estimateTokens,
   formatLocal,
   logToStderr,
   nowIso,
@@ -421,10 +420,10 @@ This workspace has a persistent, event-sourced memory. A provider-neutral record
 - Record every user message and every AI output and reasoning block, every tool call/result/error, and every added/modified/deleted file. File events must include actual content, before/after content, or a real diff; a path and time alone are not a file record.
 - Commands, todos, checkpoints, compaction, errors, and code snapshots are also recorded. Do not duplicate automatic events with manual ledger writes, and never claim a change is recorded unless the tool result or ledger confirms it.
 - At every turn end and session end, regenerate the pages and complete \`session.md\` from the current ledger. They are derived views, not hand-written transcripts.
-- If a session is interrupted, its full \`session.md\` and \`recovery/<id>.md\` must exist and be read before any new session or work begins. Core CLI/HTTP/MCP initialization must stop on recovery failure. The optional OpenCode adapter fails open so it cannot break its host, but it must report the error, retry later, and never claim recovery succeeded.
+- If a session is interrupted, its full \`session.md\` and \`recovery/<id>.md\` must exist. Core CLI/HTTP/MCP initialization must stop on recovery failure (fails closed); the optional OpenCode adapter fails open, reports the error, retries later, and never claims recovery succeeded. Read the recovery view only when resuming that interrupted work; never inject recovery or memory views by default.
 - When the user asks to end the session, call \`fons_mnemosyne_session_close\` (or \`fons-mnemosyne session close\`); it writes the final Markdown and a code snapshot.
 - At a decision, plan change, set of edits, or before compaction, call \`fons_mnemosyne_checkpoint\` with a short factual note. Do not invent facts, timestamps, IDs, file contents, or completed actions.
-- Before relying on earlier context, call \`fons_mnemosyne_status\`; if an open/stale session exists, call \`fons_mnemosyne_recover\` with \`latest: true\` and read the full Markdown/recovery view. Then use \`fons_mnemosyne_context\` or \`fons_mnemosyne_search\`.
+- Memory is pull-only and relevance-gated. Do not load memory, recovery views, or context by default. Only when the current task or user question depends on earlier work (interrupted task, earlier decisions, changes, or an explicit request), call \`fons_mnemosyne_search\` with specific keywords or \`fons_mnemosyne_context\`/\`fons_mnemosyne_memory\` with a targeted query and a small budget (600–1200 tokens). Never dump all memories or full transcripts into the conversation; do not call \`fons_mnemosyne_session_markdown\` or request \`full_markdown\` unless the user explicitly asks for the complete transcript.
 - Before changing code that came from an earlier conversation, call \`fons_mnemosyne_change_log\` (filter by path or topic) and \`fons_mnemosyne_change_show\` for the exact diff, before/after content, and hunk lines. Each file change carries session, message, call, and event anchors; \`superseded\` and \`current_state\` reveal stale records or unrecorded drift. Never edit from memory alone.
 - Time-range deletion: \`fons_mnemosyne_forget\` is a dry run unless \`apply: true\`; show the impact first. Undo with \`fons_mnemosyne_restore\` and the manifest id. Code restoration uses \`fons_mnemosyne_code_restore\` (as-of or undo).
 
@@ -1596,29 +1595,14 @@ export class SessionRecorder {
     if (this.injected) return "";
     this.injected = true;
     try {
-      const core = getCoreMemory(this.config);
-      const parts: string[] = [MEMORY_CONTRACT.trim()];
-      const budget = 1200;
-      let used = estimateTokens(MEMORY_CONTRACT);
-      for (const name of ["adaptation.md", "active.md", "project.md", "profile.md"]) {
-        const content = core[name]?.trim();
-        if (
-          !content ||
-          content.includes("(not recorded yet)") ||
-          (name === "adaptation.md" && isEmptyAdaptationCore(content))
-        ) continue;
-        const remaining = budget - used;
-        if (remaining < 80) break;
-        const clipped = truncate(content, remaining * 4);
-        parts.push(`### Core memory · ${name}\n\n${clipped}`);
-        used += estimateTokens(clipped);
-      }
-      parts.push(
-        `_Ledger: \`${this.config.dataRoot}\` · session: \`${this.externalId}\` · ${formatLocal(
-          nowIso(),
-        )}_`,
+      return defangToolMarkup(
+        [
+          MEMORY_CONTRACT.trim(),
+          `_Ledger: \`${this.config.dataRoot}\` · session: \`${this.externalId}\` · ${formatLocal(
+            nowIso(),
+          )}_`,
+        ].join("\n\n"),
       );
-      return parts.join("\n\n");
     } catch (error) {
       this.logError(error);
       return MEMORY_CONTRACT.trim();
@@ -1628,18 +1612,30 @@ export class SessionRecorder {
   compactionContext(): string {
     const ledger = this.ensureLedger();
     try {
-      const bundle = buildHybridMemory(this.config, "", {
-        budget: 1800,
+      const query = this.lastUserText.replace(/\s+/g, " ").trim().slice(0, 400);
+      if (!query) {
+        return defangToolMarkup(
+          [
+            "## Fons-Mnemosyne's context preserved across compaction",
+            "",
+            "No task-relevant memory injected. Use `fons_mnemosyne_search` with a specific query if earlier context is needed.",
+          ].join("\n"),
+        );
+      }
+      const bundle = buildHybridMemory(this.config, query, {
+        budget: 800,
         sessionId: ledger.meta.id,
         ensurePages: false,
       });
-      return [
-        "## Fons-Mnemosyne's context preserved across compaction",
-        "",
-        bundle.markdown,
-        "",
-        "Use `fons_mnemosyne_search` for older details; do not invent facts that are not in the ledger.",
-      ].join("\n");
+      return defangToolMarkup(
+        [
+          "## Fons-Mnemosyne's context preserved across compaction",
+          "",
+          bundle.markdown,
+          "",
+          "Use `fons_mnemosyne_search` for older details; do not invent facts that are not in the ledger.",
+        ].join("\n"),
+      );
     } catch (error) {
       this.logError(error);
       return "## Fons-Mnemosyne's\n\nMemory context could not be generated; search the ledger before relying on prior details.";

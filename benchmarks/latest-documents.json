@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T03:21:45.562Z",
+  "generated_at": "2026-12-14T17:38:29.757Z",
   "environment": {
     "node": "v24.22.1",
     "platform": "win32 x64",
@@ -7,8 +7,8 @@
     "cpus": 16
   },
   "code": {
-    "package_version": "0.6.0",
-    "dist_core_sha256": "56b12a94f86eb49d09dc77dfb83ac6e5f07865d7d9c9d9e5ae751a068c483686",
+    "package_version": "0.6.2",
+    "dist_core_sha256": "c4b46e2b1acc3866dd1f47fc3d12aac6b8292a5fc4a9fa347f996d1a08f48eb7",
     "git_commit": null
   },
   "configuration": {
@@ -46,31 +46,31 @@
     }
   },
   "ingest": {
-    "elapsed_ms": 88824,
-    "docs_per_second": 113,
+    "elapsed_ms": 104677,
+    "docs_per_second": 96,
     "batches": 51,
     "unchanged_documents": 0,
-    "library_session": "ses_20261213T032145_80e835"
+    "library_session": "ses_20261214T173829_18841c"
   },
   "index": {
-    "elapsed_ms": 1521,
+    "elapsed_ms": 5806,
     "documents": 10001,
     "chunks": 10001,
     "bytes": 9861686,
-    "docs_per_second": 6575,
-    "revision": "b5b215307cb30a7c70b658c5a1dcfa199cb5ca125dbd13e3c80caec2ab8e2bd9"
+    "docs_per_second": 1723,
+    "revision": "abfaba49b5428aee55151621965dc923ae89cb97d6b5e07a7d15cef9bafbbb04"
   },
   "retrieval": {
     "queries": 100,
     "recall_at_20": 1,
     "misses": [],
     "per_query_file": "latest-documents.queries.jsonl",
-    "per_query_sha256": "07fc854a422ecb037e50509dbf755829ca3a0a2694479095f3eec749053f0db2",
+    "per_query_sha256": "de7bc9d1681a0c3dc3d6b49706b6aa6c84a727a6e4acaf2268149ae845e01625",
     "latency_ms": {
-      "median": 15.5,
-      "p95": 18.35,
-      "max": 156.76,
-      "mean": 17.45
+      "median": 30.84,
+      "p95": 38.88,
+      "max": 195.96,
+      "mean": 33.24
     }
   },
   "limitations": [
@@ -84,6 +84,6 @@
   ],
   "paid_commercial_baseline": "not_run",
   "ok": true,
-  "total_elapsed_ms": 94150,
-  "memory_mb": 374
+  "total_elapsed_ms": 116429,
+  "memory_mb": 350
 }

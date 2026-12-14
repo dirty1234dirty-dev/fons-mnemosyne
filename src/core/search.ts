@@ -28,6 +28,8 @@ import { isBlobRef, resolveBlob } from "./blob.js";
 import {
   atomicWrite,
   clip,
+  defangToolMarkup,
+  defangToolMarkupDeep,
   estimateTokens,
   formatLocal,
   isWithin,
@@ -210,7 +212,7 @@ export function search(
       }),
     );
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+  return defangToolMarkupDeep(hits.sort((a, b) => b.score - a.score).slice(0, limit));
 }
 
 export function buildContext(
@@ -250,19 +252,31 @@ export function buildContext(
   const pageBudget = Math.floor(budget * (hasMemories ? 0.45 : 0.5));
   const recentBudget = Math.max(200, budget - coreBudget - pageBudget - memoryBudget);
 
+  const tokenSet = new Set(keywordTokens(query));
+  const matchesQuery = (text: string): boolean => {
+    if (!tokenSet.size) return true;
+    for (const token of keywordTokens(text)) {
+      if (tokenSet.has(token)) return true;
+    }
+    return false;
+  };
+
   const core = getCoreMemory(config);
   const adaptation = core["adaptation.md"];
   if (adaptation !== undefined && isEmptyAdaptationCore(adaptation)) delete core["adaptation.md"];
   const coreFiles = Object.keys(core).sort();
+  const includedCoreFiles: string[] = [];
   const coreSections: string[] = [];
   let usedCore = 0;
   for (const file of coreFiles) {
     const content = core[file].trim();
     if (!content) continue;
+    if (!matchesQuery(`${file}\n${content}`)) continue;
     const allowed = coreBudget - usedCore;
     if (allowed <= 50) break;
     const clipped = truncate(content, allowed * 4);
     coreSections.push(`### ${file}\n\n${clipped}`);
+    includedCoreFiles.push(file);
     usedCore += estimateTokens(clipped);
   }
 
@@ -303,7 +317,17 @@ export function buildContext(
     if (usedPages >= pageBudget) break;
   }
 
-  const recent = recentEvents(config, options.sessionId, 10, fromMs, toMs, workTypes);
+  const recentPool = recentEvents(
+    config,
+    options.sessionId,
+    tokenSet.size ? 60 : 10,
+    fromMs,
+    toMs,
+    workTypes,
+  );
+  const recent = tokenSet.size
+    ? recentPool.filter((event) => matchesQuery(eventTextForMatch(config, event))).slice(-10)
+    : recentPool;
   const recentSections: string[] = [];
   let usedRecent = 0;
   for (const event of recent) {
@@ -370,15 +394,25 @@ export function buildContext(
     lines.push("> Directed memories were skipped because a session failed verification.");
   }
 
-  const markdown = lines.join("\n");
+  const markdown = defangToolMarkup(lines.join("\n"));
   return {
     markdown,
     tokens: estimateTokens(markdown),
     page_ids: pageHits.map((h) => h.id),
     event_ids: recent.map((e) => e.event_id),
-    core_files: coreFiles,
+    core_files: includedCoreFiles,
     memory_ids: memoryIds,
   };
+}
+
+function eventTextForMatch(config: FonsConfig, event: FonsEvent): string {
+  const p = eventPayload(config, event);
+  const parts: string[] = [];
+  for (const key of ["text", "title", "note", "message", "error", "path", "tool", "summary", "diff", "content"]) {
+    const value = p[key];
+    if (typeof value === "string" && value) parts.push(value);
+  }
+  return parts.join("\n");
 }
 
 export function getCoreMemory(config: FonsConfig): Record<string, string> {

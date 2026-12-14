@@ -345,6 +345,7 @@ test("MCP stdio session lifecycle uses the direct meta id and regenerates views"
     const scopedRecovery = (await call("fons_mnemosyne_recover", {
       session_id: sessionId,
       latest: true,
+      full_markdown: true,
     })) as JsonObject;
     const scopedSessions = scopedRecovery.sessions as JsonObject[];
     assert.deepEqual(scopedSessions.map((session) => session.session_id), [sessionId]);

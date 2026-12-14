@@ -106,7 +106,7 @@ a { word-break: break-all; color: #2c5282; }
 <p><strong>核心組件</strong>　不可變事件日誌 + 本機混合檢索 + 上下文壓縮 + 時間範圍復原</p>
 <p><strong>目標能力</strong>　對標商業產品的記憶管理能力，並以同條件基準驗證實際差距</p>
 <p><strong>設計原則</strong>　AI 負責判斷力，系統負責持久性</p>
-<p><strong>版本</strong>　v0.6.0　|　<strong>日期</strong>　2026-12-13</p>
+<p><strong>版本</strong>　v0.6.2　|　<strong>日期</strong>　2026-12-15</p>
 </div>
 </div>
 </div>
@@ -165,8 +165,8 @@ a { word-break: break-all; color: #2c5282; }
 <p>整个系统由四个严格分层的子系统构成，自底向上依次为：</p>
 
 <figure id="fig-1">
-<img src="assets/architecture.svg" alt="v0.6.0 四层架构图：不可变事件日志、确定性抽取与工作类型目录、可逆切换压缩、检索注入">
-<figcaption data-label="图 1">v0.6.0 本地 core 的四层事件溯源记忆架构；所有列出的能力均已实作</figcaption>
+<img src="assets/architecture.svg" alt="v0.6.2 四层架构图：不可变事件日志、确定性抽取与工作类型目录、可逆切换压缩、检索注入">
+<figcaption data-label="图 1">v0.6.2 本地 core 的四层事件溯源记忆架构；所有列出的能力均已实作</figcaption>
 </figure>
 
 <table>
@@ -257,7 +257,7 @@ a { word-break: break-all; color: #2c5282; }
 
 <figure id="fig-3">
 <img src="assets/agent-memory-loop.svg" alt="Directed memory 循環：capture、append-only 事件、驗證折疊、受預算注入、修正與 archive">
-<figcaption data-label="图 3">v0.6.0 的 directed memory 生命週期：刻意 capture、append-only 事件、驗證後折疊、受預算注入，以及以 ID 修正／supersede／archive</figcaption>
+<figcaption data-label="图 3">v0.6.2 的 directed memory 生命週期：刻意 capture、append-only 事件、驗證後折疊、受預算注入，以及以 ID 修正／supersede／archive</figcaption>
 </figure>
 
 <p>寫入路徑以內容指紋去重，重試具冪等性；在 <code>memories.lock</code> 下序列化，沒有 open session 時建立短命 helper session。讀取端逐 session 驗證、套用 tombstone、依 rev 取最新版本；同一 ID 重複 rev 直接 fail closed。Context 只在存在符合查詢的 active memory 時插入受預算限制的區段與 <code>memory_ids</code>，因此空 workspace 的既有輸出與 token 足跡不變。CLI <code>memories</code>、HTTP <code>/v1/memories</code>、SDK、四個 MCP 工具與 <code>fons_mnemosyne_memory_contract</code> prompt 共用同一個 core。</p>

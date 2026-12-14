@@ -95,6 +95,11 @@ test("generic record covers commands, todos, compaction, errors, and hybrid cont
     const recorder = manager.get("category-session");
     assert.ok(recorder);
     recorder.record({
+      type: "user_message",
+      messageId: "category-user",
+      text: "verify generic categories",
+    });
+    recorder.record({
       type: "command",
       name: "test",
       arguments: "unit",

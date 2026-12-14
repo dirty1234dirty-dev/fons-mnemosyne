@@ -4,6 +4,20 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-15
+
+### Changed
+
+- Memory is pull-only and relevance-gated. `systemContract()` no longer injects core memory files and now carries only the instruction contract plus a ledger pointer; `compactionContext()` queries with the last user message under an 800-token budget and injects nothing when there is no query.
+- `buildContext` filters core memory files and recent transcript events against query tokens, so unrelated memory is not rendered into context bundles.
+- MCP `fons_mnemosyne_context` and `fons_mnemosyne_memory` default budgets drop from 3,000 to 1,200 tokens. `fons_mnemosyne_recover` with `latest: true` caps `latest_markdown` at 8,000 characters; the full transcript is returned only when `full_markdown: true` is passed, and `fons_mnemosyne_session_markdown` is documented as explicit-request only.
+- Install templates (skill and `AGENTS.md`) now instruct pull-only recall with small budgets instead of dumping all memory or full transcripts.
+
+### Fixed
+
+- Leaked DSML tool-call markup (`｜DSML｜` and `|DSML|` invoke/parameter tags) is redacted from every prompt-facing derived view — `session.md`, recovery Markdown, pages, search hits, context bundles, hybrid memory, compaction, system contract, and MCP responses — while the raw hash-chained ledger keeps the original bytes.
+- Benchmark artifacts and verify snapshots were regenerated for 0.6.2 with the new package version and core tree hash.
+
 ## [0.6.1] - 2026-12-13
 
 ### Added
@@ -104,7 +118,9 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.0...main
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.2...main
+[0.6.2]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.3.0...v0.4.0
