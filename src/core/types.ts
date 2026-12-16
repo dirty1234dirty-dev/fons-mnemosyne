@@ -236,6 +236,8 @@ export interface FonsConfig {
   segmentMinEvents: number;
   segmentMinTokens: number;
   segmentMinConfidence: number;
+  segmentProactiveTokens: number;
+  segmentProactiveEvents: number;
 }
 
 export interface StartSessionOptions {

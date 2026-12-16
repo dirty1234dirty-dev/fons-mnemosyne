@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "benchmark": "directed-memories-v1",
-  "generated_at": "2026-12-14T17:40:34.524Z",
+  "generated_at": "2026-12-16T17:02:27.202Z",
   "code": {
-    "package_version": "0.6.2",
-    "dist_core_sha256": "c4b46e2b1acc3866dd1f47fc3d12aac6b8292a5fc4a9fa347f996d1a08f48eb7",
+    "package_version": "0.6.3",
+    "dist_core_sha256": "f01cd9e123536c3dc3e8865d01983f1973397d5d9a5980a0d3e06087e38520f9",
     "node": "v24.22.1"
   },
   "fixture": {
@@ -23,7 +23,7 @@
   },
   "retrieval_limit": 5,
   "context_budget": 3000,
-  "fixture_build_ms": 1326.0512,
+  "fixture_build_ms": 1260.9583,
   "metrics": {
     "recall_at_5": 1,
     "top1_accuracy": 1,
@@ -33,8 +33,8 @@
     "category_filter_accuracy": 1,
     "context_hit_rate": 1,
     "context_zero_overhead": 1,
-    "latency_p50_ms": 5.3527,
-    "latency_p95_ms": 6.3053
+    "latency_p50_ms": 5.7228,
+    "latency_p95_ms": 6.8669
   },
   "checks": [
     {
@@ -74,73 +74,73 @@
     {
       "type": "recall",
       "query": "staging deploy freeze",
-      "gold": "mem_0mxnk69f5153125667111",
+      "gold": "mem_0mxqdoxuw1b3e332cd657",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "tailwind dark mode tokens",
-      "gold": "mem_0mxnk69fq3b348fbbfcb1",
+      "gold": "mem_0mxqdoxvg5428a9ec2bdf",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "postgres connection pool",
-      "gold": "mem_0mxnk69ga1a1fee23905a",
+      "gold": "mem_0mxqdoxw0f95de99393e1",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "acme billing contact",
-      "gold": "mem_0mxnk69gud215eb38ec34",
+      "gold": "mem_0mxqdoxwje51158b4c583",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "release rollback checklist",
-      "gold": "mem_0mxnk69hf6d3560b64d69",
+      "gold": "mem_0mxqdoxx4556d8353c680",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "typescript strict preference",
-      "gold": "mem_0mxnk69i0bae567c0aea7",
+      "gold": "mem_0mxqdoxxo87b10ac5d119",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "m8ven listing review policy",
-      "gold": "mem_0mxnk69ik5ff43458a73e",
+      "gold": "mem_0mxqdoxy7dbd9522eb6df",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "git bash temp hygiene",
-      "gold": "mem_0mxnk69j5b1bbcd60e2b0",
+      "gold": "mem_0mxqdoxyxa5fd7f0a33ae",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "benchmark identity core hash",
-      "gold": "mem_0mxnk69jpd1cba24812d0",
+      "gold": "mem_0mxqdoxzh6715c5415635",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "never force push main",
-      "gold": "mem_0mxnk69ka6bcb2d56ccd4",
+      "gold": "mem_0mxqdoy01a95c439a4203",
       "rank": 1
     },
     {
       "type": "recall",
       "query": "release smoke procedure",
-      "gold": "mem_0mxnk69kue01585d81219",
+      "gold": "mem_0mxqdoy0k433ef8429e0b",
       "rank": 1
     },
     {
       "type": "contradiction",
       "query": "api timeout seconds",
-      "gold": "mem_0mxnk69m0c53ad316d028",
+      "gold": "mem_0mxqdoy1uf7a43bca7816",
       "rank": 1,
       "old_status": "superseded",
       "new_status": "active",
@@ -149,7 +149,7 @@
     {
       "type": "contradiction",
       "query": "deploy window day",
-      "gold": "mem_0mxnk69n564d133ebe0ac",
+      "gold": "mem_0mxqdoy2z8da3f5e636f0",
       "rank": 1,
       "old_status": "superseded",
       "new_status": "active",
@@ -158,7 +158,7 @@
     {
       "type": "contradiction",
       "query": "cache ttl product pages",
-      "gold": "mem_0mxnk69oacaa1f5a3b74a",
+      "gold": "mem_0mxqdoy43f66f9444068e",
       "rank": 1,
       "old_status": "superseded",
       "new_status": "active",
@@ -167,20 +167,20 @@
     {
       "type": "archive",
       "query": "legacy php checker owner",
-      "archived_id": "mem_0mxnk69ow6aa2c4501edd",
+      "archived_id": "mem_0mxqdoy4n222001e5599c",
       "archived_returned": false
     },
     {
       "type": "archive",
       "query": "discontinued pricing tiers",
-      "archived_id": "mem_0mxnk69q22b9b5700e63a",
+      "archived_id": "mem_0mxqdoy5sccaad9624b81",
       "archived_returned": false
     },
     {
       "type": "category",
       "query": "release",
       "category": "rules",
-      "gold": "mem_0mxnk69hf6d3560b64d69",
+      "gold": "mem_0mxqdoxx4556d8353c680",
       "rank": 1,
       "all_in_category": true
     },
@@ -188,7 +188,7 @@
       "type": "category",
       "query": "timeout",
       "category": "decision",
-      "gold": "mem_0mxnk69m0c53ad316d028",
+      "gold": "mem_0mxqdoy1uf7a43bca7816",
       "rank": 1,
       "all_in_category": true
     },
@@ -196,74 +196,74 @@
       "type": "category",
       "query": "smoke",
       "category": "skill",
-      "gold": "mem_0mxnk69kue01585d81219",
+      "gold": "mem_0mxqdoy0k433ef8429e0b",
       "rank": 1,
       "all_in_category": true
     },
     {
       "type": "context-hit",
       "query": "staging deploy freeze",
-      "gold": "mem_0mxnk69f5153125667111",
+      "gold": "mem_0mxqdoxuw1b3e332cd657",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "tailwind dark mode tokens",
-      "gold": "mem_0mxnk69fq3b348fbbfcb1",
+      "gold": "mem_0mxqdoxvg5428a9ec2bdf",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "postgres connection pool",
-      "gold": "mem_0mxnk69ga1a1fee23905a",
+      "gold": "mem_0mxqdoxw0f95de99393e1",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "acme billing contact",
-      "gold": "mem_0mxnk69gud215eb38ec34",
+      "gold": "mem_0mxqdoxwje51158b4c583",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "release rollback checklist",
-      "gold": "mem_0mxnk69hf6d3560b64d69",
+      "gold": "mem_0mxqdoxx4556d8353c680",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "typescript strict preference",
-      "gold": "mem_0mxnk69i0bae567c0aea7",
+      "gold": "mem_0mxqdoxxo87b10ac5d119",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "m8ven listing review policy",
-      "gold": "mem_0mxnk69ik5ff43458a73e",
+      "gold": "mem_0mxqdoxy7dbd9522eb6df",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "git bash temp hygiene",
-      "gold": "mem_0mxnk69j5b1bbcd60e2b0",
+      "gold": "mem_0mxqdoxyxa5fd7f0a33ae",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "benchmark identity core hash",
-      "gold": "mem_0mxnk69jpd1cba24812d0",
+      "gold": "mem_0mxqdoxzh6715c5415635",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "never force push main",
-      "gold": "mem_0mxnk69ka6bcb2d56ccd4",
+      "gold": "mem_0mxqdoy01a95c439a4203",
       "hit": true
     },
     {
       "type": "context-hit",
       "query": "release smoke procedure",
-      "gold": "mem_0mxnk69kue01585d81219",
+      "gold": "mem_0mxqdoy0k433ef8429e0b",
       "hit": true
     },
     {

@@ -15,7 +15,7 @@ import { snapshot } from "./core/code.js";
 import { diffStats, unifiedDiff } from "./core/diff.js";
 import { isBlobRef, resolveBlob } from "./core/blob.js";
 import { assertRecordingEnabled } from "./core/ledger.js";
-import { compactOnWorkTypeSwitch } from "./core/segment.js";
+import { compactSegmentOnTurn } from "./core/segment.js";
 import {
   defangToolMarkup,
   ensureDir,
@@ -423,7 +423,8 @@ This workspace has a persistent, event-sourced memory. A provider-neutral record
 - If a session is interrupted, its full \`session.md\` and \`recovery/<id>.md\` must exist. Core CLI/HTTP/MCP initialization must stop on recovery failure (fails closed); the optional OpenCode adapter fails open, reports the error, retries later, and never claims recovery succeeded. Read the recovery view only when resuming that interrupted work; never inject recovery or memory views by default.
 - When the user asks to end the session, call \`fons_mnemosyne_session_close\` (or \`fons-mnemosyne session close\`); it writes the final Markdown and a code snapshot.
 - At a decision, plan change, set of edits, or before compaction, call \`fons_mnemosyne_checkpoint\` with a short factual note. Do not invent facts, timestamps, IDs, file contents, or completed actions.
-- Memory is pull-only and relevance-gated. Do not load memory, recovery views, or context by default. Only when the current task or user question depends on earlier work (interrupted task, earlier decisions, changes, or an explicit request), call \`fons_mnemosyne_search\` with specific keywords or \`fons_mnemosyne_context\`/\`fons_mnemosyne_memory\` with a targeted query and a small budget (600–1200 tokens). Never dump all memories or full transcripts into the conversation; do not call \`fons_mnemosyne_session_markdown\` or request \`full_markdown\` unless the user explicitly asks for the complete transcript.
+- Memory is pull-only and relevance-gated. Trigger one small targeted recall when the task continues, resumes, or modifies earlier work: interrupted task, existing file/feature/decision not in current context, explicit recall request, or references like "last time"/"before"/"上次"/"之前"/"接續"/"continue". Call \`fons_mnemosyne_search\` or \`fons_mnemosyne_context\`/\`fons_mnemosyne_memory\` with concrete keywords, file names, symbols, or error text and a small budget (600–1200 tokens); use \`fons_mnemosyne_memories\` for stored preferences, rules, and project facts, and \`fons_mnemosyne_search\` for past events and file history. Call \`fons_mnemosyne_recover { latest: true }\` only for an interrupted session. Skip memory only for brand-new self-contained tasks; when a trigger matches, do not stop at zero recall calls just because recall was not explicitly requested. Never dump all memories or full transcripts; do not call \`fons_mnemosyne_session_markdown\` or request \`full_markdown\` unless the user explicitly asks for the complete transcript.
+- Proactive compaction: at decisions, plan changes, large tool outputs, or a topic/work-type switch, call \`fons_mnemosyne_checkpoint\` before the host context fills. Automatic reversible segment compaction runs on work-type switches and when the current segment reaches 8000 tokens or 40 events (checked at user-message boundaries and recorder idle); treat summaries as pointers and verify details through their source event IDs.
 - Before changing code that came from an earlier conversation, call \`fons_mnemosyne_change_log\` (filter by path or topic) and \`fons_mnemosyne_change_show\` for the exact diff, before/after content, and hunk lines. Each file change carries session, message, call, and event anchors; \`superseded\` and \`current_state\` reveal stale records or unrecorded drift. Never edit from memory alone.
 - Time-range deletion: \`fons_mnemosyne_forget\` is a dry run unless \`apply: true\`; show the impact first. Undo with \`fons_mnemosyne_restore\` and the manifest id. Code restoration uses \`fons_mnemosyne_code_restore\` (as-of or undo).
 
@@ -593,7 +594,7 @@ export class SessionRecorder {
         if (key && this.recordedMessages.has(key)) return null;
         const text = redactSecretText(input.text ?? "");
         if (text) this.lastUserText = text;
-        compactOnWorkTypeSwitch(this.config, ledger, text);
+        compactSegmentOnTurn(this.config, ledger, text);
         const event = ledger.append(
           "user.message",
           {
@@ -952,7 +953,7 @@ export class SessionRecorder {
     const text = redactSecretText(texts.join("\n\n").trim());
     if (!text && !attachments.length) return;
     if (text) this.lastUserText = text;
-    compactOnWorkTypeSwitch(this.config, ledger, text);
+    compactSegmentOnTurn(this.config, ledger, text);
 
     ledger.append(
       "user.message",
@@ -1373,6 +1374,11 @@ export class SessionRecorder {
   idle(): void {
     this.flushPending();
     const ledger = this.ensureLedger();
+    try {
+      compactSegmentOnTurn(this.config, ledger);
+    } catch (error) {
+      this.logError(error);
+    }
     const now = Date.now();
     const newEvents = ledger.meta.last_seq > this.lastCheckpointSeq;
     if (newEvents && now - this.lastCheckpointAt >= 30_000) {

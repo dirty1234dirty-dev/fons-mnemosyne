@@ -43,6 +43,7 @@ import {
   visibleSessionView,
 } from "./visibility.js";
 import { isBlobRef, resolveBlob } from "./blob.js";
+import { isSegmentCompactionPayload } from "./segment.js";
 import {
   WORK_TYPES,
   eventMatchesWorkTypes,
@@ -512,7 +513,16 @@ function transcriptText(config: FonsConfig, event: FonsEvent): string {
     if (payload.tokens_before !== undefined && payload.tokens_after !== undefined) {
       add("tokens", `${payload.tokens_before} → ${payload.tokens_after}`);
     }
-    add("transition", `${payload.from_work_type ?? "?"} → ${payload.to_work_type ?? "?"}`);
+    if (
+      typeof payload.from_work_type === "string" &&
+      typeof payload.to_work_type === "string" &&
+      payload.from_work_type !== payload.to_work_type
+    ) {
+      add("transition", `${payload.from_work_type} → ${payload.to_work_type}`);
+    } else if (typeof payload.to_work_type === "string") {
+      add("work_type", payload.to_work_type);
+    }
+    if (typeof payload.trigger === "string") add("trigger", payload.trigger);
   } else {
     for (const key of ["text", "note", "message", "summary", "path", "tool", "output", "content"]) {
       add(key === "text" || key === "note" || key === "message" ? "" : key, payload[key]);
@@ -540,10 +550,9 @@ function loadTranscript(
   });
   const switchEvent = [...events].reverse().find((event) => {
     if (event.type !== "compaction") return false;
-    const payload = eventPayloadRecord(config, event);
-    return payload.trigger === "work_type_switch" || payload.reason === "work_type_switch";
+    return isSegmentCompactionPayload(eventPayloadRecord(config, event));
   });
-  const cutoff = switchEvent ? workTypeSwitchToSeq(config, switchEvent) : undefined;
+  const cutoff = switchEvent ? segmentCompactionToSeq(config, switchEvent) : undefined;
   const after =
     cutoff === undefined
       ? []
@@ -564,7 +573,7 @@ function loadTranscript(
   }));
 }
 
-function workTypeSwitchToSeq(config: FonsConfig, event: FonsEvent): number | undefined {
+function segmentCompactionToSeq(config: FonsConfig, event: FonsEvent): number | undefined {
   const value = eventPayloadRecord(config, event).to_seq;
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }

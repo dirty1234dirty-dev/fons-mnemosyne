@@ -172,7 +172,8 @@ function buildTurns(config: FonsConfig, events: FonsEvent[]): Turn[] {
     } else if (event.type === "checkpoint") {
       current.text += `\nCHECKPOINT: ${str(p.note) ?? ""}`;
     } else if (event.type === "compaction") {
-      current.text += `\nCOMPACTION: ${str(p.reason) ?? ""}`;
+      const summary = str(p.summary) ?? "";
+      current.text += `\nCOMPACTION: ${str(p.reason) ?? ""}${summary ? `\n${summary}` : ""}`;
     } else if (event.type === "note") {
       current.text += `\nNOTE: ${textField(config, p.text)}`;
     } else if (event.type === "error") {

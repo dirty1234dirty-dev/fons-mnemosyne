@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="授權 — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="測試 — 354 個測試" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="測試 — 363 個測試" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 354 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 363 個自動化測試 · TypeScript strict · local-first 離線核心</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <b>繁體中文</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ru.md">Русский</a></p>
 
@@ -25,11 +25,12 @@
 
 > **實測節省（2026-12-13）：** 以 context 檢索取代重讀完整歷史，在真實 61 KB 工作區 session 上**節省 89.2% token**（15,333 → 1,659），在 96 事件的 natural 夾具上**節省 96.4%**（每查詢 377 token）；recall@20 1.00 · precision@20 0.90 · 精度不變。[方法與原始數據](docs/TOKEN-SAVINGS.md)。
 
-> **0.6.2 新增** — [發行說明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.2) · [變更記錄](CHANGELOG.md)
+> **0.6.3 新增** — [發行說明](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.3) · [變更記錄](CHANGELOG.md)
 >
-> - **Pull-only、依相關性取用記憶：** system contract 只含指令，不再自動注入 core memory 檔案；compaction 與 context 僅依最後一則使用者訊息檢索相關條目並限制預算（800 / 1,200 token）；`recover latest` 上限 8,000 字元，除非明確傳 `full_markdown: true`。
-> - **向提示詞輸出的檢視清除 DSML 工具呼叫標記：** 外洩的 `｜DSML｜` / `|DSML|` 標記在 Markdown、pages、搜尋、context、混合記憶、compaction 與 MCP 回應中替換為 `[redacted tool-call markup]`，原始帳本仍保留原始位元組。
-> - **承襲 0.6.0 / 0.5.0：** 可執行 `fons-mnemosyne-mcp` bin、六類 directed memory 與覆蓋率感知檢索、時間 × 工作類型目錄、可逆切換壓縮。
+> - **主動段落壓縮：** 當作用中段落達到 8,000 token 或 40 個事件，會在下一次 `user.message` 前與 recorder idle 時寫入同類型的 `proactive_size` 壓縮（設為 `0` 可停用單一門檻），且僅次於工作類型切換；context、混合記憶、`session.md`、page 與 catalog 都會呈現可逆摘要鏈。
+> - **精準優先檢索：** 英文詞形正規化、邊界安全 token 集合、查詢詞覆蓋門檻，以及複合識別字精確比對，消除子字串誤命中；沒有可索引詞彙的查詢不再回傳任何命中。
+> - **更明確的觸發指引：** skill、AGENTS 區塊、MCP 工具描述與內附提示詞說明續接／恢復／既有工作檔案的召回時機、中英關鍵詞、小幅預算，以及主動 checkpoint／壓縮規則。
+> - **承襲 0.6.2 / 0.6.0 / 0.5.0：** pull-only 相關性記憶、DSML 清除、可執行 `fons-mnemosyne-mcp` bin、六類 directed memory 與覆蓋率感知檢索、時間 × 工作類型目錄、可逆切換壓縮。
 
 > Fons — 泉源。Mnemosyne — 記憶。一口在自己的機器上運作、可驗證的記憶之泉。
 
@@ -67,17 +68,17 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 套件 | `fons-mnemosyne` 0.6.2，ESM，TypeScript strict |
+| 套件 | `fons-mnemosyne` 0.6.3，ESM，TypeScript strict |
 | 授權 | AGPL-3.0-only（商用授權請洽 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)） |
 | 執行環境 | Node.js ≥ 22.5；不需要資料庫、雲端帳號、模型或 embedding key |
 | 唯一真相 | 只追加、hash-chained 的 JSONL 帳本，加上 content-addressed blob 儲存 |
 | 衍生視圖 | `session.md`、recovery Markdown、pages、summary、文件索引、context bundle |
 | 主打能力 | 六類別 directed memories 與 supersede／archive；時間 × 工作類型 catalog；可逆切換壓縮；證據把關的混合檢索；時間範圍 forget/restore；shadow Git 程式碼歷史 |
-| 驗證狀態 | 354 個自動化測試 · 353 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
+| 驗證狀態 | 363 個自動化測試 · 362 通過 · 1 個平台略過（Windows symlink）· 0 失敗 |
 | 基準測試 | CodeLedgerBench exact / natural · 10,001 份文件 ingest · 43 筆 directed-memory 夾具 · 付費對照 `not_run` |
 | 實測 token 節省 | 真實 session 89.2% · natural 夾具 96.4%（recall@20 1.00、precision@20 0.90、精度不變） |
 | 介面 | CLI、本地 HTTP API 與 dashboard、TypeScript SDK、MCP server、OpenCode recorder |
-| 狀態 | v0.6.2 本地優先預覽版；設計上為單使用者 |
+| 狀態 | v0.6.3 本地優先預覽版；設計上為單使用者 |
 
 ---
 
@@ -263,7 +264,7 @@ fons-mnemosyne restore --latest
 - 確認前不進入常態 context。
 - 已確認偏好寫入緊湊、受管理的 `adaptation.md`，並遵守 forget/restore。
 
-### 13. 時間 × 工作類型 catalog 與切換壓縮
+### 13. 時間 × 工作類型 catalog 與段落壓縮
 
 <p align="center">
   <img src="assets/work-type-catalog.svg" alt="工作類型流程：分類每則使用者訊息，只在 token 真的變少時寫入可逆切換壓縮，再把已驗證 page 依時間與工作類型分桶；context 使用摘要加上切換後事件" width="100%">
@@ -271,9 +272,9 @@ fons-mnemosyne restore --latest
 
 - 每一頁與事件都會由確定性雙語分類器標上工作類型（`coding`、`debugging`、`planning`、`research`、`writing`、`product`、`operations`、`data`、`general`）：加權關鍵字加上 code fence、原始檔路徑、stack trace 與 build/infra 指令等結構訊號。不需要 LLM 或 embedding key。
 - `catalog` 把可見 page 分到 hour/day/week/month 桶，可依時間範圍、session、工作類型與關鍵字過濾；同一組 `work_type` 也可用於 CLI、HTTP API、SDK 與 MCP 的 `search`、`context`、hybrid `memory` 與 `consolidate`。
-- 當使用者開始不同類型的工作，所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）都會在新訊息前寫入可逆的 `work_type_switch` compaction：對前一段對話做確定性 extractive 摘要（requests、decisions、TODOs、files、commands、errors、tokens 前後），並附來源 event IDs。之後的 context 與 hybrid memory 只帶摘要加上切換後事件，不再重播舊逐字稿。
-- 摘要保證比被取代的段落使用更少 token（CJK 文字會確定性縮減字元預算）；若無法縮小就不寫入，dedupe 重播也不會重複觸發。
-- 原文永不刪除。摘要是指標：每個細節都能透過 event ID 回到 hash-chained ledger。可用 `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0` 停用。
+- 段落壓縮有兩種觸發條件。當使用者開始不同類型的工作，所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）都會在新訊息前寫入可逆的 `work_type_switch` compaction；當目前片段達到主動預算（預設 8,000 tokens 或 40 events，於 `user.message` 前與 recorder idle 檢查），則寫入同類型的 `proactive_size` compaction，讓長時間單一主題對話也保持有界。兩者都對前一段對話做確定性 extractive 摘要（requests、decisions、TODOs、files、commands、errors、tokens 前後），並附來源 event IDs。之後的 context 與 hybrid memory 只帶摘要加上後續事件，不再重播舊逐字稿。
+- 摘要保證比被取代的段落使用更少 token（CJK 文字會確定性縮減字元預算）；若無法縮小就不寫入，dedupe 重播也不會重複觸發；兩種條件同時成立時，工作類型切換優先。
+- 原文永不刪除。摘要是指標：每個細節都能透過 event ID 回到 hash-chained ledger。可用 `FONS_MNEMOSYNE_SEGMENT_PROACTIVE_TOKENS`、`FONS_MNEMOSYNE_SEGMENT_PROACTIVE_EVENTS` 調整（設 `0` 停用單一門檻）；設 `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0` 停用全部。
 - 方向參考 [Headroom](https://github.com/headroomlabs-ai/headroom) 的本地可逆壓縮；未複製其程式碼，另加入工作類型分段與逐事件錨點。
 
 ### 14. Directed memories 與 agent memory contract
@@ -526,7 +527,7 @@ Snapshot 存在 Fons 資料目錄下獨立的 Git repo，絕不寫入使用者�
 
 自然語言判定是確定性規則：切句、以 SKU/名稱/別名比對既有商品、抽取價格（含幣別推斷）、規格指定與變更、新增商品與停產語句，回傳 classification、逐項 candidates、confidence、`should_store` 與 `requires_confirmation`。判定本身不寫入；只有 CLI `product apply`、`POST /v1/products/detect` 的 `apply: true`、MCP `product_apply` 的 `confirm: true` 是寫入路徑。
 
-### 工作類型 catalog 與切換壓縮
+### 工作類型 catalog 與段落壓縮
 
 `src/core/worktypes.ts` 以加權雙語關鍵字加上結構訊號（code fence、原始檔副檔名、stack trace、build/test/infra 指令）分類文字；NFKC + lowercase、CJK 子字串計數、英語詞邊界比對。低於 3 分、compact 長度 <8、前兩名分數接近，或短且低分，都回 `general`。信心為 `top / (top + second + 1.5)`，結果附 `reason` 與 `signals` 方便除錯。
 
@@ -534,7 +535,7 @@ Page 依估算 tokens 加權投票 user turn 的分類，保留最高分 40% 以
 
 `catalog.ts` 依本地時間把可見 page 分到 hour/day/week/month 桶（週從週一開始），套用時間範圍、session、工作類型與關鍵字過濾，回傳工作類型統計與 `segment_compactions`。limit 由最新桶開始分配，`truncated` 明確標示。唯讀路徑不改寫 ledger；MCP catalog 工具嚴格唯讀，缺少新鮮 page cache 時會回報警告。CLI `catalog --ensure` 可補建缺少的衍生 page cache，仍可從 ledger 重建。
 
-所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）共用 `compactOnWorkTypeSwitch()` 無狀態重建目前段：每次 user message 前，若新分類不同、達到 `segmentMinConfidence`，且前段達到 `segmentMinEvents`／`segmentMinTokens`，就 append `compaction`：`reason: work_type_switch`、from/to、`from_seq`／`to_seq`／`trigger_seq`、來源 event IDs、事件數、tokens 前後、ratio、summary、key points、files、commands 與 errors。CJK 段落的字元預算會確定性縮減，摘要 token 未下降就不寫入；dedupe 重播不重複觸發。`buildContext` 與 hybrid transcript 以摘要加上切換後事件取代切換前事件；archived pages 與 search 仍能取回原始細節。
+所有 `user.message` 寫入路徑（recorder、CLI `record`、HTTP `POST /v1/records`）與 recorder idle 共用 `compactSegmentOnTurn()` 無狀態重建目前段：當新訊息的分類不同、達到 `segmentMinConfidence`，且前段達到 `segmentMinEvents`／`segmentMinTokens` 時觸發 `work_type_switch`；或目前片段達到 `segmentProactiveTokens`（預設 8,000）／`segmentProactiveEvents`（預設 40）時觸發 `proactive_size`。兩者同時成立時工作類型切換優先；主動門檻設為 `0` 即停用該維度。每次 append `compaction`：`trigger`／`reason`、`proactive_reason`、from/to、`from_seq`／`to_seq`／`trigger_seq`、來源 event IDs、事件數、tokens 前後、ratio、summary、key points、files、commands 與 errors。CJK 段落的字元預算會確定性縮減，摘要 token 未下降就不寫入；dedupe 重播不重複觸發。`buildContext`、hybrid memory、session Markdown、pages 與 catalog 都識別這兩種觸發，以摘要鏈加上後續事件取代壓縮前事件；archived pages 與 search 仍能取回原始細節。
 
 ### 介面與共用核心
 
@@ -586,9 +587,9 @@ Page 依估算 tokens 加權投票 user turn 的分類，保留最高分 40% 以
 | 硬預算 | Core memory 上限 1,200 估算 token，確定性裁切；hybrid bundle 預設 1,200（compaction 800）。 |
 | Revision-keyed page cache | ledger sequence/hash 沒變就重用 page；只有 session tips 或 tombstones 變動才重建索引。 |
 | 六段壓縮 | Working、episodic、archival、graph、evidence、recent transcript 各有上限；決策、open loop、錯誤與有 citation 的事實優先保留。 |
-| 工作類型切換壓縮 | 使用者切換工作類型時，前一段在 context 中由有界的 extractive 摘要取代；原文仍可用 event ID 取回，節省不依賴丟棄證據。 |
+| 段落壓縮 | 使用者切換工作類型，或目前片段達到主動預算（預設 8,000 tokens／40 events）時，前一段在 context 中由有界的 extractive 摘要取代；原文仍可用 event ID 取回，節省不依賴丟棄證據。 |
 | 沒有隱藏模型呼叫 | 核心不需要 LLM/embedding key。只有呼叫端注入 provider 才跑 cosine rerank；失敗回退本地。 |
-| 用證據取代大量 context | Exact fixture 實測：evidence 7,075 tokens，BM25-event 23,237 tokens（少約 70%），兩邊 supported accuracy 都是 1.00。Natural fixture：12,079 vs 23,298（少約 48%），同樣 1.00 vs 1.00。 |
+| 用證據取代大量 context | Exact fixture 實測：evidence 7,075 tokens，BM25-event 24,336 tokens（少約 70%），兩邊 supported accuracy 都是 1.00。Natural fixture：12,079 vs 24,289（少約 50%），同樣 1.00 vs 1.00。 |
 
 ### 誠實界線
 
@@ -606,29 +607,29 @@ Page 依估算 tokens 加權投票 user turn 的分類，保留最高分 40% 以
 
 | 指標 | Evidence bundle | 最強本地 baseline（BM25 events） |
 | --- | ---: | ---: |
-| TAU / 1k tokens | **0.1413** | 0.0349 |
+| TAU / 1k tokens | **0.1413** | 0.0333 |
 | Supported-accuracy proxy | **1.00** | 1.00 |
 | R@20 | **1.00** | 1.00 |
-| 渲染證據精確度 @20 | **1.00** | 0.410 |
+| 渲染證據精確度 @20 | **1.00** | 0.406 |
 | 矛盾揭露 | **1.00** | 0.00 |
 | 拒答準確率 | **1.00** | 1.00 |
-| Evidence tokens | **7,075** | 23,237 |
-| TAU ratio | **4.05×** | 1.00× |
-| p50 / p95 latency | **6.18 / 8.72 ms** | 20.79 / 25.89 ms |
+| Evidence tokens | **7,075** | 24,336 |
+| TAU ratio | **4.24×** | 1.00× |
+| p50 / p95 latency | **5.84 / 8.43 ms** | 20.27 / 22.70 ms |
 
-32 題中有 28 題內嵌 gold dedupe selector，22 題 answerable 全部 selector-assisted。**4.05× 是 oracle-assisted 上限，不是自然語言結果。**
+32 題中有 28 題內嵌 gold dedupe selector，22 題 answerable 全部 selector-assisted。**4.24× 是 oracle-assisted 上限，不是自然語言結果。**
 
 ### CodeLedgerBench · natural fixture
 
 | 指標 | Evidence bundle | 最強本地 baseline（BM25 events） |
 | --- | ---: | ---: |
-| TAU / 1k tokens | **0.0816** | 0.0346 |
+| TAU / 1k tokens | **0.0816** | 0.0332 |
 | Supported-accuracy proxy | **1.00** | 1.00 |
 | R@20 | **1.00** | 1.00 |
 | 渲染證據精確度 @20 | **0.903** | 0.372 |
 | 矛盾揭露 | **1.00** | 0.00 |
-| Evidence tokens | **12,079** | 23,298 |
-| TAU ratio | **2.36×** | 1.00× |
+| Evidence tokens | **12,079** | 24,289 |
+| TAU ratio | **2.46×** | 1.00× |
 
 Natural fixture 是 **0/32 selector**，但仍有 24/32 提到 session、22/32 提到 event role，所以它是「無 selector」而非完全自由。兩種 fixture 的 supported-accuracy delta 都是 0，因此 acceptance 用 **−0.05 non-inferiority**，不是宣稱原始準確率領先。
 
@@ -637,7 +638,7 @@ Natural fixture 是 **0/32 selector**，但仍有 24/32 提到 session、22/32 �
 | 指標 | 結果 |
 | --- | ---: |
 | 文件數 | **10,001** |
-| Ingest 吞吐 | 96 docs/s（104.7 秒） |
+| Ingest 吞吐 | 112 docs/s（89.3 秒） |
 | 索引重建 | 1,723 docs/s（5.81 秒） |
 | Recall@20 | 1.00（100 題 marker 查詢） |
 | 查詢延遲 | median 30.84 ms · p95 38.88 ms · max 195.96 ms |
@@ -950,7 +951,7 @@ fons-mnemosyne export <session-id> --format md --out session.md
 | Namespace 隔離 | Namespaces | Spaces（1–64 字元，禁止控制字元與斜線） | 同上 |
 | Profiles | 有 | `profile` CLI / `GET /v1/profile`，附來源 | `src/tests/profile.test.ts` |
 | Temporal / 關聯 | 引擎內 temporal graph | Provenance graph + evidence 衝突時間線；不是語意 KG | `src/tests/graph.test.ts`、`memory.test.ts` |
-| Context 壓縮 | 引擎內 | 六段 token 預算 + priority extraction + 確定性 consolidation + 可逆工作類型切換壓縮 | `src/tests/memory.test.ts`、`segment-compaction.test.ts` |
+| Context 壓縮 | 引擎內 | 六段 token 預算 + priority extraction + 確定性 consolidation + 可逆工作類型切換與主動大小段落壓縮 | `src/tests/memory.test.ts`、`segment-compaction.test.ts` |
 | 時間 × 工作類型檢索 | 未公開 | 確定性雙語分類器、hour/day/week/month catalog、search/context/memory/consolidate 的 `work_type` 過濾 | `src/tests/catalog.test.ts`、`worktypes.test.ts` |
 | API / SDK | 雲端 API/SDK；自架無 OSS dashboard | 本機 HTTP API、TypeScript client、MCP、CLI | `src/tests/server.test.ts` |
 | Dashboard | 雲端 console；自架無 OSS dashboard | token-gated 唯讀 dashboard（HttpOnly cookie、CSP、escaping） | 同上 |
@@ -982,7 +983,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger、sessions、pages、search、memory、evidence、documents、
 │   │                    # tombstones、code history、profile、graph、adaptation、config、util
 │   ├── adapters/        # 可選 OpenCode types
-│   ├── tests/           # 354 個 node:test
+│   ├── tests/           # 363 個 node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # 型別化 TypeScript client
@@ -1008,7 +1009,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 354 個測試（353 pass、1 個 Windows symlink EPERM skip）
+npm test                 # 363 個測試（362 pass、1 個 Windows symlink EPERM skip）
 npm run test:package     # pack 後在乾淨 consumer 安裝並驗證 CLI/API/MCP/SDK
 npm run demo             # 暫存工作區跑完整流程；-- --keep 保留
 npm run bench            # exact fixture
@@ -1044,7 +1045,7 @@ node dist/cli.js doctor
 **資料存在哪裡？**
 預設在工作區的 `.fons-mnemosyne/`；設定 `FONS_MNEMOSYNE_HOME` 時則放在該路徑下。帳本是 `sessions/<id>/events.jsonl`，其餘都是衍生檔案。
 
-**為什麼說 354 個測試，卻只有 353 通過？**
+**為什麼說 363 個測試，卻只有 362 通過？**
 有一個測試在 Windows 上被略過，因為建立 symlink 需要測試執行器不假設具備的權限。Skip 不是 pass，也不是 fail；數字照實呈現。
 
 **寫入途中程式崩潰會怎樣？**
@@ -1054,7 +1055,7 @@ Append 有鎖、fsync 與原子 metadata 替換。最後一行撕裂或 meta tip
 Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone manifest 隱藏該範圍。物理抹除尚未實作，列在 roadmap。
 
 **可以上 production 嗎？**
-目前是 v0.6.2 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
+目前是 v0.6.3 本地優先預覽版，針對單使用者工作區。沒有 TLS、認證、rate limiting 或多租戶；不要把 API 暴露到網際網路。
 
 **可以放進閉源產品嗎？**
 授權是 AGPL-3.0-only。閉源或託管商用需要另外授權，請透過 [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne) 聯絡 OLITHM。
@@ -1063,7 +1064,7 @@ Forget 是軟刪除：帳本維持 append-only，衍生視圖透過 tombstone ma
 
 ## 搜尋關鍵字
 
-Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、AI agent 持久記憶、chat 與 coding session 記憶、**MCP memory server**、明確的 MCP tool annotations、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、**context 壓縮**、**記憶壓縮**、省 token 記憶、對話摘要、**時間 × 工作類型記憶 catalog**、依時間檢索記憶、工作類型分類、工作類型切換摘要、prompt cache 友善記憶、context window 管理、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史、來源追溯與證據把關檢索，以及免向量資料庫（不需 SQLite、不需託管向量庫）的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
+Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長期記憶**、AI agent 持久記憶、chat 與 coding session 記憶、**MCP memory server**、明確的 MCP tool annotations、本地優先 RAG、BM25 混合檢索、事件溯源審計帳本、**context 壓縮**、**記憶壓縮**、省 token 記憶、對話摘要、**時間 × 工作類型記憶 catalog**、依時間檢索記憶、工作類型分類、工作類型切換與主動段落壓縮摘要、prompt cache 友善記憶、context window 管理、session 恢復、時間範圍 forget/restore、shadow Git 程式歷史、來源追溯與證據把關檢索，以及免向量資料庫（不需 SQLite、不需託管向量庫）的離線檢索。可透過 MCP server 或 CLI，用於 OpenCode、Claude Code、Codex、Cursor 等支援 MCP 的 host。
 
 ---
 
@@ -1081,7 +1082,7 @@ Fons-Mnemosyne's 也常被以下描述找到：**AI agent 記憶**、**LLM 長�
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (34)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

@@ -14,7 +14,9 @@ import {
   updateMemory,
 } from "../core/memories.js";
 import { assertValidEventType } from "../core/ledger.js";
-import { buildContext } from "../core/search.js";
+import { buildContext, search, searchEvents, setCoreMemory } from "../core/search.js";
+import { normalizeSearchToken, searchTokens } from "../core/insights.js";
+import { searchDocuments } from "../core/documents.js";
 import { getSession, startSession, closeSession } from "../core/sessions.js";
 import { applyForget, restoreForget } from "../core/tombstones.js";
 import { makeWorkspace } from "./helpers.js";
@@ -472,6 +474,130 @@ test("directed memory validation and reserved event types fail closed", () => {
       () => createMemory(ws.config, { title: "x", text: "y" }, { sessionId: closed.meta.id }),
       /memories need an open session/,
     );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("search tokens normalize English morphology and keep CJK bigrams", () => {
+  assert.equal(normalizeSearchToken("deploying"), normalizeSearchToken("deployed"));
+  assert.equal(normalizeSearchToken("deploying"), normalizeSearchToken("deploy"));
+  assert.equal(normalizeSearchToken("decided"), normalizeSearchToken("decide"));
+  assert.equal(normalizeSearchToken("migrating"), normalizeSearchToken("migrated"));
+  assert.deepEqual(searchTokens("資料庫遷移"), ["資料", "料庫", "庫遷", "遷移"]);
+  assert.ok(searchTokens("server/search.ts").includes("server"));
+  assert.ok(searchTokens("oracle.key").includes("oracl"));
+});
+
+test("memory search matches normalized tokens without substring false positives", () => {
+  const ws = makeWorkspace("fons-mnemosyne-directed-boundary-");
+  try {
+    const session = startSession(ws.config, { title: "Boundary matching" });
+    const sessionId = session.meta.id;
+    createMemory(
+      ws.config,
+      {
+        category: "project",
+        title: "Latest release category",
+        text: "The category is billing; deployed static sites to the preview server.",
+      },
+      { sessionId },
+    );
+    assert.equal(searchMemories(ws.config, "cat").length, 0);
+    assert.equal(searchMemories(ws.config, "test").length, 0);
+    assert.equal(searchMemories(ws.config, "deploying sites").length, 1);
+    assert.equal(searchMemories(ws.config, "??? deploy").length, 1);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("queries without searchable terms do not return pages, events, or context", () => {
+  const ws = makeWorkspace("fons-mnemosyne-search-tokenless-");
+  try {
+    const session = startSession(ws.config, { title: "Tokenless queries" });
+    const event = session.append("user.message", { text: "tokenless-query-canary event content" });
+    assert.ok(event);
+    setCoreMemory(ws.config, "canary", "tokenless-query-canary core content");
+    assert.equal(search(ws.config, "???").length, 0);
+    assert.equal(searchEvents(ws.config, "???").length, 0);
+    assert.equal(searchDocuments(ws.config, "???").length, 0);
+    const context = buildContext(ws.config, "???", { budget: 1200, ensurePages: false });
+    assert.deepEqual(context.page_ids, []);
+    assert.deepEqual(context.event_ids, []);
+    assert.deepEqual(context.core_files, []);
+    assert.doesNotMatch(context.markdown, /tokenless-query-canary/);
+    const empty = buildContext(ws.config, "", { budget: 1200, ensurePages: false });
+    assert.ok(empty.event_ids.includes(event.event_id));
+    assert.ok(empty.core_files.includes("canary.md"));
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("context gating requires query coverage for core memory and transcript", () => {
+  const ws = makeWorkspace("fons-mnemosyne-context-coverage-");
+  try {
+    const session = startSession(ws.config, { title: "Context coverage" });
+    const sessionId = session.meta.id;
+    const zebraOnly = session.append("user.message", { text: "zebra sighting only in the hallway" });
+    const fullMatch = session.append("user.message", {
+      text: "migration patterns for zebra herds and rollback steps",
+    });
+    assert.ok(zebraOnly && fullMatch);
+    setCoreMemory(ws.config, "alpha", "zebra mention only");
+    setCoreMemory(ws.config, "beta", "zebra migration patterns checklist");
+    setCoreMemory(ws.config, "cjk-alpha", "資料 only");
+    setCoreMemory(ws.config, "cjk-beta", "資料庫遷移 runbook");
+
+    const context = buildContext(ws.config, "zebra migration patterns", {
+      budget: 2000,
+      ensurePages: false,
+      sessionId,
+    });
+    assert.deepEqual(context.core_files, ["beta.md"]);
+    assert.deepEqual(context.event_ids, [fullMatch.event_id]);
+    assert.match(context.markdown, /zebra migration patterns checklist/);
+    assert.doesNotMatch(context.markdown, /zebra mention only/);
+    assert.doesNotMatch(context.markdown, /hallway/);
+
+    const cjk = buildContext(ws.config, "資料庫遷移", {
+      budget: 2000,
+      ensurePages: false,
+      sessionId,
+    });
+    assert.deepEqual(cjk.core_files, ["cjk-beta.md"]);
+    assert.match(cjk.markdown, /資料庫遷移 runbook/);
+    assert.doesNotMatch(cjk.markdown, /資料 only/);
+
+    const deploying = buildContext(ws.config, "deploying", {
+      budget: 2000,
+      ensurePages: false,
+      sessionId,
+    });
+    assert.deepEqual(deploying.core_files, []);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("event search uses normalized tokens and keeps transcripts chronological", () => {
+  const ws = makeWorkspace("fons-mnemosyne-search-stems-");
+  try {
+    const session = startSession(ws.config, { title: "Stem search" });
+    const first = session.append("user.message", { text: "Deployed static sites to preview" });
+    const second = session.append("user.message", { text: "Re-deployed after fixing category label" });
+    assert.ok(first && second);
+    const stems = searchEvents(ws.config, "deploying sites", { limit: 5 });
+    assert.ok(stems.some((hit) => hit.id === first.event_id));
+    assert.equal(stems.some((hit) => hit.id === second.event_id), false);
+    assert.equal(searchEvents(ws.config, "cat", { limit: 5 }).length, 0);
+    const context = buildContext(ws.config, "deployed", {
+      budget: 1200,
+      ensurePages: false,
+      sessionId: session.meta.id,
+    });
+    assert.deepEqual(context.event_ids, [first.event_id, second.event_id]);
   } finally {
     ws.cleanup();
   }

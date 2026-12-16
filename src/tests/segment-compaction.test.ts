@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRecorderManager } from "../recorder.js";
 import { buildContext } from "../core/search.js";
 import { listSegmentCompactions } from "../core/catalog.js";
-import { getSession, listSessions, startSession } from "../core/sessions.js";
+import { getSession, listSessions, regenerateSessionMarkdown, startSession } from "../core/sessions.js";
+import { isSegmentCompactionPayload } from "../core/segment.js";
+import { sessionFile } from "../core/config.js";
 import { startHttpServer } from "../server.js";
 import { FonsMnemosyneClient } from "../client.js";
 import { makeWorkspace } from "./helpers.js";
@@ -25,6 +28,8 @@ function testConfig(ws: ReturnType<typeof makeWorkspace>) {
     segmentMinEvents: 3,
     segmentMinTokens: 40,
     segmentMinConfidence: 0.4,
+    segmentProactiveTokens: 0,
+    segmentProactiveEvents: 0,
   };
 }
 
@@ -46,8 +51,7 @@ function recordSegment(recorder: NonNullable<ReturnType<ReturnType<typeof create
 function compactions(config: ReturnType<typeof testConfig>, sessionId: string) {
   return getSession(config, sessionId).events.filter((event) => {
     if (event.type !== "compaction") return false;
-    const payload = event.payload as Record<string, unknown>;
-    return payload.trigger === "work_type_switch" || payload.reason === "work_type_switch";
+    return isSegmentCompactionPayload(event.payload as Record<string, unknown>);
   });
 }
 
@@ -254,6 +258,154 @@ test("CLI record compresses a work-type switch and skips --dedupe replays", () =
     cli("user", PRODUCT_TEXT, "--dedupe", "cli-product-1");
     assert.equal(getSession(config, session.meta.id).events.length, before);
     assert.equal(compactions(config, session.meta.id).length, 1);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("proactive token threshold compacts a same-type segment before the next user message", () => {
+  const ws = makeWorkspace("fons-mnemosyne-segment-proactive-tokens-");
+  try {
+    const config = {
+      ...testConfig(ws),
+      segmentProactiveTokens: 1200,
+      segmentProactiveEvents: 0,
+    };
+    const manager = createRecorderManager(config, "test-provider");
+    const recorder = manager.get("proactive-token-session");
+    assert.ok(recorder);
+    recordSegment(recorder, "coding");
+    const sessionId = listSessions(config)[0].id;
+    assert.equal(compactions(config, sessionId).length, 0);
+
+    recorder.record({
+      type: "user_message",
+      messageId: "coding-next-turn",
+      text: `${CODING_TEXT} Continue the same coding task.`,
+    });
+    const triggered = compactions(config, sessionId);
+    assert.equal(triggered.length, 1);
+    const payload = triggered[0].payload as Record<string, unknown>;
+    assert.equal(payload.trigger, "proactive_size");
+    assert.equal(payload.reason, "proactive_size");
+    assert.equal(payload.proactive_reason, "tokens");
+    assert.equal(payload.from_work_type, "coding");
+    assert.equal(payload.to_work_type, "coding");
+    assert.equal(payload.work_type, "coding");
+    assert.equal(payload.reversible, true);
+    assert.ok(Number(payload.tokens_before) >= 1200);
+    assert.ok(Number(payload.tokens_after) < Number(payload.tokens_before));
+    assert.ok(Array.isArray(payload.event_ids) && payload.event_ids.length >= 6);
+    assert.match(String(payload.summary), /Deterministic segment summary/);
+    assert.match(String(payload.summary), /Coding/);
+    assert.doesNotMatch(String(payload.summary), / → /);
+
+    const listed = listSegmentCompactions(config, { sessionId });
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].trigger, "proactive_size");
+    assert.equal(listed[0].proactive_reason, "tokens");
+
+    const context = buildContext(config, "", { sessionId, budget: 6000, ensurePages: false });
+    assert.match(context.markdown, /Compressed prior segment/);
+    assert.match(context.markdown, /Trigger: Proactive size \(tokens\)/);
+    assert.match(context.markdown, /Work type: Coding/);
+    assert.match(context.markdown, new RegExp(triggered[0].event_id));
+
+    regenerateSessionMarkdown(config, sessionId);
+    const markdown = fs.readFileSync(sessionFile(config, sessionId, "session.md"), "utf8");
+    assert.match(markdown, /Compressed prior segment/);
+    assert.match(markdown, /Proactive size \(tokens\)/);
+    assert.match(markdown, /Source events:/);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("proactive event budget compacts on recorder idle and thresholds can be disabled", () => {
+  const ws = makeWorkspace("fons-mnemosyne-segment-proactive-idle-");
+  const wsDisabled = makeWorkspace("fons-mnemosyne-segment-proactive-off-");
+  try {
+    const config = {
+      ...testConfig(ws),
+      segmentProactiveTokens: 0,
+      segmentProactiveEvents: 6,
+    };
+    const manager = createRecorderManager(config, "test-provider");
+    const recorder = manager.get("proactive-idle-session");
+    assert.ok(recorder);
+    recordSegment(recorder, "coding");
+    const sessionId = listSessions(config)[0].id;
+    assert.equal(compactions(config, sessionId).length, 0);
+
+    recorder.idle();
+    const triggered = compactions(config, sessionId);
+    assert.equal(triggered.length, 1);
+    const payload = triggered[0].payload as Record<string, unknown>;
+    assert.equal(payload.trigger, "proactive_size");
+    assert.equal(payload.proactive_reason, "events");
+    assert.ok(Number(payload.tokens_after) < Number(payload.tokens_before));
+
+    const idleContext = buildContext(config, "", { sessionId, budget: 6000, ensurePages: false });
+    assert.match(idleContext.markdown, /Compressed prior segment/);
+    assert.match(idleContext.markdown, /Proactive size \(events\)/);
+    assert.match(idleContext.markdown, new RegExp(triggered[0].event_id));
+    for (const sourceId of payload.event_ids as string[]) {
+      assert.equal(idleContext.event_ids.includes(sourceId), false);
+    }
+    assert.ok(
+      idleContext.event_ids.length <= 2 &&
+        idleContext.event_ids.every(
+          (id) => id === triggered[0].event_id || !(payload.event_ids as string[]).includes(id),
+        ),
+      `idle compaction still replayed pre-compaction transcript: ${idleContext.event_ids.join(",")}`,
+    );
+
+    recorder.idle();
+    assert.equal(compactions(config, sessionId).length, 1);
+
+    const disabled = {
+      ...testConfig(wsDisabled),
+      segmentProactiveTokens: 0,
+      segmentProactiveEvents: 0,
+    };
+    const disabledManager = createRecorderManager(disabled, "test-provider");
+    const disabledRecorder = disabledManager.get("proactive-disabled-session");
+    assert.ok(disabledRecorder);
+    recordSegment(disabledRecorder, "coding");
+    disabledRecorder.idle();
+    const disabledSessionId = listSessions(disabled)[0].id;
+    assert.equal(compactions(disabled, disabledSessionId).length, 0);
+  } finally {
+    ws.cleanup();
+    wsDisabled.cleanup();
+  }
+});
+
+test("work-type switch takes precedence when both switch and proactive thresholds match", () => {
+  const ws = makeWorkspace("fons-mnemosyne-segment-proactive-precedence-");
+  try {
+    const config = {
+      ...testConfig(ws),
+      segmentProactiveTokens: 1200,
+      segmentProactiveEvents: 6,
+    };
+    const manager = createRecorderManager(config, "test-provider");
+    const recorder = manager.get("proactive-precedence-session");
+    assert.ok(recorder);
+    recordSegment(recorder, "coding");
+    recorder.record({
+      type: "user_message",
+      messageId: "product-precedence",
+      text: PRODUCT_TEXT,
+    });
+    const sessionId = listSessions(config)[0].id;
+    const triggered = compactions(config, sessionId);
+    assert.equal(triggered.length, 1);
+    const payload = triggered[0].payload as Record<string, unknown>;
+    assert.equal(payload.trigger, "work_type_switch");
+    assert.equal(payload.from_work_type, "coding");
+    assert.equal(payload.to_work_type, "product");
+    assert.equal(payload.proactive_reason, undefined);
   } finally {
     ws.cleanup();
   }

@@ -4,33 +4,43 @@ import type { FonsConfig, FonsPaths } from "./types.js";
 import { atomicWrite as atomicWriteFile, atomicWriteJson, ensureDir, fileExists, readJson, sha256 } from "./util.js";
 
 const CORE_TEMPLATES: Record<string, string> = {
-  "profile.md": `# User profile
-
-<!-- Stable facts about the user: name, role, preferences, constraints. -->
-- (not recorded yet)
-`,
-  "project.md": `# Project memory
-
-<!-- Stable facts about this project: stack, architecture, conventions, commands. -->
-- (not recorded yet)
-`,
-  "active.md": `# Active work
-
-<!-- Current goals, decisions, open loops. Keep this short and update it. -->
-- (no active task)
-`,
-  "rules.md": `# Memory rules
-
-- The ledger is the source of truth. Markdown summaries are derived views.
-- Never invent timestamps, event IDs, or claim a record exists without a tool result.
-- Record decisions, constraints, changed files, and open loops at every checkpoint.
-`,
-  "adaptation.md": `# Adaptation profile
-
-<!-- fons-mnemosyne:adaptation:start -->
-_No confirmed preferences._
-<!-- fons-mnemosyne:adaptation:end -->
-`,
+  "profile.md": [
+    "# User profile",
+    "",
+    "<!-- Stable facts about the user: name, role, preferences, constraints. -->",
+    "- (not recorded yet)",
+    "",
+  ].join("\n"),
+  "project.md": [
+    "# Project memory",
+    "",
+    "<!-- Stable facts about this project: stack, architecture, conventions, commands. -->",
+    "- (not recorded yet)",
+    "",
+  ].join("\n"),
+  "active.md": [
+    "# Active work",
+    "",
+    "<!-- Current goals, decisions, open loops. Keep this short and update it. -->",
+    "- (no active task)",
+    "",
+  ].join("\n"),
+  "rules.md": [
+    "# Memory rules",
+    "",
+    "- The ledger is the source of truth. Markdown summaries are derived views.",
+    "- Never invent timestamps, event IDs, or claim a record exists without a tool result.",
+    "- Record decisions, constraints, changed files, and open loops at every checkpoint.",
+    "",
+  ].join("\n"),
+  "adaptation.md": [
+    "# Adaptation profile",
+    "",
+    "<!-- fons-mnemosyne:adaptation:start -->",
+    "_No confirmed preferences._",
+    "<!-- fons-mnemosyne:adaptation:end -->",
+    "",
+  ].join("\n"),
 };
 
 export function getConfig(overrides: Partial<FonsConfig> = {}): FonsConfig {
@@ -82,6 +92,8 @@ export function getConfig(overrides: Partial<FonsConfig> = {}): FonsConfig {
     segmentMinEvents: envNumber("SEGMENT_MIN_EVENTS", 6),
     segmentMinTokens: envNumber("SEGMENT_MIN_TOKENS", 300),
     segmentMinConfidence: Math.min(1, envNumber("SEGMENT_MIN_CONFIDENCE", 0.55)),
+    segmentProactiveTokens: envNumber("SEGMENT_PROACTIVE_TOKENS", 8000),
+    segmentProactiveEvents: envNumber("SEGMENT_PROACTIVE_EVENTS", 40),
   };
   // Do not let an explicit `undefined` in a Partial<FonsConfig> clobber a
   // computed default (e.g. the plugin passes dataRoot: undefined).

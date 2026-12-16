@@ -40,7 +40,8 @@ import {
   truncate,
   unique,
 } from "./util.js";
-import { keywordTokens } from "./insights.js";
+import { keywordTokens, normalizeSearchToken, searchTokens } from "./insights.js";
+import { isSegmentCompactionPayload } from "./segment.js";
 import { latestMemories, searchMemories, type MemoryRecord, type MemorySearchHit } from "./memories.js";
 import {
   WORK_TYPES,
@@ -252,26 +253,44 @@ export function buildContext(
   const pageBudget = Math.floor(budget * (hasMemories ? 0.45 : 0.5));
   const recentBudget = Math.max(200, budget - coreBudget - pageBudget - memoryBudget);
 
-  const tokenSet = new Set(keywordTokens(query));
-  const matchesQuery = (text: string): boolean => {
-    if (!tokenSet.size) return true;
-    for (const token of keywordTokens(text)) {
-      if (tokenSet.has(token)) return true;
+  const queryTokens = unique(searchTokens(query));
+  const compoundToken = singleCompoundToken(query);
+  const coverageTokens = compoundToken ? [compoundToken] : queryTokens;
+  const tokenSet = new Set(coverageTokens);
+  const hasQuery = query.trim().length > 0;
+  // Short queries may match on any one term; longer queries need at least two
+  // (or up to three) of their terms so a single generic word cannot pull in noise.
+  const requiredMatches = !hasQuery
+    ? 0
+    : coverageTokens.length === 0
+      ? Number.POSITIVE_INFINITY
+      : minimumQueryMatches(coverageTokens.length);
+  const queryMatchScore = (text: string): number => {
+    if (!hasQuery) return 1;
+    if (!tokenSet.size) return 0;
+    let matched = 0;
+    for (const token of new Set(searchTokens(text))) {
+      if (tokenSet.has(token)) matched += 1;
     }
-    return false;
+    return matched;
   };
 
   const core = getCoreMemory(config);
   const adaptation = core["adaptation.md"];
   if (adaptation !== undefined && isEmptyAdaptationCore(adaptation)) delete core["adaptation.md"];
   const coreFiles = Object.keys(core).sort();
+  const rankedCoreFiles = coreFiles
+    .map((file) => {
+      const content = core[file].trim();
+      return { file, content, score: queryMatchScore(`${file}\n${content}`) };
+    })
+    .filter((entry) => entry.content)
+    .filter((entry) => entry.score >= requiredMatches)
+    .sort((left, right) => right.score - left.score || left.file.localeCompare(right.file));
   const includedCoreFiles: string[] = [];
   const coreSections: string[] = [];
   let usedCore = 0;
-  for (const file of coreFiles) {
-    const content = core[file].trim();
-    if (!content) continue;
-    if (!matchesQuery(`${file}\n${content}`)) continue;
+  for (const { file, content } of rankedCoreFiles) {
     const allowed = coreBudget - usedCore;
     if (allowed <= 50) break;
     const clipped = truncate(content, allowed * 4);
@@ -317,16 +336,25 @@ export function buildContext(
     if (usedPages >= pageBudget) break;
   }
 
-  const recentPool = recentEvents(
-    config,
-    options.sessionId,
-    tokenSet.size ? 60 : 10,
-    fromMs,
-    toMs,
-    workTypes,
-  );
+  const recentPool = !hasQuery
+    ? recentEvents(config, options.sessionId, 10, fromMs, toMs, workTypes)
+    : tokenSet.size
+      ? recentEvents(config, options.sessionId, 60, fromMs, toMs, workTypes)
+      : [];
   const recent = tokenSet.size
-    ? recentPool.filter((event) => matchesQuery(eventTextForMatch(config, event))).slice(-10)
+    ? recentPool
+        .map((event) => ({
+          event,
+          score: queryMatchScore(eventTextForMatch(config, event)),
+        }))
+        .filter((entry) => entry.score >= requiredMatches)
+        .sort(
+          (left, right) =>
+            right.score - left.score || right.event.seq - left.event.seq,
+        )
+        .slice(0, 10)
+        .sort((left, right) => left.event.seq - right.event.seq)
+        .map((entry) => entry.event)
     : recentPool;
   const recentSections: string[] = [];
   let usedRecent = 0;
@@ -556,6 +584,7 @@ function recentEvents(
   toMs?: number,
   workTypes?: WorkType[],
 ): FonsEvent[] {
+  if (limit <= 0) return [];
   const sessions = sessionId
     ? listSessions(config).filter((s) => s.id === sessionId)
     : listSessions(config);
@@ -570,24 +599,25 @@ function recentEvents(
     if (toMs !== undefined && Date.parse(e.ts_utc) > toMs) return false;
     return true;
   });
-  const compactions = events.filter((event) => isWorkTypeSwitch(config, event)).slice(-3);
+  const compactions = events.filter((event) => isSegmentCompaction(config, event)).slice(-3);
   const latest = compactions[compactions.length - 1];
-  const cutoff = latest ? workTypeSwitchCutoff(config, latest) : undefined;
+  const cutoff = latest ? segmentCompactionCutoff(config, latest) : undefined;
   if (cutoff !== undefined) {
     const after = events.filter(
-      (event) => event.seq > cutoff && !isWorkTypeSwitch(config, event),
+      (event) => event.seq > cutoff && !isSegmentCompaction(config, event),
     );
-    if (after.length >= 1) {
-      const room = Math.max(2, limit - compactions.length);
-      return [...compactions, ...after.slice(-room)];
-    }
+    const keptCompactions = compactions.slice(-Math.min(compactions.length, limit));
+    const room = Math.max(0, limit - keptCompactions.length);
+    return [...keptCompactions, ...(room > 0 ? after.slice(-room) : [])];
   }
   return events.slice(-limit);
 }
 
 function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
-  const qTokens = unique(keywordTokens(query)).filter((t) => t.length > 0);
+  const qTokens = unique(searchTokens(query)).filter((t) => t.length > 0);
+  const hasQuery = query.trim().length > 0;
   if (!qTokens.length) {
+    if (hasQuery) return [];
     return docs
       .slice()
       .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
@@ -595,7 +625,10 @@ function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
   }
   const tokenized = docs.map((doc) => ({
     doc,
-    tokens: keywordTokens(doc.rankText ?? doc.text),
+    tokens: searchTokens(doc.rankText ?? doc.text),
+    titleTokens: new Set(searchTokens(doc.title)),
+    summaryTokens: new Set(searchTokens(doc.summary)),
+    fileTokens: new Set(doc.files.flatMap((file) => searchTokens(file))),
   }));
   const df = new Map<string, number>();
   for (const { tokens } of tokenized) {
@@ -607,8 +640,11 @@ function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
   const b = 0.75;
   const N = docs.length;
   const queryLower = query.toLowerCase();
+  const compoundToken = singleCompoundToken(query);
+  const gateTokens = compoundToken ? [compoundToken] : qTokens;
+  const requiredMatches = minimumQueryMatches(gateTokens.length);
 
-  const results = tokenized.map(({ doc, tokens }) => {
+  const results = tokenized.map(({ doc, tokens, titleTokens, summaryTokens, fileTokens }) => {
     const tf = new Map<string, number>();
     for (const t of tokens) tf.set(t, (tf.get(t) ?? 0) + 1);
     let score = 0;
@@ -620,12 +656,15 @@ function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
       const dl = tokens.length || 1;
       score += idf * ((freq * (k1 + 1)) / (freq + k1 * (1 - b + b * (dl / Math.max(1, avgdl)))));
     }
-    const titleLower = doc.title.toLowerCase();
-    const summaryLower = doc.summary.toLowerCase();
+    let matched = 0;
+    for (const q of gateTokens) {
+      if (tf.has(q) || titleTokens.has(q) || summaryTokens.has(q) || fileTokens.has(q)) matched += 1;
+    }
+    if (matched < requiredMatches) return null;
     for (const q of qTokens) {
-      if (titleLower.includes(q)) score += 1.2;
-      if (summaryLower.includes(q)) score += 0.4;
-      if (doc.files.some((f) => f.toLowerCase().includes(q))) score += 0.8;
+      if (titleTokens.has(q)) score += 1.2;
+      if (summaryTokens.has(q)) score += 0.4;
+      if (fileTokens.has(q)) score += 0.8;
     }
     if (
       queryLower.length >= 4 &&
@@ -642,6 +681,23 @@ function rankDocs(docs: Doc[], query: string): { doc: Doc; score: number }[] {
     .sort((a, b) => b.score - a.score);
 }
 
+// Longer queries need at least two or three matching terms so one generic word
+// cannot produce a hit, while long natural-language questions still match.
+function minimumQueryMatches(tokenCount: number): number {
+  if (tokenCount <= 1) return tokenCount;
+  return Math.min(3, Math.max(2, Math.ceil(tokenCount * 0.25)));
+}
+
+// A single hyphenated/dotted identifier is an exact lookup (markers, file names),
+// so its split parts must not count as partial coverage for other entries.
+function singleCompoundToken(query: string): string | undefined {
+  const raw = unique(keywordTokens(query));
+  if (raw.length === 1 && /[._-]/.test(raw[0]) && /^[a-z0-9_.-]+$/i.test(raw[0])) {
+    return normalizeSearchToken(raw[0]);
+  }
+  return undefined;
+}
+
 function recencyBoost(ts: string): number {
   const ageDays = Math.max(0, (Date.now() - Date.parse(ts)) / 86_400_000);
   return 0.2 * Math.exp(-ageDays / 14);
@@ -649,10 +705,13 @@ function recencyBoost(ts: string): number {
 
 function snippet(text: string, query: string, maxChars = 320): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  const tokens = unique(keywordTokens(query)).filter((t) => t.length >= 2);
+  const lower = clean.toLowerCase();
+  const tokens = unique([...searchTokens(query), ...keywordTokens(query)]).filter(
+    (t) => t.length >= 2,
+  );
   let index = -1;
   for (const token of tokens) {
-    const found = clean.toLowerCase().indexOf(token.toLowerCase());
+    const found = lower.indexOf(token.toLowerCase());
     if (found >= 0 && (index === -1 || found < index)) index = found;
   }
   if (index < 0) return truncate(clean, maxChars);
@@ -710,15 +769,21 @@ function renderPageBlock(page: Page): string {
 function renderEventBlock(config: FonsConfig, event: FonsEvent): string {
   const p = eventPayload(config, event);
   const time = event.ts_utc;
-  if (event.type === "compaction" && (p.trigger === "work_type_switch" || p.reason === "work_type_switch")) {
+  if (event.type === "compaction" && isSegmentCompactionPayload(p)) {
     const from = workTypeOf(p.from_work_type);
     const to = workTypeOf(p.to_work_type);
     const summary = textValue(config, p.summary);
     const before = typeof p.tokens_before === "number" ? p.tokens_before : undefined;
     const after = typeof p.tokens_after === "number" ? p.tokens_after : undefined;
-    return `### ${time} · Compressed prior segment\n\n${truncate(summary, 1600)}\n\n- Transition: ${workTypeLabel(
-      from,
-    )} → ${workTypeLabel(to)}\n- Events: ${String(p.event_count ?? "?")}${
+    const proactive = p.trigger === "proactive_size" || p.reason === "proactive_size";
+    const triggerLabel = proactive
+      ? `Proactive size (${String(p.proactive_reason ?? "threshold")})`
+      : "Work-type switch";
+    const scope =
+      from && to && from !== to
+        ? `Transition: ${workTypeLabel(from)} → ${workTypeLabel(to)}`
+        : `Work type: ${workTypeLabel(to ?? from)}`;
+    return `### ${time} · Compressed prior segment\n\n${truncate(summary, 1600)}\n\n- Trigger: ${triggerLabel}\n- ${scope}\n- Events: ${String(p.event_count ?? "?")}${
       before !== undefined && after !== undefined ? ` · tokens ${before} → ${after}` : ""
     }\n- Source: \`${event.event_id}\`\n\n<!-- ${event.event_id} -->`;
   }
@@ -786,13 +851,12 @@ function workTypeOf(value: unknown): WorkType | undefined {
     : undefined;
 }
 
-function isWorkTypeSwitch(config: FonsConfig, event: FonsEvent): boolean {
+function isSegmentCompaction(config: FonsConfig, event: FonsEvent): boolean {
   if (event.type !== "compaction") return false;
-  const p = eventPayload(config, event);
-  return p.trigger === "work_type_switch" || p.reason === "work_type_switch";
+  return isSegmentCompactionPayload(eventPayload(config, event));
 }
 
-function workTypeSwitchCutoff(config: FonsConfig, event: FonsEvent): number | undefined {
+function segmentCompactionCutoff(config: FonsConfig, event: FonsEvent): number | undefined {
   const value = eventPayload(config, event).to_seq;
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }

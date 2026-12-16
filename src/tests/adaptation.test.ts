@@ -281,6 +281,9 @@ test("system contract stays instruction-only and omits idle adaptation and core 
     const activeContract = active.systemContract();
     assert.doesNotMatch(activeContract, /Core memory · /);
     assert.match(activeContract, /pull-only and relevance-gated/);
+    assert.match(activeContract, /Trigger one small targeted recall/);
+    assert.match(activeContract, /Proactive compaction/);
+    assert.match(activeContract, /8000 tokens or 40 events/);
     assert.match(buildContext(ws.config, "", { ensurePages: false }).markdown, /\*\*response_style\*\*: _No confirmed preferences\._/);
     assert.match(
       buildHybridMemory(ws.config, "", { ensurePages: false }).markdown,

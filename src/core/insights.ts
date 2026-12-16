@@ -204,9 +204,17 @@ export function extractEntities(text: string): string[] {
 }
 
 const STOPWORDS = new Set(
-  "the a an and or but if then else for while of to in on at by with from as is are was were be been being this that these those it its it's we you they he she i not no yes do does did done can could should would will may might must have has had use using used get got make made into about over under than too very just also more most less least".split(
-    /\s+/,
-  ),
+  (
+    "the a an and or but if then else for while of to in on at by with from as is are was were be been being " +
+    "this that these those it its it's we you they he she i me my mine our ours us your yours their theirs him her them " +
+    "not no yes do does did done can could should would will may might must have has had use using used get got make made " +
+    "into about over under than too very just also more most less least " +
+    "what which who whom whose when where why how whether " +
+    "please tell show give find help need want like let lets " +
+    "there here all any some each every other another such own same so than then once only again further " +
+    "am being having been will shall would can't cannot don't doesn't didn't isn't aren't wasn't weren't " +
+    "hello hi thanks thank ok okay yeah sure right"
+  ).split(/\s+/),
 );
 
 export function keywordTokens(text: string): string[] {
@@ -227,6 +235,38 @@ export function keywordTokens(text: string): string[] {
     }
   }
   return tokens;
+}
+
+// Light English stemming so queries like "deploying" match "deployed"/"deploy"
+// without changing CJK bigram tokens or code identifiers.
+export function normalizeSearchToken(token: string): string {
+  if (!/^[a-z]+$/.test(token) || token.length < 4) return token;
+  let stem = token;
+  if (stem.endsWith("ies") && stem.length > 4) stem = `${stem.slice(0, -3)}y`;
+  else if (stem.endsWith("sses")) stem = stem.slice(0, -2);
+  else if (stem.endsWith("ing") && stem.length > 5) stem = stem.slice(0, -3);
+  else if (stem.endsWith("ed") && stem.length > 4) stem = stem.slice(0, -2);
+  else if (stem.endsWith("es") && stem.length > 4) stem = stem.slice(0, -2);
+  else if (stem.endsWith("s") && !stem.endsWith("ss") && stem.length > 3) stem = stem.slice(0, -1);
+  if (stem.length > 4 && stem.endsWith("e")) stem = stem.slice(0, -1);
+  if (stem.length > 3 && /([b-df-hj-np-tv-z])\1$/.test(stem)) stem = stem.slice(0, -1);
+  return stem;
+}
+
+// Retrieval tokens: keyword tokens plus normalized forms and compound parts
+// (file names, dotted identifiers), so a query for "search" still matches
+// "search.ts" while substring accidents like "cat" in "category" do not.
+export function searchTokens(text: string): string[] {
+  const out: string[] = [];
+  for (const token of keywordTokens(text)) {
+    out.push(normalizeSearchToken(token));
+    if (/[._-]/.test(token)) {
+      for (const part of token.split(/[._-]+/)) {
+        if (part.length >= 2) out.push(normalizeSearchToken(part));
+      }
+    }
+  }
+  return out;
 }
 
 export function scoreImportance(insights: Insights, text: string): number {

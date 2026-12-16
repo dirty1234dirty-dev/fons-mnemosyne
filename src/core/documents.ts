@@ -23,7 +23,7 @@ import {
   closeSession,
 } from "./sessions.js";
 import { filterEvents, activeTombstones } from "./visibility.js";
-import { keywordTokens } from "./insights.js";
+import { keywordTokens, searchTokens } from "./insights.js";
 import { assertRecordingEnabled, type SessionLedger } from "./ledger.js";
 
 export const DOCUMENT_INDEX_FILE = "documents.json";
@@ -666,6 +666,7 @@ interface PreparedChunk {
   doc: IndexedDocument;
   chunk: DocumentChunk;
   tf: Map<string, number>;
+  nameTokens: Set<string>;
   dl: number;
 }
 
@@ -682,15 +683,15 @@ function prepareIndex(index: DocumentIndexFile): PreparedIndex {
   const df = new Map<string, number>();
   let totalLength = 0;
   for (const doc of index.documents) {
-    const nameTokens = new Set(keywordTokens(doc.record.name));
+    const nameTokens = new Set(searchTokens(doc.record.name));
     for (const chunk of doc.chunks) {
-      const tokens = keywordTokens(chunk.text);
+      const tokens = searchTokens(chunk.text);
       const tf = new Map<string, number>();
       for (const token of tokens) tf.set(token, (tf.get(token) ?? 0) + 1);
       for (const token of nameTokens) tf.set(token, (tf.get(token) ?? 0) + 1);
       for (const token of tf.keys()) df.set(token, (df.get(token) ?? 0) + 1);
       totalLength += tokens.length;
-      chunks.push({ doc, chunk, tf, dl: tokens.length || 1 });
+      chunks.push({ doc, chunk, tf, nameTokens, dl: tokens.length || 1 });
     }
   }
   const prepared: PreparedIndex = {
@@ -826,7 +827,9 @@ function verifyIndexedChunk(
 
 function snippetFor(text: string, query: string, maxChars = 320): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  const tokens = unique(keywordTokens(query)).filter((token) => token.length >= 2);
+  const tokens = unique([...searchTokens(query), ...keywordTokens(query)]).filter(
+    (token) => token.length >= 2,
+  );
   let index = -1;
   for (const token of tokens) {
     const found = clean.toLowerCase().indexOf(token.toLowerCase());
@@ -847,7 +850,8 @@ export function searchDocuments(
   const space = options.space ? normalizeSpace(options.space) : undefined;
   const index = loadDocumentIndex(config, { persist: options.persist });
   const prepared = prepareIndex(index);
-  const qTokens = unique(keywordTokens(query)).filter((token) => token.length > 0);
+  const qTokens = unique(searchTokens(query)).filter((token) => token.length > 0);
+  if (query.trim() && !qTokens.length) return [];
   const filterDoc = (doc: IndexedDocument): boolean => {
     if (space && doc.record.space !== space) return false;
     if (options.fromMs !== undefined && Date.parse(doc.record.ts_utc) < options.fromMs) return false;
@@ -861,7 +865,7 @@ export function searchDocuments(
 
   const scored = prepared.chunks
     .filter(({ doc }) => filterDoc(doc))
-    .map(({ doc, chunk, tf, dl }) => {
+    .map(({ doc, chunk, tf, nameTokens, dl }) => {
       let score = 0;
       for (const token of qTokens) {
         const freq = tf.get(token) ?? 0;
@@ -870,9 +874,8 @@ export function searchDocuments(
         const idf = Math.log(1 + (N - n + 0.5) / (n + 0.5));
         score += idf * ((freq * (k1 + 1)) / (freq + k1 * (1 - b + b * (dl / Math.max(1, prepared.avgdl)))));
       }
-      const nameLower = doc.record.name.toLowerCase();
       for (const token of qTokens) {
-        if (nameLower.includes(token)) score += 1.0;
+        if (nameTokens.has(token)) score += 1.0;
       }
       if (queryLower.length >= 4 && chunk.text.toLowerCase().includes(queryLower)) score += 2;
       if (score <= 0 && qTokens.length) return null;

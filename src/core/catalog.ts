@@ -3,6 +3,7 @@ import { loadAllPages } from "./pages.js";
 import { listSessions, maybeGetVerifiedSessionReadOnly } from "./sessions.js";
 import { filterEvents, isPageVisible } from "./visibility.js";
 import { clip, formatLocal, unique } from "./util.js";
+import { isSegmentCompactionPayload } from "./segment.js";
 import {
   inferPageWorkTypes,
   pageMatchesWorkTypes,
@@ -346,6 +347,8 @@ export interface CatalogCompactionEntry {
   event_id: string;
   session_id: string;
   ts_utc: string;
+  trigger?: string;
+  proactive_reason?: string;
   from_work_type?: WorkType;
   to_work_type?: WorkType;
   event_count?: number;
@@ -355,9 +358,10 @@ export interface CatalogCompactionEntry {
 }
 
 /**
- * Read-only view of automatic work-type switch compactions. Useful when page
- * caches are absent: the compressed segment summaries already exist in the
- * ledger and point back to the original event IDs.
+ * Read-only view of automatic segment compactions (work-type switches and
+ * proactive size thresholds). Useful when page caches are absent: the
+ * compressed segment summaries already exist in the ledger and point back to
+ * the original event IDs.
  */
 export function listSegmentCompactions(
   config: FonsConfig,
@@ -390,7 +394,7 @@ export function listSegmentCompactions(
     for (const event of filterEvents(config, ledger.events)) {
       if (event.type !== "compaction") continue;
       const payload = event.payload as Record<string, unknown> | undefined;
-      if (!payload || (payload.trigger !== "work_type_switch" && payload.reason !== "work_type_switch")) {
+      if (!isSegmentCompactionPayload(payload) || !payload) {
         continue;
       }
       if (fromMs !== undefined && Date.parse(event.ts_utc) < fromMs) continue;
@@ -411,6 +415,14 @@ export function listSegmentCompactions(
         event_id: event.event_id,
         session_id: event.session_id,
         ts_utc: event.ts_utc,
+        trigger:
+          typeof payload.trigger === "string"
+            ? payload.trigger
+            : typeof payload.reason === "string"
+              ? payload.reason
+              : undefined,
+        proactive_reason:
+          typeof payload.proactive_reason === "string" ? payload.proactive_reason : undefined,
         from_work_type: fromWorkType,
         to_work_type: toWorkType,
         event_count: typeof payload.event_count === "number" ? payload.event_count : undefined,

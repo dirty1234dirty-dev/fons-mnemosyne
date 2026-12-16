@@ -27,6 +27,8 @@ test("getConfig keeps computed paths and honors environment overrides", () => {
     const customConfig = getConfig({ workspaceRoot: root, dataRoot: custom });
     assert.equal(customConfig.dataRoot, custom);
     assert.equal(customConfig.paths.sessions, path.join(custom, "sessions"));
+    assert.equal(customConfig.segmentProactiveTokens, 8000);
+    assert.equal(customConfig.segmentProactiveEvents, 40);
 
     process.env.FONS_MNEMOSYNE_WORKSPACE = root;
     process.env.FONS_MNEMOSYNE_HOME = custom;
@@ -109,6 +111,35 @@ test("install uses Fons-Mnemosyne's paths and refreshes the AGENTS block", async
     assert.match(skill, /core CLI\/HTTP\/MCP startup[^\n]*stops on recovery failure/);
     assert.match(skill, /optional OpenCode adapter fails open/);
     assert.match(skill, /never claim recovery succeeded/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+});
+
+test("installed skill and AGENTS block carry proactive triggers and compaction guidance", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "fm-install-triggers-"));
+  const config = getConfig({ workspaceRoot: root, dataRoot: path.join(root, ".fons-mnemosyne") });
+  try {
+    await install(config, { writeConfig: false });
+    const skill = fs.readFileSync(
+      path.join(root, ".opencode", "skills", "fons-mnemosyne", "SKILL.md"),
+      "utf8",
+    );
+    assert.match(skill, /Trigger proactively/);
+    assert.match(skill, /接續/);
+    assert.match(skill, /繼續上次/);
+    assert.match(skill, /Trigger conditions/);
+    assert.match(skill, /do not default to zero recall calls/);
+    assert.match(skill, /Skip memory entirely only when the request is new and self-contained/);
+    assert.match(skill, /Proactive checkpoint and compaction/);
+    assert.match(skill, /SEGMENT_PROACTIVE_TOKENS/);
+    assert.match(skill, /SEGMENT_PROACTIVE_EVENTS/);
+    assert.match(skill, /user-message boundaries and at recorder idle/);
+    const agents = fs.readFileSync(path.join(root, "AGENTS.md"), "utf8");
+    assert.match(agents, /make one targeted recall/);
+    assert.match(agents, /do not stop at zero recall calls/);
+    assert.match(agents, /proactive size thresholds: 8000 tokens \/ 40 events/);
+    assert.match(agents, /Proactive checkpointing/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }

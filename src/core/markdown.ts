@@ -9,6 +9,7 @@ import {
   truncateMiddle,
 } from "./util.js";
 import { sessionFile } from "./config.js";
+import { isSegmentCompactionPayload } from "./segment.js";
 
 interface RenderOptions {
   maxToolOutput?: number;
@@ -441,6 +442,39 @@ function renderEventBlock(
       return lines.join("\n");
     }
     case "compaction": {
+      if (isSegmentCompactionPayload(p)) {
+        const trigger = asString(p.trigger) ?? asString(p.reason) ?? "segment";
+        const triggerLabel =
+          trigger === "proactive_size" ? "Proactive size" : trigger === "work_type_switch" ? "Work-type switch" : trigger;
+        const proactiveReason = asString(p.proactive_reason);
+        lines.push(`### ${time} · Compressed prior segment`);
+        lines.push("");
+        lines.push(
+          `- Trigger: ${escapeMd(triggerLabel)}${proactiveReason ? ` (${escapeMd(proactiveReason)})` : ""}`,
+        );
+        const from = asString(p.from_work_type);
+        const to = asString(p.to_work_type);
+        if (from && to && from !== to) {
+          lines.push(`- Transition: ${escapeMd(from)} → ${escapeMd(to)}`);
+        } else if (to ?? from) {
+          lines.push(`- Work type: ${escapeMd(to ?? from)}`);
+        }
+        if (p.event_count !== undefined) lines.push(`- Events: ${String(p.event_count)}`);
+        if (p.tokens_before !== undefined && p.tokens_after !== undefined) {
+          lines.push(`- Tokens: ${String(p.tokens_before)} → ${String(p.tokens_after)}`);
+        }
+        const ids = Array.isArray(p.event_ids) ? p.event_ids.map(String) : [];
+        if (ids.length) {
+          lines.push(
+            `- Source events: ${ids.map((id) => `\`${id}\``).join(", ")}${p.event_ids_truncated ? " …" : ""}`,
+          );
+        }
+        if (p.summary) {
+          lines.push("");
+          lines.push(limitText(valueText(config, p.summary), opts.maxText));
+        }
+        return lines.join("\n");
+      }
       lines.push(`### ${time} · Context compacted`);
       lines.push("");
       lines.push(`- Reason: ${escapeMd(asString(p.reason) ?? "unknown")}`);

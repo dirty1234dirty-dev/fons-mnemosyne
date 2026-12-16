@@ -390,8 +390,12 @@ export function summarizeWorkSegment(
     .map((item) => clip(item, 260))
     .slice(0, 14);
 
+  const scope =
+    from === to
+      ? workTypeLabel(from)
+      : `${workTypeLabel(from)} → ${workTypeLabel(to)}`;
   const lines = [
-    `Deterministic segment summary · ${workTypeLabel(from)} → ${workTypeLabel(to)} · ${items.length} events · ~${tokensBefore} tokens before compression.`,
+    `Deterministic segment summary · ${scope} · ${items.length} events · ~${tokensBefore} tokens before compression.`,
   ];
   if (requests.length) {
     lines.push(`Requests: ${requests.slice(0, 3).join(" | ")}`);

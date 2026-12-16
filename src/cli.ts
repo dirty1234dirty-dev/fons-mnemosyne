@@ -49,7 +49,7 @@ import {
 } from "./core/changes.js";
 import { runDoctor } from "./core/doctor.js";
 import { assertRecordingEnabled, assertValidEventType } from "./core/ledger.js";
-import { compactOnWorkTypeSwitch } from "./core/segment.js";
+import { compactSegmentOnTurn } from "./core/segment.js";
 import { exportSession } from "./core/export.js";
 import { visibleSessionView } from "./core/visibility.js";
 import {
@@ -616,7 +616,7 @@ function cmdRecord(
   const dedupeKey = str(values.dedupe);
   if (type === "user.message" && !ledger.hasDedupeKey(dedupeKey)) {
     const text = (payload as { text?: unknown } | null)?.text;
-    if (typeof text === "string") compactOnWorkTypeSwitch(config, ledger, text);
+    if (typeof text === "string") compactSegmentOnTurn(config, ledger, text);
   }
   const event = ledger.append(type, payload, { dedupeKey });
   if (type === "checkpoint") {

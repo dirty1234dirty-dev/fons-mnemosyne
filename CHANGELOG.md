@@ -4,6 +4,27 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-17
+
+### Added
+
+- Proactive segment compaction: `compactSegmentOnTurn()` now also writes a same-type `proactive_size` compaction when the active segment reaches `segmentProactiveTokens` (default 8000, `FONS_MNEMOSYNE_SEGMENT_PROACTIVE_TOKENS`) or `segmentProactiveEvents` (default 40, `FONS_MNEMOSYNE_SEGMENT_PROACTIVE_EVENTS`). Thresholds are checked before `user.message` writes and at recorder idle; `0` disables one dimension, and a work-type switch takes precedence when both triggers match. Payload records `trigger`/`reason`, `proactive_reason`, from/to work type, and source event IDs.
+- Derived views — `buildContext`, hybrid memory, `session.md`, pages, and catalog — recognize both segment-compaction triggers and keep the same reversible summary-chain reconstruction.
+- Skill, AGENTS block, recorder system contract, MCP tool descriptions, and shipped prompts now spell out proactive recall trigger conditions (continuation/resume/existing work, bilingual keywords, 600–1200 token budget) and proactive compaction/checkpoint guidance.
+
+### Changed
+
+- `compactOnWorkTypeSwitch` was replaced by `compactSegmentOnTurn`; all `user.message` write paths plus recorder idle share it.
+- Retrieval now normalizes English morphology (`deploy`/`deployed`/`deploying`) and uses boundary-safe token sets for directed memories, pages, events, documents, and query-match bonuses, removing substring false positives such as `cat` matching `category`.
+- Multi-term queries require coverage (`minimumQueryMatches`) across `searchPages`, `searchEvents`, `searchDocuments`, `searchMemories`, and `buildContext`; a single hyphenated/dotted identifier is treated as an exact lookup so shared parts cannot match unrelated records. `buildContext` ranks matching core files and transcript events, keeps selected transcript chronological, and omits everything for queries with no searchable terms.
+- Queries without indexable tokens now return no hits instead of every page, event, document, or directed memory.
+- MCP tool descriptions and the memory contract/skill/AGENTS trigger text now state concrete call triggers, query specificity, and coverage behavior.
+- Benchmark artifacts and verify snapshots were regenerated with the same package version and new core tree hash (exact TAU ratio 4.24×, natural 2.46×; both accepted).
+
+### Fixed
+
+- Benchmark code identity no longer depends on source line endings: `CORE_TEMPLATES` joins explicit lines with `\n`, so CRLF and LF checkouts compile to byte-identical `dist/core` output and the same core tree hash.
+
 ## [0.6.2] - 2026-12-15
 
 ### Changed
@@ -118,7 +139,8 @@ All notable changes to Fons-Mnemosyne's are documented here. The format follows 
 - No network calls are required for core memory operations, retrieval, or verification.
 - Secrets scanning guidance and a private vulnerability reporting path are documented in `SECURITY.md`.
 
-[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.2...main
+[Unreleased]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.3...main
+[0.6.3]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dirty1234dirty-dev/fons-mnemosyne/compare/v0.5.0...v0.6.0

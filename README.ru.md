@@ -8,12 +8,12 @@
   <a href="https://www.olithm.com/me"><img alt="Sponsor OLITHM" src="https://img.shields.io/badge/sponsor-OLITHM-8B5CF6?style=flat-square"></a>
   <img alt="Лицензия — AGPL-3.0-only" src="assets/badges/license.svg" width="156" height="20">
   <img alt="Node.js — &gt;= 22.5" src="assets/badges/node.svg" width="101" height="20">
-  <img alt="Тесты — 354 total" src="assets/badges/tests.svg" width="129" height="20">
+  <img alt="Тесты — 363 total" src="assets/badges/tests.svg" width="129" height="20">
   <img alt="TypeScript — strict" src="assets/badges/typescript.svg" width="129" height="20">
   <img alt="Local-first — offline core" src="assets/badges/local-first.svg" width="177" height="20">
 </p>
 
-<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 354 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
+<p align="center"><sub>AGPL-3.0-only · Node.js ≥ 22.5 · 363 автоматических тестов · TypeScript strict · local-first офлайн-ядро</sub></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a> · <b>Русский</b></p>
 
@@ -25,11 +25,12 @@
 
 > **Измеренная экономия токенов (2026-12-13):** извлечение контекста вместо повторного чтения всей истории экономит **89,2% токенов** на реальной сессии 61 КБ (15 333 → 1 659) и **96,4%** на natural-фикстуре из 96 событий (377 токенов на запрос); recall@20 1,00 · precision@20 0,90 · точность без изменений. [Методика и исходные данные](docs/TOKEN-SAVINGS.md).
 
-> **Новое в 0.6.2** — [примечания к выпуску](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.2) · [журнал изменений](CHANGELOG.md)
+> **Новое в 0.6.3** — [примечания к выпуску](https://github.com/dirty1234dirty-dev/fons-mnemosyne/releases/tag/v0.6.3) · [журнал изменений](CHANGELOG.md)
 >
-> - **Память только по запросу и по релевантности:** system contract содержит только инструкции и больше не внедряет core memory автоматически; compaction и context извлекают лишь записи, релевантные последнему сообщению пользователя, в пределах малых бюджетов (800 / 1,200 токенов), а `recover latest` ограничен 8 000 символов без явного `full_markdown: true`.
-> - **Разметка вызовов инструментов DSML вычищается из всех prompt-представлений:** утёкшие теги `｜DSML｜` / `|DSML|` заменяются на `[redacted tool-call markup]` в Markdown, pages, поиске, context, hybrid memory, compaction и ответах MCP, тогда как исходный ledger сохраняет оригинальные байты.
-> - **Из 0.6.0 / 0.5.0:** исполняемый bin `fons-mnemosyne-mcp`, шесть категорий directed memory с поиском по покрытию, каталог по времени × типу работы, обратимое сжатие.
+> - **Проактивное сжатие сегментов:** сжатие `proactive_size` теперь срабатывает при 8 000 токенах активного сегмента или 40 событиях (проверяется перед каждым `user.message` и при простое recorder; `0` отключает отдельный порог) и уступает только смене типа работы; context, hybrid memory, `session.md`, pages и catalog отображают обратимую цепочку сводок.
+> - **Поиск с приоритетом точности:** нормализация английской морфологии, гранично-безопасные наборы токенов, минимальное покрытие терминов запроса и точное сопоставление составных идентификаторов устраняют ложные срабатывания подстрок; запросы без индексируемых терминов не возвращают совпадений.
+> - **Более точные триггеры:** skill, блок AGENTS, описания инструментов MCP и поставляемые промпты объясняют триггеры recall для продолжения/возобновления/существующих файлов, двуязычные ключевые слова, малые бюджеты и правила проактивного checkpoint/сжатия.
+> - **Из 0.6.2 / 0.6.0 / 0.5.0:** память только по запросу и релевантности, очистка DSML, исполняемый bin `fons-mnemosyne-mcp`, шесть категорий directed memory с поиском по покрытию, каталог по времени × типу работы, обратимое сжатие.
 
 > Fons — источник. Mnemosyne — память. Источник проверяемой памяти, работающий на вашей машине.
 
@@ -67,17 +68,17 @@
 
 | Пункт | Значение |
 | --- | --- |
-| Пакет | `fons-mnemosyne` 0.6.2, ESM, TypeScript strict |
+| Пакет | `fons-mnemosyne` 0.6.3, ESM, TypeScript strict |
 | Лицензия | AGPL-3.0-only (коммерческая лицензия через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne)) |
 | Среда | Node.js ≥ 22.5; без базы данных, облачного аккаунта и обязательного ключа модели или embeddings |
 | Источник истины | Только добавление, JSONL-журнал с хеш-цепочкой и хранилище blob по содержимому |
 | Производные представления | `session.md`, recovery Markdown, страницы, сводки, индексы документов, контекстные пакеты |
 | Ключевые возможности | Directed-память с шестью категориями и supersede/archive; каталог по времени × типу работы; обратимое сжатие при переключении; гибридный поиск с проверкой доказательств; forget/restore по диапазону времени; история кода в теневом Git |
-| Проверка | 354 автоматических тестов · 353 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
+| Проверка | 363 автоматических тестов · 362 проходят · 1 пропуск платформы (symlink в Windows) · 0 падений |
 | Бенчмарки | CodeLedgerBench exact и natural · приём 10 001 документа · фикстура 43 directed-memory · платный baseline `not_run` |
 | Измеренная экономия токенов | 89,2% реальная сессия · 96,4% natural-фикстура (recall@20 1,00, precision@20 0,90, точность без изменений) |
 | Интерфейсы | CLI, локальный HTTP API и dashboard, TypeScript SDK, MCP-сервер, recorder OpenCode |
-| Статус | v0.6.2 local-first preview; по design — один пользователь |
+| Статус | v0.6.3 local-first preview; по design — один пользователь |
 
 ---
 
@@ -263,7 +264,7 @@ fons-mnemosyne restore --latest
 - До подтверждения ничего не попадает в обычный контекст.
 - Подтверждённые предпочтения хранятся в компактном управляемом `adaptation.md` и соблюдают forget/restore.
 
-### 13. Каталог по времени × типу работы и сжатие при переключении
+### 13. Каталог по времени × типу работы и сжатие сегментов
 
 <p align="center">
   <img src="assets/work-type-catalog.svg" alt="Поток типа работы: классифицировать каждое сообщение, записывать обратимое сжатие только когда токенов становится меньше, затем раскладывать проверенные страницы по времени и типу работы; контекст использует сводку плюс события после переключения" width="100%">
@@ -271,9 +272,9 @@ fons-mnemosyne restore --latest
 
 - Каждая страница и событие получают тип работы (`coding`, `debugging`, `planning`, `research`, `writing`, `product`, `operations`, `data`, `general`) от детерминированного двуязычного классификатора: взвешенные ключевые слова плюс code fence, пути исходных файлов, stack trace и команды build/infra. LLM или embedding-ключ не нужны.
 - `catalog` группирует видимые страницы в бакеты hour/day/week/month и фильтрует по диапазону времени, сессии, типу работы и ключевым словам. Тот же `work_type` принимают `search`, `context`, hybrid `memory` и `consolidate` в CLI, HTTP API, SDK и MCP.
-- Когда пользователь начинает другой тип работы, все пути записи `user.message` (recorder, CLI `record`, HTTP `POST /v1/records`) перед новым сообщением пишут обратимую `work_type_switch` compaction: детерминированную extractive-сводку прошлого сегмента (requests, decisions, TODOs, files, commands, errors, tokens до/после) с исходными event IDs. Дальше context и hybrid memory несут эту сводку плюс события после переключения вместо повторного проигрывания старого транскрипта.
-- Сводка гарантированно использует меньше токенов, чем заменяемый сегмент (для CJK бюджет символов детерминированно уменьшается); если сокращения нет, compaction не пишется. Повторные dedupe-сообщения не запускают её дважды.
-- Оригиналы никогда не удаляются. Сводка — указатель: каждая деталь находится по event ID в hash-chained ledger. Отключается через `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0`.
+- Сжатие сегментов запускается по двум условиям. Когда пользователь начинает другой тип работы, все пути записи `user.message` (recorder, CLI `record`, HTTP `POST /v1/records`) перед новым сообщением пишут обратимую `work_type_switch` compaction. Когда текущий сегмент достигает проактивного бюджета (по умолчанию 8 000 токенов или 40 событий; проверяется перед `user.message` и при idle recorder), пишется однотипная `proactive_size` compaction, чтобы длинные однотемные диалоги тоже оставались ограниченными. Оба варианта создают детерминированную extractive-сводку прошлого сегмента (requests, decisions, TODOs, files, commands, errors, tokens до/после) с исходными event IDs. Дальше context и hybrid memory несут эту сводку плюс последующие события вместо повторного проигрывания старого транскрипта.
+- Сводка гарантированно использует меньше токенов, чем заменяемый сегмент (для CJK бюджет символов детерминированно уменьшается); если сокращения нет, compaction не пишется. Повторные dedupe-сообщения не запускают её дважды; при совпадении обоих условий приоритет у смены типа работы.
+- Оригиналы никогда не удаляются. Сводка — указатель: каждая деталь находится по event ID в hash-chained ledger. Настраивается через `FONS_MNEMOSYNE_SEGMENT_PROACTIVE_TOKENS` и `FONS_MNEMOSYNE_SEGMENT_PROACTIVE_EVENTS` (`0` отключает отдельный порог); полностью отключается через `FONS_MNEMOSYNE_SEGMENT_COMPACTION=0`.
 - Направление вдохновлено локальным обратимым сжатием [Headroom](https://github.com/headroomlabs-ai/headroom); код Headroom не копируется, а сегментация по типу работы и привязка к событиям добавлены сверху.
 
 ### 14. Directed memories и контракт памяти агента
@@ -526,7 +527,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 
 Определение на естественном языке детерминировано: разбивает предложения, сопоставляет известные товары по SKU, названию или псевдониму, извлекает цены (с выводом валюты), назначения и изменения характеристик, формулировки нового товара и снятия с продажи. Возвращает classification, кандидатов по каждому изменению, confidence, `should_store` и `requires_confirmation`. Само определение не пишет; единственные пути записи — CLI `product apply`, `POST /v1/products/detect` с `apply: true` и MCP `product_apply` с `confirm: true`.
 
-### Каталог типов работы и сжатие при переключении
+### Каталог типов работы и сжатие сегментов
 
 `src/core/worktypes.ts` классифицирует текст взвешенными двуязычными ключевыми словами и структурными сигналами (code fence, расширения исходных файлов, stack trace, команды build/test/infra). Нормализация NFKC + lowercase, подсчёт CJK-подстрок и совпадение по границам слов для английского. Меньше 3 баллов, compact-ввод короче 8 символов, близкие два лидера или короткий ввод с низким баллом дают `general`. Уверенность — `top / (top + second + 1.5)`, результат содержит `reason` и `signals` для отладки.
 
@@ -534,7 +535,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 
 `catalog.ts` раскладывает видимые страницы по локальным hour/day/week/month (неделя с понедельника), применяет фильтры диапазона времени, сессии, типа работы и ключевых слов, возвращает итоги по типам и `segment_compactions`. Лимит распределяется от новых бакетов, `truncated` указан явно. Read-only пути не переписывают ledger; MCP-инструмент catalog строго read-only и предупреждает, если свежего page-cache нет. CLI `catalog --ensure` может построить отсутствующий производный page-cache, который всё равно восстанавливается из ledger.
 
-Все пути записи `user.message` (recorder, CLI `record`, HTTP `POST /v1/records`) используют общий `compactOnWorkTypeSwitch()` и восстанавливают текущий сегмент без состояния: перед user message, если новая классификация отличается, достигает `segmentMinConfidence`, а прошлый сегмент — `segmentMinEvents`/`segmentMinTokens`, добавляется `compaction`: `reason: work_type_switch`, from/to, `from_seq`/`to_seq`/`trigger_seq`, исходные event IDs, счётчики, tokens до/после, ratio, summary, key points, files, commands и errors. Для CJK бюджет символов детерминированно уменьшается; если сводка не сокращает токены, она не пишется, а dedupe-повторы не запускают её дважды. `buildContext` и hybrid transcript заменяют события до переключения этой сводкой плюс события после; archived pages и search по-прежнему достают исходные детали.
+Все пути записи `user.message` (recorder, CLI `record`, HTTP `POST /v1/records`) и idle recorder используют общий `compactSegmentOnTurn()`, восстанавливающий текущий сегмент без сохранённого состояния. Compaction срабатывает, когда входящее сообщение относит работу к другому типу с уверенностью не ниже `segmentMinConfidence`, а прошлый сегмент достигает `segmentMinEvents`/`segmentMinTokens` (`work_type_switch`), либо когда текущий сегмент достигает `segmentProactiveTokens` (по умолчанию 8 000) или `segmentProactiveEvents` (по умолчанию 40) (`proactive_size`). При совпадении обоих условий приоритет у смены типа; проактивный порог `0` отключает это измерение. Каждое событие `compaction` содержит `trigger`/`reason`, `proactive_reason`, from/to, `from_seq`/`to_seq`/`trigger_seq`, исходные event IDs, счётчики, tokens до/после, ratio, summary, key points, files, commands и errors. Для CJK бюджет символов детерминированно уменьшается; если сводка не сокращает токены, она не пишется, а dedupe-повторы не запускают её дважды. `buildContext`, hybrid memory, session Markdown, pages и catalog распознают оба триггера и заменяют события до compaction цепочкой сводок плюс последующие события; archived pages и search по-прежнему достают исходные детали.
 
 ### Интерфейсы и общий core
 
@@ -586,9 +587,9 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Жёсткий бюджет | Core memory ограничена 1 200 оценочными токенами и детерминированно обрезается; hybrid bundle по умолчанию 1 200 (800 для compaction). |
 | Кеш страниц по ревизии | Страницы переиспользуются, пока sequence/hash журнала не изменились; индексы пересобираются только при изменении вершин сессий или tombstone. |
 | Шесть разделов сжатия | Working, episodic, archival, graph, evidence и recent transcript получают ограниченную долю; решения, открытые задачи, ошибки и факты со ссылками сохраняются первыми. |
-| Сжатие при смене типа работы | Когда пользователь меняет тип работы, прошлый сегмент заменяется в контексте ограниченной extractive-сводкой; оригиналы доступны по event ID, поэтому экономия не зависит от выброса доказательств. |
+| Сжатие сегментов | Когда пользователь меняет тип работы или активный сегмент достигает проактивного бюджета (по умолчанию 8 000 токенов / 40 событий), прошлый сегмент заменяется в контексте ограниченной extractive-сводкой; оригиналы доступны по event ID, поэтому экономия не зависит от выброса доказательств. |
 | Нет скрытых вызовов моделей | Ядру не нужны ключи LLM или embedding. Cosine rerank выполняется только при явном внедрении провайдера; при сбое — локальный откат. |
-| Доказательства вместо объёмного контекста | На exact fixture: 7 075 токенов evidence против 23 237 у BM25-event (примерно на 70% меньше) при supported accuracy 1.00 в обоих случаях. Natural fixture: 12 079 против 23 298 (примерно на 48% меньше), снова 1.00 против 1.00. |
+| Доказательства вместо объёмного контекста | На exact fixture: 7 075 токенов evidence против 24 336 у BM25-event (примерно на 70% меньше) при supported accuracy 1.00 в обоих случаях. Natural fixture: 12 079 против 24 289 (примерно на 50% меньше), снова 1.00 против 1.00. |
 
 ### Что честно не заявляется
 
@@ -606,29 +607,29 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 
 | Метрика | Evidence bundle | Сильнейший локальный baseline (BM25 events) |
 | --- | ---: | ---: |
-| TAU на 1k токенов | **0.1413** | 0.0349 |
+| TAU на 1k токенов | **0.1413** | 0.0333 |
 | Supported-accuracy proxy | **1.00** | 1.00 |
 | R@20 | **1.00** | 1.00 |
-| Точность отрендеренных доказательств @20 | **1.00** | 0.410 |
+| Точность отрендеренных доказательств @20 | **1.00** | 0.406 |
 | Выявление противоречий | **1.00** | 0.00 |
 | Точность отказа | **1.00** | 1.00 |
-| Токены evidence | **7 075** | 23 237 |
-| TAU ratio | **4.05×** | 1.00× |
-| Задержка p50 / p95 | **6.18 / 8.72 мс** | 20.79 / 25.89 мс |
+| Токены evidence | **7 075** | 24 336 |
+| TAU ratio | **4.24×** | 1.00× |
+| Задержка p50 / p95 | **5.84 / 8.43 мс** | 20.27 / 22.70 мс |
 
-В 28 из 32 запросов встроен gold dedupe selector, и все 22 answerable-запроса selector-assisted. **4.05× — это oracle-assisted верхняя граница, а не результат на естественном языке.**
+В 28 из 32 запросов встроен gold dedupe selector, и все 22 answerable-запроса selector-assisted. **4.24× — это oracle-assisted верхняя граница, а не результат на естественном языке.**
 
 ### CodeLedgerBench · natural fixture
 
 | Метрика | Evidence bundle | Сильнейший локальный baseline (BM25 events) |
 | --- | ---: | ---: |
-| TAU на 1k токенов | **0.0816** | 0.0346 |
+| TAU на 1k токенов | **0.0816** | 0.0332 |
 | Supported-accuracy proxy | **1.00** | 1.00 |
 | R@20 | **1.00** | 1.00 |
 | Точность отрендеренных доказательств @20 | **0.903** | 0.372 |
 | Выявление противоречий | **1.00** | 0.00 |
-| Токены evidence | **12 079** | 23 298 |
-| TAU ratio | **2.36×** | 1.00× |
+| Токены evidence | **12 079** | 24 289 |
+| TAU ratio | **2.46×** | 1.00× |
 
 В natural fixture **0/32 селекторов**, но 24/32 запросов всё ещё упоминают сессию, а 22/32 — роль события. Это «без селектора», а не полностью свободный поиск. Delta supported accuracy равна 0 в обоих fixture, поэтому acceptance использует **non-inferiority −0.05**, а не заявление о более высокой исходной точности.
 
@@ -637,7 +638,7 @@ Snapshot-ы живут в отдельном Git-репозитории в ка�
 | Метрика | Результат |
 | --- | ---: |
 | Документов загружено | **10 001** |
-| Скорость ingest | 96 док/с (104.7 с) |
+| Скорость ingest | 112 док/с (89.3 с) |
 | Пересборка индекса | 1 723 док/с (5.81 с) |
 | Recall@20 | 1.00 (100 marker-запросов) |
 | Задержка запроса | 30.84 мс медиана · 38.88 мс p95 · 195.96 мс максимум |
@@ -950,7 +951,7 @@ fons-mnemosyne export <session-id> --format md --out session.md
 | Изоляция namespace | Namespaces | Spaces (1–64 символа, без control-символов и слэшей) | Там же |
 | Профили | Есть | `profile` CLI / `GET /v1/profile` с источниками | `src/tests/profile.test.ts` |
 | Temporal / связи | Temporal graph внутри движка | Граф происхождения + временная линия конфликтов evidence; не семантический KG | `src/tests/graph.test.ts`, `memory.test.ts` |
-| Сжатие контекста | Внутри движка | Шесть разделов бюджета + priority extraction + детерминированная consolidation + обратимое сжатие при смене типа работы | `src/tests/memory.test.ts`, `segment-compaction.test.ts` |
+| Сжатие контекста | Внутри движка | Шесть разделов бюджета + priority extraction + детерминированная consolidation + обратимое сжатие сегментов при смене типа работы и по проактивному размеру | `src/tests/memory.test.ts`, `segment-compaction.test.ts` |
 | Поиск по времени × типу работы | Не публикуется | Детерминированный двуязычный классификатор, hour/day/week/month catalog, фильтр `work_type` в search/context/memory/consolidate | `src/tests/catalog.test.ts`, `worktypes.test.ts` |
 | API / SDK | Облачный API/SDK; self-host OSS dashboard нет | Локальный HTTP API, TypeScript client, MCP, CLI | `src/tests/server.test.ts` |
 | Dashboard | Облачная консоль; self-host OSS dashboard нет | Read-only dashboard с токеном (HttpOnly cookie, CSP, escaping) | Там же |
@@ -982,7 +983,7 @@ fons-mnemosyne/
 │   ├── core/            # ledger, sessions, pages, search, memory, evidence, documents,
 │   │                    # tombstones, code history, profile, graph, adaptation, config, util
 │   ├── adapters/        # опциональные типы OpenCode
-│   ├── tests/           # 354 тестов node:test
+│   ├── tests/           # 363 тестов node:test
 │   ├── cli.ts           # CLI
 │   ├── server.ts        # loopback HTTP API + dashboard
 │   ├── client.ts        # типизированный TypeScript client
@@ -1008,7 +1009,7 @@ fons-mnemosyne/
 
 ```bash
 npm install
-npm test                 # 354 тестов (353 pass, 1 skip на Windows symlink EPERM)
+npm test                 # 363 тестов (362 pass, 1 skip на Windows symlink EPERM)
 npm run test:package     # pack, установка в чистый consumer, проверка CLI/API/MCP/SDK
 npm run demo             # полный сценарий во временном workspace; -- --keep сохраняет
 npm run bench            # exact fixture
@@ -1044,7 +1045,7 @@ Issues и pull requests приветствуются. Перед PR:
 **Где хранятся данные?**
 В `.fons-mnemosyne/` внутри workspace или по пути `FONS_MNEMOSYNE_HOME`, если переменная задана. Журнал — `sessions/<id>/events.jsonl`; остальное производное.
 
-**Почему сказано 354 тестов, а проходят 353?**
+**Почему сказано 363 тестов, а проходят 362?**
 Один тест пропускается в Windows, потому что создание symlink требует привилегии, которую тест-раннер не предполагает. Skip — не pass и не fail; число указано точно.
 
 **Что будет, если процесс упадёт во время записи?**
@@ -1054,7 +1055,7 @@ Append защищён блокировкой, fsync и атомарной зам
 Forget — мягкое удаление: журнал остаётся append-only, а производные представления скрывают диапазон через tombstone-манифест. Физическое стирание не реализовано и указано в roadmap.
 
 **Готово ли это к production?**
-Это local-first preview v0.6.2 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
+Это local-first preview v0.6.3 для одного пользователя. Нет TLS, аутентификации, rate limiting и мультитенантности; не выставляйте API в интернет.
 
 **Можно ли использовать в закрытом продукте?**
 Лицензия — AGPL-3.0-only. Для закрытого или облачного коммерческого использования нужна отдельная лицензия; свяжитесь с OLITHM через [olithm.com](https://olithm.com/?utm_source=github&utm_medium=repo&utm_campaign=fons-mnemosyne).
@@ -1063,7 +1064,7 @@ Forget — мягкое удаление: журнал остаётся append-o
 
 ## Поисковые термины
 
-Fons-Mnemosyne's также находят по запросам: **память AI-агента**, **долговременная память LLM**, постоянная память для AI-агентов, память чатов и кодирующих сессий, **MCP memory server**, явные аннотации MCP-инструментов, local-first RAG, гибридный поиск BM25, журнал аудита на основе событий, **сжатие контекста**, **сжатие памяти**, экономия токенов, суммаризация диалога, **каталог памяти по времени × типу работы**, поиск памяти по времени, классификация типа работы, сводка при смене типа работы, память, дружественная к prompt cache, управление context window, восстановление сессии, forget/restore диапазона времени, история кода в теневом Git, прослеживаемость и поиск с проверкой доказательств, а также офлайн-поиск без обязательной векторной базы (без SQLite и без облачного векторного хранилища). Используется через MCP-сервер или CLI в OpenCode, Claude Code, Codex, Cursor и других host с поддержкой MCP.
+Fons-Mnemosyne's также находят по запросам: **память AI-агента**, **долговременная память LLM**, постоянная память для AI-агентов, память чатов и кодирующих сессий, **MCP memory server**, явные аннотации MCP-инструментов, local-first RAG, гибридный поиск BM25, журнал аудита на основе событий, **сжатие контекста**, **сжатие памяти**, экономия токенов, суммаризация диалога, **каталог памяти по времени × типу работы**, поиск памяти по времени, классификация типа работы, сводка при смене типа и проактивное сжатие сегмента, память, дружественная к prompt cache, управление context window, восстановление сессии, forget/restore диапазона времени, история кода в теневом Git, прослеживаемость и поиск с проверкой доказательств, а также офлайн-поиск без обязательной векторной базы (без SQLite и без облачного векторного хранилища). Используется через MCP-сервер или CLI в OpenCode, Claude Code, Codex, Cursor и других host с поддержкой MCP.
 
 ---
 
@@ -1081,7 +1082,7 @@ Fons-Mnemosyne's также находят по запросам: **память
 
 <!-- contributors:start -->
 <p align="center">
-  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (34)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
+  <a href="https://github.com/dirty1234dirty-dev" title="dirty1234dirty-dev (23)"><img src="https://avatars.githubusercontent.com/u/317493478?v=4&s=96" width="56" height="56" alt="dirty1234dirty-dev"></a>
 </p>
 <!-- contributors:end -->
 

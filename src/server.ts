@@ -18,7 +18,7 @@ import {
 } from "./core/sessions.js";
 import { pageStats } from "./core/pages.js";
 import { RecordingDisabledError, SessionClosedError, assertValidEventType } from "./core/ledger.js";
-import { compactOnWorkTypeSwitch } from "./core/segment.js";
+import { compactSegmentOnTurn } from "./core/segment.js";
 import { search, buildContext } from "./core/search.js";
 import { buildEvidenceBundle } from "./core/evidence.js";
 import { buildHybridMemory, consolidateMemory } from "./core/memory.js";
@@ -811,7 +811,7 @@ async function handleRequest(
     const dedupeKey = optionalString(body, "dedupe_key", 512);
     const ledger = getSession(config, sessionId);
     if (type === "user.message" && content !== undefined && !ledger.hasDedupeKey(dedupeKey)) {
-      compactOnWorkTypeSwitch(config, ledger, content);
+      compactSegmentOnTurn(config, ledger, content);
     }
     const event = ledger.append(
       type,

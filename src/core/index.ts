@@ -308,5 +308,12 @@ export type { DoctorCheck, DoctorOptions, DoctorReport } from "./doctor.js";
 export { exportSession, sessionMarkdown, sessionPages, rawSessionEvents } from "./export.js";
 export { renderSessionMarkdown, renderRecoveryMarkdown } from "./markdown.js";
 export { unifiedDiff } from "./diff.js";
-export { extractInsights, extractEntities, extractTitle, keywordTokens } from "./insights.js";
+export {
+  extractInsights,
+  extractEntities,
+  extractTitle,
+  keywordTokens,
+  normalizeSearchToken,
+  searchTokens,
+} from "./insights.js";
 export { assertSessionMeta, isSessionMeta } from "./session-meta.js";

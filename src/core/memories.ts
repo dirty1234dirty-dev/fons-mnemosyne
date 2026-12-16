@@ -13,7 +13,7 @@ import {
 } from "./sessions.js";
 import { activeTombstones, filterEvents } from "./visibility.js";
 import { assertRecordingEnabled } from "./ledger.js";
-import { keywordTokens } from "./insights.js";
+import { searchTokens } from "./insights.js";
 import {
   acquireLock,
   canonicalJson,
@@ -744,7 +744,7 @@ export function searchMemories(
     .map((entry) => entry.record)
     .filter((record) => statusMatches(record, status))
     .filter((record) => !category || record.category === category);
-  const tokens = unique(keywordTokens(query));
+  const tokens = unique(searchTokens(query));
   if (!tokens.length) {
     // An empty query browses recent memories; text with no tokenizable terms
     // (punctuation, unsupported scripts) must not silently return everything.
@@ -757,18 +757,18 @@ export function searchMemories(
   const minimumMatches = tokens.length >= 3 ? 2 : 1;
   const scored: Array<{ memory: MemoryRecord; score: number; matched: number }> = [];
   for (const memory of records) {
-    const title = memory.title.toLowerCase();
-    const text = memory.text.toLowerCase();
-    const tags = memory.tags.join(" ").toLowerCase();
-    const categoryText = memory.category.toLowerCase();
+    const titleTokens = new Set(searchTokens(memory.title));
+    const textTokens = new Set(searchTokens(memory.text));
+    const tagTokens = new Set(searchTokens(memory.tags.join(" ")));
+    const categoryTokens = new Set(searchTokens(memory.category));
     let score = 0;
     let matched = 0;
     for (const token of tokens) {
       let tokenScore = 0;
-      if (title.includes(token)) tokenScore += 4;
-      if (tags.includes(token)) tokenScore += 3;
-      if (text.includes(token)) tokenScore += 2;
-      if (categoryText.includes(token)) tokenScore += 1;
+      if (titleTokens.has(token)) tokenScore += 4;
+      if (tagTokens.has(token)) tokenScore += 3;
+      if (textTokens.has(token)) tokenScore += 2;
+      if (categoryTokens.has(token)) tokenScore += 1;
       if (tokenScore > 0) {
         score += tokenScore;
         matched += 1;

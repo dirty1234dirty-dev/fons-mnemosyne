@@ -33,7 +33,7 @@ The bundle includes a fixed header, core-memory sections, and the recent transcr
 | recall@20 | 1.00 |
 | Supported accuracy proxy | 1.00 |
 | Evidence precision@20 | 0.90 |
-| Supported-correct per 1000 tokens | 2.36× the strongest baseline |
+| Supported-correct per 1000 tokens | 2.46× the strongest baseline |
 
 ## Interpretation
 
