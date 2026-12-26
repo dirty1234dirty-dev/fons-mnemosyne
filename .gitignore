@@ -4,7 +4,10 @@ dist/
 .opencode/
 opencode.json
 opencode.jsonc
+opencode.json.bak-*
 fons-mnemosyne-mcp.json
+# Written into the workspace by "fons-mnemosyne install" (see README install layout)
+AGENTS.md
 .env
 .env.*
 *.log
